@@ -52,6 +52,7 @@
 | [12](https://github.com/steves460ng/heads-up/pull/12) | 한 런의 상대를 5명으로 늘림 |
 | [13](https://github.com/steves460ng/heads-up/pull/13) | 새 스킬 4개, 이긴 뒤 쉬기, 문양 변경 마나 1 |
 | [14](https://github.com/steves460ng/heads-up/pull/14) | 랭크업 마나 1 |
+| [16](https://github.com/steves460ng/heads-up/pull/16) | 방패, 흡수, 꿰뚫는 눈을 올리고 상대 체력을 조정 |
 
 확인한 것:
 
