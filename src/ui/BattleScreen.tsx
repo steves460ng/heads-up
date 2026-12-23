@@ -1,11 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Action } from '../core/ai.ts'
 import {
-  canFold, catchPercent, changedCard, damageIfWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, skillOptions,
+  canFold, catchPercent, changedCard, damageIfWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, seenCards, skillOptions,
   type Battle, type SkillUse,
 } from '../core/battle.ts'
 import type { Card } from '../core/cards.ts'
-import { ACTIVE_SKILLS, AUTO_SKILLS, CONFIG, STAGES, type ActiveSkillId, type AutoSkillId } from '../core/config.ts'
+import { AUTO_SKILLS, CONFIG, isActive, STAGES, type ActiveSkillId, type AutoSkillId, type SkillId } from '../core/config.ts'
 import { bestFive, handScore, madeCards, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
@@ -114,9 +114,12 @@ export function BattleScreen(props: Props) {
                 {stage === 'think' ? text.battle.foeThinking : foeActionText(b, text)}
               </span>
             </div>
-            {b.hands.ai.map((card, i) => (shown
-              ? <CardFace key={`up${i}`} card={card} className={`flip n${i}`} mark={handMark('ai')(i)} />
-              : <CardBack key={i} />))}
+            {b.hands.ai.map((card, i) => {
+              const seen = i < seenCards(b).length
+              return shown || seen
+                ? <CardFace key={`up${i}`} card={card} className={seen ? 'morph' : `flip n${i}`} mark={shown ? handMark('ai')(i) : undefined} />
+                : <CardBack key={i} />
+            })}
           </div>
         </div>
       </section>
@@ -165,11 +168,13 @@ function hurtOf({ result: r }: Battle): { loser: 'player' | 'ai'; damage: number
 }
 
 /** 이번 라운드에 저절로 발동한 스킬 */
-function firedOf({ result: r }: Battle): AutoSkillId[] {
+function firedOf({ result: r, skills }: Battle): AutoSkillId[] {
   if (!r || r.kind === 'tie' || r.kind === 'bothFold') return []
   const fired: AutoSkillId[] = r.survived ? ['surviveOnce'] : []
   if (r.kind === 'showdown' && r.parts.extra) fired.push('extraDamage')
   if (r.kind === 'showdown' && r.parts.blocked) fired.push('reduceDamage')
+  if (r.kind === 'showdown' && r.winner === 'player' && skills.includes('healOnWin')) fired.push('healOnWin')
+  if (r.kind === 'fold' && r.loser === 'ai' && skills.includes('foldBonus')) fired.push('foldBonus')
   return fired
 }
 
@@ -213,7 +218,7 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
       key={`${b.round}-${i}-${card.rank}${card.suit}`}
       card={card}
       changed={b.usedSkill !== null}
-      target={use !== null && (use.skill === 'addCard' ? i === 2 : use.index === i)}
+      target={use !== null && ('index' in use ? use.index === i : use.skill === 'addCard' && i === 2)}
       mark={mark(i)}
     />
   )
@@ -251,20 +256,23 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
         </p>
         <HeatRow heat={b.heat.player} />
         <p className="autos">
-          {/* 없는 스킬도 자리를 차지해서 이름이 늘 같은 곳에 나온다. */}
-          {AUTO_SKILLS.map((s) => (
-            <span
-              key={s}
-              className={!b.skills.includes(s) ? 'absent' : fired.includes(s) ? 'fired' : ''}
-              style={{ color: s === 'surviveOnce' && !b.canSurvive && !fired.includes(s) ? colors.bar.frame : colors.skills[s].base }}
-            >
-              {text.skills[s].name}
+          {/* 발동한 순간에만 보인다. 자리는 늘 차지한다. */}
+          {AUTO_SKILLS.filter((s) => fired.includes(s)).map((s) => (
+            <span key={s} className="fired" style={{ color: colors.skills[s].base }}>
+              {text.skills[s].name}{s === 'healOnWin' && ` +${CONFIG.autoSkills.healOnWin.amount}`}
             </span>
           ))}
         </p>
       </div>
     </section>
   )
+}
+
+/** 버튼 칸에 놓을 스킬. 3개 제한이 없던 때의 저장에는 더 있을 수 있어 직접 쓰는 것부터 놓는다. */
+function slotsOf(skills: readonly SkillId[]): (SkillId | undefined)[] {
+  const { maxSkills } = CONFIG.run
+  const list = skills.length > maxSkills ? [...skills].sort((a, b) => Number(isActive(b)) - Number(isActive(a))) : skills
+  return Array.from({ length: maxSkills }, (_, i) => list[i])
 }
 
 function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
@@ -284,10 +292,16 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
         <span>{text.battle.damageIfWin(damageIfWin(b, 'player'))}</span>
       </p>
       <div className="skills">
-        {/* 스킬마다 칸이 정해져 있다. 없는 스킬의 칸은 비워 둔다. */}
-        {ACTIVE_SKILLS.map((skill) => (!b.skills.includes(skill) ? (
-          <div key={skill} className="empty muted" style={{ borderColor: colors.disabled.base }}>
+        {/* 가진 순서대로 한 칸씩. 자동 스킬도 칸을 차지하고, 남는 칸은 비워 둔다. */}
+        {slotsOf(b.skills).map((skill, i) => (!skill ? (
+          <div key={i} className="empty muted" style={{ borderColor: colors.disabled.base }}>
             {text.common.emptySlot}
+          </div>
+        ) : !isActive(skill) ? (
+          <div key={skill} className={`auto ${skill === 'surviveOnce' && !b.canSurvive ? 'muted' : ''}`} style={{ borderColor: colors.skills[skill].shade }}>
+            <span style={{ color: skill === 'surviveOnce' && !b.canSurvive ? undefined : colors.skills[skill].base }}>{text.skills[skill].name}</span>
+            <span>{skill === 'surviveOnce' && !b.canSurvive ? text.battle.used : text.pick.auto}</span>
+            <span>{text.skills[skill].short}</span>
           </div>
         ) : (
           <Button
@@ -341,32 +355,33 @@ function SkillPicker(props: {
   const { theme, text } = useLook()
   const { battle: b, skill } = props
   const options = skillOptions(b, skill)
-  const title = !options.length
-    ? text.battle.noOption
-    : skill === 'addCard'
-      ? text.battle.confirmAdd(catchPercent(b))
-      : skill === 'raiseRank'
-        ? text.battle.chooseRank
-        : text.battle.chooseSuit
+  const title = !options.length ? text.battle.noOption : {
+    addCard: text.battle.confirmAdd(catchPercent(b)),
+    raiseRank: text.battle.chooseRank,
+    changeSuit: text.battle.chooseSuit,
+    swapCard: text.battle.chooseSwap,
+    peekCard: text.battle.confirmPeek,
+  }[skill]
   return (
     <>
       <p className="line picker-title">{title}</p>
       <div className={`options ${skill}`}>
         {options.map((use, i) => {
-          if (use.skill === 'addCard') {
+          if (use.skill === 'addCard' || use.skill === 'peekCard') {
             return (
-              <Button key={i} surface={theme.colors.skills.addCard} onClick={() => props.onUse(use)}>
+              <Button key={i} surface={theme.colors.skills[use.skill]} onClick={() => props.onUse(use)}>
                 {text.battle.useIt}
               </Button>
             )
           }
           const from = b.hands.player[use.index]!
-          const to = changedCard(b, use)!
+          // 새로 뽑을 카드는 모르므로 버릴 카드를 보여 준다.
+          const to = use.skill === 'swapCard' ? from : changedCard(b, use)!
           return (
             <Button
               key={i}
               surface={{ base: theme.colors.card.base, shade: theme.colors.card.edge, text: theme.colors.background }}
-              label={`${cardName(text, from)} → ${cardName(text, to)}`}
+              label={use.skill === 'swapCard' ? cardName(text, from) : `${cardName(text, from)} → ${cardName(text, to)}`}
               onClick={() => props.onUse(use)}
             >
               <span className="mini-card">
@@ -413,10 +428,14 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
     case 'fold': {
       const mine = r.loser === 'player'
       const heat = b.heat[otherSide(r.loser)]
+      const lines: Receipt['lines'] = [
+        [t.foldBase, `${CONFIG.retreat.base[b.street]}`], [mine ? t.foeHeatHalf : t.myHeatHalf, `+${half(heat)}`],
+      ]
+      if (!mine && b.skills.includes('foldBonus')) lines.push([text.skills.foldBonus.name, `+${CONFIG.autoSkills.foldBonus.amount}`])
       return {
         title: mine ? t.youFolded : t.foeFolded,
         good: !mine,
-        lines: [[t.foldBase, `${CONFIG.retreat.base[b.street]}`], [mine ? t.foeHeatHalf : t.myHeatHalf, `+${half(heat)}`]],
+        lines,
         total: { label: mine ? t.youTake : t.foeTakes, damage: r.damage },
         note: r.survived ? survivedNote(text) : defeatNote(b, text),
       }

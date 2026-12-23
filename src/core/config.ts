@@ -42,7 +42,11 @@ export const CONFIG = {
   skills: {
     addCard: { cost: 3, lastStreet: 2 },
     raiseRank: { cost: 3, lastStreet: 1 },
-    changeSuit: { cost: 2, lastStreet: 2 },
+    changeSuit: { cost: 1, lastStreet: 2 },
+    /** 손 카드 1장을 버리고 덱에서 새로 뽑는다 */
+    swapCard: { cost: 2, lastStreet: 2 },
+    /** 이번 라운드 동안 상대 카드 1장을 본다 */
+    peekCard: { cost: 2, lastStreet: 3 },
   },
   /** 조건이 맞으면 저절로 발동하는 스킬. 라운드당 1개 제한에 들지 않는다. */
   autoSkills: {
@@ -50,6 +54,10 @@ export const CONFIG = {
     extraDamage: { amount: 4 },
     /** 패를 공개해 졌을 때 줄이는 피해. 쓰러질 공격에는 발동하지 않는다 */
     reduceDamage: { amount: 3 },
+    /** 상대가 후퇴하면 더하는 피해 */
+    foldBonus: { amount: 3 },
+    /** 패를 공개해 이기면 회복하는 체력 */
+    healOnWin: { amount: 4 },
     /** 쓰러질 때 남는 체력. 한 런에 1회 */
     surviveOnce: { amount: 10 },
   },
@@ -77,7 +85,8 @@ export const CONFIG = {
     { foeHp: 12, sense: 60 },
   ],
 
-  run: { healAfterWin: 30, skillChoices: 3, maxSkills: 3 },
+  /** rest: 이긴 뒤 새 스킬 대신 쉬면 더 회복하는 체력 */
+  run: { healAfterWin: 30, rest: 15, skillChoices: 3, maxSkills: 3 },
   exchange: {
     minHpAfter: 15,
     prices: { skill: 10, rareSkill: 20, safeFirstAdd: 5, fullEnergy: 5 },

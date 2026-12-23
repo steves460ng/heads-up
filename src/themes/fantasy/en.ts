@@ -26,7 +26,8 @@ export const en = enStrings({
   },
   opponents: enCast,
   skills: {
-    addCard: 'Shadow Hand', raiseRank: 'Rank Up', changeSuit: 'Suit Swap', extraDamage: 'Smite', reduceDamage: 'Guard', surviveOnce: 'Undying',
+    addCard: 'Shadow Hand', raiseRank: 'Rank Up', changeSuit: 'Suit Swap', extraDamage: 'Smite', reduceDamage: 'Guard',
+    swapCard: 'Redraw', peekCard: 'True Sight', foldBonus: 'Pursuit', healOnWin: 'Drain', surviveOnce: 'Undying',
   },
   items: { safeFirstAdd: 'Misdirection', fullEnergy: 'Mana Reserve' },
   story: 'Collect every beast card and one wish comes true. Wishers gather in the arena below.',

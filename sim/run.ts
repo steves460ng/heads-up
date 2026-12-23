@@ -111,7 +111,9 @@ interface RunTally {
 }
 
 /** 혼자 있을 때의 승률이 낮은 순서 (docs/balance.md) */
-const WORTH: SkillId[] = ['reduceDamage', 'extraDamage', 'changeSuit', 'addCard', 'raiseRank', 'surviveOnce']
+const WORTH: SkillId[] = [
+  'reduceDamage', 'peekCard', 'healOnWin', 'extraDamage', 'changeSuit', 'foldBonus', 'swapCard', 'raiseRank', 'addCard', 'surviveOnce',
+]
 
 /** 꽉 찼으면 가장 약한 스킬을 버린다. 새 스킬이 더 약하면 null */
 function dropFor(run: Run, incoming: SkillId): { drop?: SkillId } | null {
@@ -129,6 +131,7 @@ export function fullRuns(useRevive: boolean, seed: number, count: number, level:
   }
   for (let i = 0; i < count; i++) {
     let g: Game = step({ ...newGame(today), cleared: MAX_LEVEL }, { type: 'newRun', seed: rng.seed(), level }, today)
+    let picked: SkillId | null = null
     while (g.run!.phase !== 'result') {
       const run = g.run!
       const foe = currentFoe(run)
@@ -137,8 +140,10 @@ export function fullRuns(useRevive: boolean, seed: number, count: number, level:
           const skill = isFull(run)
             ? run.offer.reduce((a, b) => (WORTH.indexOf(b) > WORTH.indexOf(a) ? b : a))
             : run.offer[rng.int(run.offer.length)]!
-          const drop = dropFor(run, skill)
-          g = step(g, drop ? { type: 'pickSkill', skill, ...drop } : { type: 'skipSkill' }, today)
+          // 스킬이 꽉 찼으면 체력이 모자랄 때, 바꿀 만한 스킬이 없을 때 쉰다.
+          picked ??= skill
+          const drop = isFull(run) && run.hp <= 40 ? null : dropFor(run, skill)
+          g = step(g, drop ? { type: 'pickSkill', skill, ...drop } : { type: 'rest' }, today)
           break
         }
         case 'exchange':
@@ -168,7 +173,7 @@ export function fullRuns(useRevive: boolean, seed: number, count: number, level:
         }
       }
     }
-    const first = (t.first[g.run!.skills[0]!] ??= { n: 0, won: 0 })
+    const first = (t.first[picked!] ??= { n: 0, won: 0 })
     first.n++
     if (g.run!.won) {
       t.won++

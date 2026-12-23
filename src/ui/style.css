@@ -128,7 +128,7 @@ button:disabled { cursor: default; }
 .third { outline: var(--dot) solid; outline-offset: 0; height: calc(var(--u) * 76); }
 .mine-info { width: calc(var(--u) * 144); }
 .mine-info .energy { height: calc(var(--u) * 22); }
-.autos { display: flex; justify-content: space-between; margin-top: calc(var(--u) * 2); white-space: nowrap; }
+.autos { display: flex; min-height: 1lh; justify-content: space-between; margin-top: calc(var(--u) * 2); white-space: nowrap; }
 .energy-row { display: flex; gap: calc(var(--u) * 4); }
 .energy-row span { width: calc(var(--u) * 14); height: calc(var(--u) * 10); }
 
@@ -137,19 +137,19 @@ button:disabled { cursor: default; }
 .hand-line { white-space: nowrap; margin-top: calc(var(--u) * 2); }
 .skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
 .skills .empty { display: flex; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; }
+.skills .auto { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; text-align: center; }
 .skills .button { height: calc(var(--u) * 58); }
 .burns { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 8); }
 .burns .button { height: calc(var(--u) * 54); }
 .flames { display: flex; gap: calc(var(--u) * 2); }
 
-.absent { visibility: hidden; }
 .versus { display: flex; flex-direction: column; gap: calc(var(--u) * 4); padding-top: calc(var(--u) * 40); text-align: center; }
 .versus p:nth-child(3) { margin-top: calc(var(--u) * 16); }
 
 .picker-title { min-height: calc(var(--u) * 24); }
 .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
-.options.raiseRank { grid-template-columns: repeat(2, 1fr); }
-.options.addCard { grid-template-columns: 1fr; }
+.options.raiseRank, .options.swapCard { grid-template-columns: repeat(2, 1fr); }
+.options.addCard, .options.peekCard { grid-template-columns: 1fr; }
 .options .button { height: calc(var(--u) * 54); }
 .mini-card { display: flex; align-items: center; gap: calc(var(--u) * 8); }
 

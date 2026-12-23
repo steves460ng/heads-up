@@ -43,9 +43,9 @@ export interface Estimate {
   losePower: number
 }
 
-/** 상대 손을 2장으로 보고 나머지 카드를 무작위로 채워 승률을 추정한다. */
-export function estimate(hand: readonly Card[], board: readonly Card[], samples: number, rng: Rng): Estimate {
-  const known = new Set([...hand, ...board].map(cardIndex))
+/** 상대 손을 2장으로 보고 나머지 카드를 무작위로 채워 승률을 추정한다. seen은 이미 본 상대 카드 */
+export function estimate(hand: readonly Card[], board: readonly Card[], samples: number, rng: Rng, seen: readonly Card[] = []): Estimate {
+  const known = new Set([...hand, ...board, ...seen].map(cardIndex))
   const deck = Int32Array.from(DECK.filter((_, i) => !known.has(i)).map(codeOf))
   const missing = 5 - board.length
   const mineBase = hand.length + board.length
@@ -53,7 +53,9 @@ export function estimate(hand: readonly Card[], board: readonly Card[], samples:
   const mineCards = new Int32Array(mineBase + missing)
   const theirCards = new Int32Array(7)
   mineCards.set([...hand, ...board].map(codeOf))
-  theirCards.set(board.map(codeOf))
+  theirCards.set([...board, ...seen].map(codeOf))
+  /** 아직 모르는 상대 카드 수 */
+  const unseen = 2 - seen.length
   let points = 0
   let wins = 0
   let losses = 0
@@ -62,14 +64,13 @@ export function estimate(hand: readonly Card[], board: readonly Card[], samples:
   /** 다섯 장이 모두 공개됐으면 내 점수는 하나뿐이다. */
   const fixed = missing === 0 ? codesScore(mineCards, mineBase) : null
   for (let i = 0; i < samples; i++) {
-    shuffleFront(deck, 2 + missing, rng)
+    shuffleFront(deck, unseen + missing, rng)
     // 표본마다 배열을 새로 만들지 않고 뒤쪽만 갈아 끼운다.
     for (let k = 0; k < missing; k++) {
-      mineCards[mineBase + k] = deck[2 + k]!
-      theirCards[theirBase + 2 + k] = deck[2 + k]!
+      mineCards[mineBase + k] = deck[unseen + k]!
+      theirCards[theirBase + 2 + k] = deck[unseen + k]!
     }
-    theirCards[theirBase] = deck[0]!
-    theirCards[theirBase + 1] = deck[1]!
+    for (let k = 0; k < unseen; k++) theirCards[theirBase + seen.length + k] = deck[k]!
     const mine = fixed ?? codesScore(mineCards, mineBase + missing)
     const theirs = codesScore(theirCards, 7)
     if (mine > theirs) {
@@ -140,9 +141,11 @@ export function withSense(style: Style, sense: number): Style {
  * @param seed 이번 선택의 난수
  * @param moodSeed 라운드 동안 유지되는 난수. 블러프할 마음을 정한다
  * @param sense 난이도에 따른 판단력. withSense 참고
+ * @param seen 스킬로 본 상대 카드. 시뮬레이션에서 플레이어를 맡을 때만 쓴다. 게임의 AI에게는 넘기지 않는다
  */
 export function decide(
   view: AiView, who: Personality, seed: number, moodSeed: number, sense: number = levelOf(BASE_LEVEL).sense,
+  seen: readonly Card[] = [],
 ): Action {
   if (view.mustHold) return { type: 'burn', amount: 0 }
 
@@ -150,7 +153,7 @@ export function decide(
   const maxBurn = Math.min(CONFIG.heat.maxBurn, CONFIG.heat.max - view.myHeat)
   const style = withSense(styleOf(who, view.memory, moodSeed), sense)
   const rng = makeRng(seed)
-  const est = estimate(view.hand, view.board, ai.samples, rng)
+  const est = estimate(view.hand, view.board, ai.samples, rng, seen)
   const wobble = rng.int(ai.noise * 2 + 1) - ai.noise
   const win = Math.max(0, Math.min(1000, est.win - Math.max(0, view.foeHeat - ai.calmHeat) * style.fear + wobble))
   const street = STREETS.indexOf(view.board.length)

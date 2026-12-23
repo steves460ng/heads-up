@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { decide, styleOf, withSense, type Memory } from '../src/core/ai.ts'
+import { decide, estimate, styleOf, withSense, type Memory } from '../src/core/ai.ts'
 import {
-  act, aiView, canFold, canUseSkill, catchPercent, damageIfWin, isLegal, nextRound, resolve, revealedBoard,
+  act, aiView, canFold, canUseSkill, catchPercent, damageIfWin, isLegal, nextRound, resolve, revealedBoard, seenCards,
   skillOptions, startBattle, useSkill, type Battle,
 } from '../src/core/battle.ts'
 import { cardIndex, sameCard } from '../src/core/cards.ts'
@@ -162,12 +162,12 @@ describe('스킬', () => {
   it('마나가 모자라거나 없는 스킬은 쓸 수 없다', () => {
     expect(canUseSkill(withSkills({ energy: 2 }), { skill: 'addCard' })).toBe(false)
     expect(canUseSkill(withSkills({ energy: 2 }), { skill: 'raiseRank', index: 0 })).toBe(false)
-    expect(canUseSkill(withSkills({ energy: 1 }), { skill: 'changeSuit', index: 0, suit: 'damage' })).toBe(false)
+    expect(canUseSkill(withSkills({ energy: 0 }), { skill: 'changeSuit', index: 0, suit: 'damage' })).toBe(false)
     expect(canUseSkill(withSkills({ skills: ['addCard'] }), { skill: 'raiseRank', index: 0 })).toBe(false)
   })
   it('한 라운드에 하나만', () => {
     const b = useSkill(withSkills(), { skill: 'changeSuit', index: 0, suit: 'damage' })
-    expect([b.energy, b.usedSkill]).toEqual([3, 'changeSuit'])
+    expect([b.energy, b.usedSkill]).toEqual([4, 'changeSuit'])
     expect(canUseSkill(b, { skill: 'raiseRank', index: 0 })).toBe(false)
     expect(nextRound({ ...b, result: { kind: 'tie' } }).usedSkill).toBeNull()
   })
@@ -256,6 +256,21 @@ describe('자동 스킬', () => {
     expect(lose(5)).toMatchObject({ hp: { player: 4 }, result: { damage: 1, parts: { blocked: 3 } } })
     expect(lose(4)).toMatchObject({ hp: { player: 0 }, result: { damage: 4, parts: { blocked: 0 } } })
   })
+  it('상대가 후퇴하면 피해를 더하고, 내가 후퇴하거나 둘 다 후퇴하면 더하지 않는다', () => {
+    const b = battle({ street: 2, heat: { player: 4, ai: 0 }, skills: ['foldBonus'] })
+    const without = resolve({ ...b, skills: [] }, { player: burn(0), ai: FOLD })
+    expect(resolve(b, { player: burn(0), ai: FOLD }).hp.ai).toBe(without.hp.ai - 3)
+    expect(resolve(b, { player: FOLD, ai: burn(0) }).hp).toEqual(resolve({ ...b, skills: [] }, { player: FOLD, ai: burn(0) }).hp)
+    expect(resolve(b, { player: FOLD, ai: FOLD }).result).toEqual({ kind: 'bothFold' })
+  })
+  it('패를 공개해 이기면 회복하고, 문양 회복과 겹치며, 최대 체력을 넘지 않는다', () => {
+    const over = { skills: ['healOnWin' as const], hp: { player: 20, ai: 30 } }
+    expect(showdown('Kx 3r', 'Qh 3x', over).hp.player).toBe(24)
+    expect(showdown('Kh 3h', 'Qd 3x', over).hp.player).toBe(28)
+    expect(showdown('Kx 3r', 'Qh 3x', { ...over, hp: { player: 49, ai: 30 } }).hp.player).toBe(50)
+    const lost = showdown('Qh 3x', 'Kx 3r', over)
+    expect(lost.hp).toEqual(showdown('Qh 3x', 'Kx 3r', { ...over, skills: [] }).hp)
+  })
   it('쓰러질 피해면 한 번만 10으로 버틴다. 후퇴와 발각에도 발동한다', () => {
     const low = { canSurvive: true, hp: { player: 3, ai: 30 } }
     const b = showdown('Qh 3x', 'Kx 3r', low)
@@ -265,6 +280,42 @@ describe('자동 스킬', () => {
     const caught = useSkill(battle({ ...low, addCardUses: 9, energy: 5, skills: ['addCard'], hidden: cards('7r')[0]! }), { skill: 'addCard' })
     expect(caught).toMatchObject({ hp: { player: 10 }, result: { kind: 'caught', survived: true } })
     expect(showdown('Kx 3r', 'Qh 3x', { canSurvive: true, hp: { player: 3, ai: 1 } })).toMatchObject({ canSurvive: true, hp: { ai: 0 } })
+  })
+})
+
+describe('새로 뽑기와 엿보기', () => {
+  const mine = (skill: 'swapCard' | 'peekCard', seed = 1, over: Partial<Battle> = {}) =>
+    battle({ street: 1, energy: 5, ...over }, { seed, skills: [skill] })
+  it('버린 카드만 바뀌고, 이미 나온 카드나 버린 카드는 다시 뽑지 않는다', () => {
+    const drawn = new Set<number>()
+    for (let seed = 0; seed < 300; seed++) {
+      const b = mine('swapCard', seed)
+      const after = useSkill(b, { skill: 'swapCard', index: 0 })
+      const [card, kept] = after.hands.player
+      expect(kept).toEqual(b.hands.player[1])
+      expect([...b.hands.player, ...b.hands.ai, ...b.board].some((c) => sameCard(c, card!))).toBe(false)
+      expect(after).toMatchObject({ energy: 3, usedSkill: 'swapCard', board: b.board, aiSeed: b.aiSeed })
+      drawn.add(cardIndex(card!))
+    }
+    expect(drawn.size).toBeGreaterThan(45)
+    expect([0, 1, 2, 3].map((street) => skillOptions(mine('swapCard', 1, { street }), 'swapCard').length)).toEqual([2, 2, 2, 0])
+    expect(canUseSkill(mine('swapCard'), { skill: 'swapCard', index: 2 })).toBe(false)
+  })
+  it('상대 카드 한 장을 이번 라운드에만 보고, 상대는 모른다', () => {
+    const b = mine('peekCard')
+    expect(seenCards(b)).toEqual([])
+    const after = useSkill(b, { skill: 'peekCard' })
+    expect(seenCards(after)).toEqual([b.hands.ai[0]])
+    expect(after.energy).toBe(3)
+    expect(aiView(after)).toEqual(aiView(b))
+    expect(act(after, burn(0)).lastActions).toEqual(act(b, burn(0)).lastActions)
+    expect(seenCards(nextRound({ ...after, result: { kind: 'tie' } }))).toEqual([])
+  })
+  it('본 카드를 넣으면 승률 추정이 실제에 가까워진다', () => {
+    const win = (seen: string) => estimate(cards('Kx 3r'), BOARD, 400, makeRng(1), seen ? cards(seen) : []).win
+    expect(win('Ad')).toBeLessThan(win('') + 60)
+    expect(win('Kr')).toBeLessThan(win('4x'))
+    expect(estimate(cards('Kx 3r'), BOARD, 50, makeRng(1), cards('Kr Kh')).win).toBe(0)
   })
 })
 
@@ -350,7 +401,7 @@ describe('AI', () => {
     for (let seed = 0; seed < 100; seed++) {
       const b = battle({ street: seed % 4 }, { seed, skills: ['addCard', 'changeSuit'], opponent: OPPONENTS[seed % 10]! })
       const other: Battle = {
-        ...b, hidden: null, energy: 0, skills: [], canSurvive: true, usedSkill: 'addCard', addCardUses: 4,
+        ...b, hidden: null, energy: 0, skills: [], canSurvive: true, usedSkill: seed % 2 ? 'addCard' : 'peekCard', addCardUses: 4,
         hands: { ...b.hands, player: cards('2h 2x 2r') }, rng: b.rng + 1,
         board: [...revealedBoard(b), ...b.board.slice(revealedBoard(b).length).map(() => cards('Ah')[0]!)],
       }
