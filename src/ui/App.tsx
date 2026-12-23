@@ -6,7 +6,7 @@ import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, ty
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
 import { fitPixels } from './pixels.ts'
-import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
+import { Ending, Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
 import { play, wakeSound, type Cue } from './sound.ts'
 import { LookProvider } from './theme.tsx'
 
@@ -107,6 +107,8 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [picking, setPicking] = useState<Theme | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [recordsOpen, setRecordsOpen] = useState(false)
+  /** 이번 런의 결말을 보고 결과로 넘어갔는가 */
+  const [endingSeen, setEndingSeen] = useState(false)
   // 같은 순간에 두 번 눌러도 항상 최신 상태에서 계산한다.
   const latest = useRef(data)
   const timers = useRef<number[]>([])
@@ -126,7 +128,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   useEffect(() => {
     // 중괄호가 필요하다. 요즘 브라우저의 scrollTo는 Promise를 돌려주어 React가 정리 함수로 오해한다.
     window.scrollTo(0, 0)
-  }, [atHome, picking === null, settingsOpen, recordsOpen, data.run?.phase])
+  }, [atHome, picking === null, settingsOpen, recordsOpen, endingSeen, data.run?.phase])
 
   const store = (next: SaveData) => {
     latest.current = next
@@ -186,6 +188,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     if (picking) changeSettings({ ...latest.current.settings, theme: picking.id })
     send({ type: 'newRun', seed: newSeed(), level })
     setPicking(null)
+    setEndingSeen(false)
     setAtHome(false)
   }
   const goHome = () => {
@@ -257,10 +260,10 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     }
     switch (run.phase) {
       case 'pickSkill':
-        return <PickSkill run={run} onPick={(skill) => send({ type: 'pickSkill', skill })} />
+        return <PickSkill run={run} onPick={(skill, drop) => send({ type: 'pickSkill', skill, drop })} onSkip={() => send({ type: 'skipSkill' })} />
       case 'exchange':
         return (
-          <Exchange run={run} onBuy={(item) => send({ type: 'buy', item })} onLeave={() => send({ type: 'leaveExchange' })} />
+          <Exchange run={run} onBuy={(item, drop) => send({ type: 'buy', item, drop })} onLeave={() => send({ type: 'leaveExchange' })} />
         )
       case 'meet':
         return <Meet run={run} onFight={() => send({ type: 'fight' })} />
@@ -276,6 +279,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
           />
         )
       case 'result':
+        if (run.won && !endingSeen) return <Ending run={run} onNext={() => setEndingSeen(true)} />
         return <Result run={run} records={data.records} onNext={() => startRun(run.level + 1)} onAgain={() => startRun(run.level)} onHome={goHome} />
       case 'battle': {
         const now = run.battle!

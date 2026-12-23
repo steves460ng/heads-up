@@ -30,6 +30,22 @@ export const en = enStrings({
   },
   items: { safeFirstAdd: 'Misdirection', fullEnergy: 'Mana Reserve' },
   story: 'Collect every beast card and one wish comes true. Wishers gather in the arena below.',
+  ending: {
+    normal: {
+      title: 'The Edge of a Wish',
+      lines: [
+        'Ezrad lays down the cards and smiles, for the first time in a thousand years.',
+        'The beast cards glow, but one place is still empty. Someone stronger holds the rest.',
+      ],
+    },
+    final: {
+      title: 'The Last Wish',
+      lines: [
+        'Every beast card is yours. Ezrad asks: what will you wish for?',
+        'You wish for Ezrad to be free. Only a crown is left on the throne, and morning reaches the arena at last.',
+      ],
+    },
+  },
   exchange: 'Blood Exchange',
   revive: { title: 'You fell', noun: 'Revive' },
 })

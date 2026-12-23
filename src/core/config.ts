@@ -71,7 +71,7 @@ export const CONFIG = {
     { foeHp: 15, sense: 60 },
   ],
 
-  run: { healAfterWin: 18, skillChoices: 3 },
+  run: { healAfterWin: 20, skillChoices: 3, maxSkills: 3 },
   exchange: {
     minHpAfter: 15,
     prices: { skill: 10, rareSkill: 20, safeFirstAdd: 5, fullEnergy: 5 },

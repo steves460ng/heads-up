@@ -10,7 +10,7 @@ import {
 } from '../src/core/config.ts'
 import { handScore, scorePower } from '../src/core/hand.ts'
 import { makeRng, type Rng } from '../src/core/rng.ts'
-import { canBuy, currentFoe, newGame, step, type Game } from '../src/core/run.ts'
+import { canBuy, currentFoe, isFull, newGame, skillOfItem, step, type Game, type Run } from '../src/core/run.ts'
 import { maybeUseSkill, playerAction } from './player.ts'
 
 const BATTLES = Number(process.argv[2] ?? 1000)
@@ -110,6 +110,17 @@ interface RunTally {
   foes: Partial<Record<OpponentId, { n: number; lost: number }>>
 }
 
+/** 혼자 있을 때의 승률이 낮은 순서 (docs/balance.md) */
+const WORTH: SkillId[] = ['reduceDamage', 'extraDamage', 'changeSuit', 'addCard', 'raiseRank', 'surviveOnce']
+
+/** 꽉 찼으면 가장 약한 스킬을 버린다. 새 스킬이 더 약하면 null */
+function dropFor(run: Run, incoming: SkillId): { drop?: SkillId } | null {
+  if (!isFull(run)) return {}
+  const worth = (s: SkillId) => (s === 'surviveOnce' && run.survived ? -1 : WORTH.indexOf(s))
+  const drop = run.skills.reduce((a, b) => (worth(b) < worth(a) ? b : a))
+  return worth(incoming) > worth(drop) ? { drop } : null
+}
+
 export function fullRuns(useRevive: boolean, seed: number, count: number, level: number = BASE_LEVEL, plan: Plan = 'neutral'): RunTally {
   const rng = makeRng(seed)
   const today = 'sim'
@@ -122,13 +133,20 @@ export function fullRuns(useRevive: boolean, seed: number, count: number, level:
       const run = g.run!
       const foe = currentFoe(run)
       switch (run.phase) {
-        case 'pickSkill':
-          g = step(g, { type: 'pickSkill', skill: run.offer[rng.int(run.offer.length)]! }, today)
+        case 'pickSkill': {
+          const skill = isFull(run)
+            ? run.offer.reduce((a, b) => (WORTH.indexOf(b) > WORTH.indexOf(a) ? b : a))
+            : run.offer[rng.int(run.offer.length)]!
+          const drop = dropFor(run, skill)
+          g = step(g, drop ? { type: 'pickSkill', skill, ...drop } : { type: 'skipSkill' }, today)
           break
+        }
         case 'exchange':
           // 체력이 넉넉할 때만 스킬을 산다.
           for (const item of ['rareSkill', 'skill'] as const) {
-            if (g.run!.hp >= 45 && canBuy(g.run!, item)) g = step(g, { type: 'buy', item }, today)
+            if (g.run!.hp < 45 || !canBuy(g.run!, item)) continue
+            const drop = dropFor(g.run!, skillOfItem(g.run!, item)!)
+            if (drop) g = step(g, { type: 'buy', item, ...drop }, today)
           }
           g = step(g, { type: 'leaveExchange' }, today)
           break

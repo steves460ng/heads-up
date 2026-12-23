@@ -58,12 +58,15 @@ export interface Game {
 
 export type GameAction =
   | { type: 'newRun'; seed: number; level: number }
-  | { type: 'pickSkill'; skill: SkillId }
+  /** drop은 스킬이 꽉 찼을 때 대신 버릴 스킬 */
+  | { type: 'pickSkill'; skill: SkillId; drop?: SkillId }
+  /** 스킬이 꽉 찼을 때 새 스킬을 받지 않는다 */
+  | { type: 'skipSkill' }
   | { type: 'useSkill'; use: SkillUse }
   | { type: 'act'; action: Action }
   /** 라운드 결과를 닫는다 */
   | { type: 'continue' }
-  | { type: 'buy'; item: ItemId }
+  | { type: 'buy'; item: ItemId; drop?: SkillId }
   | { type: 'leaveExchange' }
   /** 소개를 보고 전투를 시작한다 */
   | { type: 'fight' }
@@ -94,6 +97,15 @@ export const canRevive = (run: Run, game: Pick<Game, 'daily' | 'revives'>, today
 
 export const currentFoe = (run: Run): OpponentId => run.foes[run.stage]!
 
+export const isFull = (run: Run) => run.skills.length >= CONFIG.run.maxSkills
+
+/** 새 스킬을 더한 목록. 꽉 찼을 때는 버릴 것을 꼭 정해야 하고, 자리가 있으면 버릴 수 없다. 어기면 null */
+function withSkill(run: Run, skill: SkillId, drop: SkillId | undefined): SkillId[] | null {
+  if (!isFull(run)) return drop === undefined ? [...run.skills, skill] : null
+  if (drop === undefined || !run.skills.includes(drop)) return null
+  return [...run.skills.filter((s) => s !== drop), skill]
+}
+
 /** 품목이 스킬이면 어떤 스킬인지 */
 export const skillOfItem = (run: Run, item: ItemId): SkillId | null =>
   item === 'skill' ? run.stock.skill : item === 'rareSkill' ? RARE_SKILL : null
@@ -103,7 +115,8 @@ export const itemsOnShelf = (run: Run) =>
   ITEMS.filter((item) => {
     if (item === 'skill') return run.stock.skill !== null
     if (item === 'rareSkill') return run.stock.rare
-    return item !== 'safeFirstAdd' || run.skills.includes('addCard')
+    // 산 뒤에 그 스킬을 버려도 산 것은 '구매함'으로 남긴다.
+    return item !== 'safeFirstAdd' || run.skills.includes('addCard') || run.bought.includes(item)
   })
 
 export function canBuy(run: Run, item: ItemId): boolean {
@@ -115,10 +128,10 @@ export function canBuy(run: Run, item: ItemId): boolean {
   )
 }
 
-/** 갖지 않은 일반 스킬에서 무작위로 count개 */
-function drawSkills(run: Run, count: number): { drawn: SkillId[]; rng: number } {
+/** 갖지 않은 일반 스킬에서 무작위로 count개. except는 뺀다. */
+function drawSkills(run: Run, count: number, except?: SkillId): { drawn: SkillId[]; rng: number } {
   const rng = makeRng(run.rng)
-  const left = COMMON_SKILLS.filter((s) => !run.skills.includes(s))
+  const left = COMMON_SKILLS.filter((s) => !run.skills.includes(s) && s !== except)
   const n = Math.min(count, left.length)
   shuffleFront(left, n, rng)
   return { drawn: left.slice(0, n), rng: rng.state }
@@ -129,10 +142,11 @@ function offerSkills(run: Run): Run {
   return { ...run, phase: 'pickSkill', offer: drawn, rng }
 }
 
-function openExchange(run: Run): Run {
-  const { drawn, rng: state } = drawSkills(run, 1)
+/** 방금 버린 스킬은 바로 되팔지 않는다. 이미 발동한 희귀 스킬은 다시 얻어도 쓸 수 없으므로 내놓지 않는다. */
+function openExchange(run: Run, dropped?: SkillId): Run {
+  const { drawn, rng: state } = drawSkills(run, 1, dropped)
   const rng = makeRng(state)
-  const rare = rng.chance(CONFIG.exchange.rarePercent) && !run.skills.includes(RARE_SKILL)
+  const rare = rng.chance(CONFIG.exchange.rarePercent) && !run.skills.includes(RARE_SKILL) && !run.survived
   return { ...run, phase: 'exchange', offer: [], bought: [], stock: { skill: drawn[0] ?? null, rare }, rng: rng.state }
 }
 
@@ -231,9 +245,13 @@ function advance(game: Game, action: GameAction, today: string): Game {
   switch (action.type) {
     case 'pickSkill': {
       if (run.phase !== 'pickSkill' || !run.offer.includes(action.skill)) return game
-      const picked: Run = { ...run, skills: [...run.skills, action.skill], offer: [] }
-      return set(run.stage === 0 ? { ...picked, phase: 'meet' } : openExchange(picked))
+      const skills = withSkill(run, action.skill, action.drop)
+      if (!skills) return game
+      const picked: Run = { ...run, skills, offer: [] }
+      return set(run.stage === 0 ? { ...picked, phase: 'meet' } : openExchange(picked, action.drop))
     }
+    case 'skipSkill':
+      return run.phase === 'pickSkill' && isFull(run) ? set(openExchange(run)) : game
     case 'useSkill': {
       if (run.phase !== 'battle' || !battle) return game
       const after = useSkill(battle, action.use)
@@ -254,11 +272,13 @@ function advance(game: Game, action: GameAction, today: string): Game {
     case 'buy': {
       if (!canBuy(run, action.item)) return game
       const skill = skillOfItem(run, action.item)
+      const skills = skill ? withSkill(run, skill, action.drop) : run.skills
+      if (!skills) return game
       return set({
         ...run,
         hp: run.hp - CONFIG.exchange.prices[action.item],
         bought: [...run.bought, action.item],
-        skills: skill ? [...run.skills, skill] : run.skills,
+        skills,
       })
     }
     case 'leaveExchange':

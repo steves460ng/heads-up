@@ -200,7 +200,7 @@ button:disabled { cursor: default; }
 .stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
 .stripes i { display: block; height: calc(var(--u) * 6); }
 .menu { display: flex; flex-direction: column; gap: calc(var(--u) * 10); width: 100%; margin-top: calc(var(--u) * 16); }
-.intro, .levels, .pick, .meet, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.intro, .levels, .pick, .meet, .exchange, .revive, .ending, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
 .intro h1 { margin-top: calc(var(--u) * 20); }
 .story { margin-top: calc(var(--u) * 16); }
@@ -209,7 +209,7 @@ button:disabled { cursor: default; }
 .meet .menu { margin-top: 0; }
 .intro-faces { display: flex; gap: calc(var(--u) * 20); margin: calc(var(--u) * 28) 0; }
 .suit-row { display: flex; gap: calc(var(--u) * 24); }
-.levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
+.levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .ending .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
 .icon { display: flex; flex: none; justify-content: center; width: calc(var(--u) * 48); }
 .row-text { display: flex; flex: 1; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; text-align: left; }
 .row-head { display: flex; justify-content: space-between; }
@@ -217,6 +217,7 @@ button:disabled { cursor: default; }
 
 .levels > section { width: 100%; margin-bottom: calc(var(--u) * 12); }
 .levels .menu { gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 10); }
+.row.incoming { display: flex; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding: calc(var(--u) * 6) calc(var(--u) * 12); border: calc(var(--dot) * 2) solid; }
 .levels .row { min-height: calc(var(--u) * 72); }
 .levels .big { flex: none; width: calc(var(--u) * 24); }
 
@@ -229,6 +230,10 @@ button:disabled { cursor: default; }
 .result { gap: calc(var(--u) * 16); }
 .result .receipt { width: 100%; padding-block: calc(var(--u) * 12); }
 .result { position: relative; overflow: hidden; }
+.ending { gap: calc(var(--u) * 16); }
+.ending .scene { position: relative; margin-top: calc(var(--u) * 16); border: calc(var(--dot) * 2) solid; }
+.ending .scene svg { display: block; }
+.ending .scene svg + svg { position: absolute; top: 0; left: 0; visibility: hidden; }
 .confetti { position: absolute; inset: 0; pointer-events: none; }
 .confetti span { position: absolute; top: 0; left: calc(3% + var(--k) * 7.6%); visibility: hidden; }
 .settings { display: flex; flex-direction: column; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 24); }
@@ -264,6 +269,8 @@ button:disabled { cursor: default; }
   .item { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) + 1) * 90ms * var(--pace)); }
   .flame.lit { animation: ignite calc(240ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
   .flame.lit svg:first-child { animation: blink 900ms step-end infinite; }
+  .ending .scene svg + svg { visibility: visible; animation: blink 1200ms step-end infinite; }
+  .ending .line { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) * 1200ms + 500ms) * var(--pace)); }
   .flame.lit svg + svg { animation: blink 900ms step-end infinite -450ms; }
 }
 @keyframes deal {
