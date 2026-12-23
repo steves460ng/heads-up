@@ -1,5 +1,6 @@
 import type { Suit } from '../../core/cards.ts'
 import type { Pix, Theme } from '../types.ts'
+import { GOLD, paint } from '../common/paint.ts'
 import { ranks } from '../common/ranks.ts'
 import { opponents } from './faces.ts'
 
@@ -181,6 +182,26 @@ const skills: Theme['art']['skills'] = {
       'OOOOOOO..BBBBBBB',
     ],
   },
+  // 자리를 바꾸는 두 장의 카드
+  swapCard: paint(({ box }) => {
+    box(1, 0, 7, 9, '#f0e0a0'); box(3, 2, 3, 4, '#d02828'); box(1, 8, 7, 1, '#b8a870'); box(8, 5, 7, 9, '#a098f8'); box(10, 7, 3, 4, W); box(8, 13, 7, 1, '#5c50b0')
+    box(10, 1, 4, 1, GOLD); box(13, 1, 1, 3, GOLD); box(12, 3, 3, 1, GOLD); box(2, 12, 4, 1, GOLD); box(2, 10, 1, 3, GOLD); box(1, 10, 3, 1, GOLD)
+  }, 16, 14),
+  // 빛을 뿜는 눈
+  peekCard: paint(({ box, pair }) => {
+    box(4, 4, 8, 7, W); pair(2, 5, 2, 5, W); pair(0, 7, 2, 1, W); box(5, 4, 6, 7, '#9048d8'); box(6, 5, 4, 5, '#c890f8'); box(7, 5, 2, 5, K); box(6, 5, 1, 1, W)
+    box(7, 0, 2, 2, GOLD); pair(2, 1, 2, 2, GOLD); box(7, 12, 2, 2, GOLD); pair(2, 12, 2, 1, GOLD)
+  }, 16, 14),
+  // 날개 달린 장화
+  foldBonus: paint(({ box }) => {
+    box(6, 0, 6, 8, '#a87038'); box(6, 8, 9, 4, '#a87038'); box(6, 0, 6, 2, GOLD); box(5, 12, 11, 2, '#503018'); box(12, 8, 3, 1, '#d8a868'); box(10, 2, 2, 6, '#805028')
+    box(0, 2, 6, 2, W); box(1, 4, 5, 2, W); box(2, 6, 4, 2, '#b8c0d0'); box(0, 10, 3, 1, '#d8a868'); box(1, 12, 3, 1, '#d8a868')
+  }, 16, 14),
+  // 심장으로 모이는 생명력
+  healOnWin: paint(({ box, pair }) => {
+    pair(4, 4, 3, 1, '#d82840'); box(3, 5, 10, 4, '#d82840'); box(4, 9, 8, 1, '#d82840'); box(5, 10, 6, 1, '#d82840'); box(6, 11, 4, 1, '#d82840'); box(7, 12, 2, 1, '#d82840'); box(5, 5, 2, 2, '#f8a0a0')
+    pair(0, 2, 2, 2, '#70d060'); pair(1, 7, 1, 2, '#70d060'); pair(2, 11, 2, 2, '#70d060'); box(7, 0, 2, 2, '#70d060')
+  }, 16, 14),
   extraDamage: {
     colors: { W, S: '#a0a8b8', G: '#ecc83c', B: '#8c5428', R: '#f07048' },
     rows: [

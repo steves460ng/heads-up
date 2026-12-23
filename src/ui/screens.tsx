@@ -5,7 +5,7 @@ import {
   ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, OPPONENTS, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
 } from '../core/config.ts'
 import { CATEGORIES } from '../core/hand.ts'
-import { canBuy, currentFoe, isFull, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
+import { canBuy, currentFoe, hpAfterRest, isFull, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
 import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Strings, Theme } from '../themes/types.ts'
@@ -143,7 +143,7 @@ function SkillInfo({ skill, note }: { skill: SkillId; note?: string }) {
   )
 }
 
-export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: SkillId) => void; onSkip: () => void }) {
+export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: SkillId) => void; onRest: () => void }) {
   const { theme, text } = useLook()
   const { run } = props
   const { colors } = theme
@@ -166,9 +166,9 @@ export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: Ski
             <SkillInfo skill={skill} />
           </Button>
         ))}
-        {full && (
-          <Button surface={colors.primary} onClick={props.onSkip}>
-            {text.pick.skip}
+        {!isFirst && (
+          <Button surface={colors.primary} onClick={props.onRest}>
+            {run.hp < CONFIG.player.maxHp ? text.pick.rest(run.hp, hpAfterRest(run)) : text.pick.skip}
           </Button>
         )}
       </div>

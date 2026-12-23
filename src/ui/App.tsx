@@ -67,6 +67,7 @@ function endCue(action: GameAction, run: Run): Cue | null {
     case 'buy':
       return { cue: 'buy' }
     case 'revive':
+    case 'rest':
       return { cue: 'revive' }
     case 'fight':
     case 'continue':
@@ -257,7 +258,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     }
     switch (run.phase) {
       case 'pickSkill':
-        return <PickSkill run={run} onPick={(skill, drop) => send({ type: 'pickSkill', skill, drop })} onSkip={() => send({ type: 'skipSkill' })} />
+        return <PickSkill run={run} onPick={(skill, drop) => send({ type: 'pickSkill', skill, drop })} onRest={() => send({ type: 'rest' })} />
       case 'exchange':
         return (
           <Exchange run={run} onBuy={(item, drop) => send({ type: 'buy', item, drop })} onLeave={() => send({ type: 'leaveExchange' })} />

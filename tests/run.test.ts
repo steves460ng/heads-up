@@ -6,7 +6,7 @@ import {
 import { newRecords } from '../src/core/records.ts'
 import { makeRng } from '../src/core/rng.ts'
 import {
-  canBuy, isFull, itemsOnShelf, localDate, newGame, skillOfItem, revivesLeftToday, step, type Game, type GameAction, type Run,
+  canBuy, isFull, itemsOnShelf, localDate, newGame, noUses, skillOfItem, revivesLeftToday, step, type Game, type GameAction, type Run,
 } from '../src/core/run.ts'
 import { emptySave, loadSave, parseSave, readSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
 import { cards } from './helpers.ts'
@@ -63,6 +63,15 @@ describe('런', () => {
     expect(go(offer(won, 'changeSuit'), { type: 'pickSkill', skill: 'changeSuit' }).run).toMatchObject({
       phase: 'exchange', skills: ['addCard', 'changeSuit'] })
   })
+  it('이긴 뒤에는 스킬 대신 쉬어 체력을 15 더 회복할 수 있다(최대 50). 첫 스킬은 꼭 고른다', () => {
+    const won = finish(inBattle(), 3, 0)
+    expect(go(won, { type: 'rest' }).run).toMatchObject({ phase: 'exchange', hp: 48, skills: ['addCard'], offer: [] })
+    expect(go(finish(inBattle(), 15, 0), { type: 'rest' }).run!.hp).toBe(50)
+    const first = start()
+    expect(go(first, { type: 'rest' })).toBe(first)
+    const shop = atExchange()
+    expect(go(shop, { type: 'rest' })).toBe(shop)
+  })
   it('체력은 이어지고 다음 상대는 체력 25, 마나와 발각 확률은 초기화', () => {
     const { run } = go(atExchange(33), { type: 'leaveExchange' }, { type: 'fight' })
     expect(run!.battle).toMatchObject({
@@ -74,7 +83,7 @@ describe('런', () => {
     for (let stage = 2; stage < 5; stage++) {
       g = finish(g, 5, 0)
       expect(g.run).toMatchObject({ phase: 'pickSkill', stage, hp: 35 })
-      g = go(g, isFull(g.run!) ? { type: 'skipSkill' } : { type: 'pickSkill', skill: g.run!.offer[0]! })
+      g = go(g, isFull(g.run!) ? { type: 'rest' } : { type: 'pickSkill', skill: g.run!.offer[0]! })
       expect(g.run!.phase).toBe('exchange')
       g = go(g, { type: 'leaveExchange' }, { type: 'fight' })
       met.push(g.run!.battle!.hp.ai)
@@ -105,7 +114,7 @@ describe('런', () => {
   })
   it('라운드 수, 스킬 사용, 발각을 기록한다', () => {
     const g = go(patchBattle(inBattle(), { addCardUses: 9, energy: 5 }), { type: 'useSkill', use: { skill: 'addCard' } })
-    expect(g.run!.stats).toEqual({ rounds: 1, uses: { addCard: 1, raiseRank: 0, changeSuit: 0 }, caught: 1 })
+    expect(g.run!.stats).toEqual({ rounds: 1, uses: { ...noUses(), addCard: 1, raiseRank: 0, changeSuit: 0 }, caught: 1 })
   })
 })
 
@@ -156,25 +165,24 @@ describe('스킬은 3개까지', () => {
     expect(go(g, { type: 'pickSkill', skill: 'changeSuit' })).toBe(g)
     expect(go(g, { type: 'pickSkill', skill: 'changeSuit', drop: 'reduceDamage' })).toBe(g)
     const { run } = go(g, { type: 'pickSkill', skill: 'changeSuit', drop: 'raiseRank' })
-    expect(run).toMatchObject({ phase: 'exchange', skills: ['addCard', 'extraDamage', 'changeSuit'] })
+    expect(run).toMatchObject({ phase: 'exchange', skills: ['addCard', 'changeSuit', 'extraDamage'] })
   })
   it('방금 버린 스킬은 이어지는 거래소에 나오지 않는다', () => {
     for (let rng = 0; rng < 200; rng++) {
       const { run } = go(patch(picking(), { rng: rng * 7919 }), { type: 'pickSkill', skill: 'changeSuit', drop: 'raiseRank' })
-      expect(run!.stock.skill).toBe('reduceDamage')
+      expect(['reduceDamage', 'swapCard', 'peekCard', 'foldBonus', 'healOnWin']).toContain(run!.stock.skill)
     }
   })
-  it('바꾸지 않고 넘어갈 수 있다. 자리가 있으면 넘길 수도 버릴 수도 없다', () => {
-    expect(go(picking(), { type: 'skipSkill' }).run).toMatchObject({ phase: 'exchange', skills: FULL })
+  it('바꾸지 않고 쉴 수 있다. 자리가 있으면 버릴 수 없다', () => {
+    expect(go(picking(), { type: 'rest' }).run).toMatchObject({ phase: 'exchange', skills: FULL })
     const room = picking(['addCard', 'raiseRank'])
-    expect(go(room, { type: 'skipSkill' })).toBe(room)
     expect(go(room, { type: 'pickSkill', skill: 'changeSuit', drop: 'addCard' })).toBe(room)
   })
   it('거래소에서도 버릴 스킬을 정해야 사고, 정하지 않으면 체력을 내지 않는다', () => {
     const g = patch(atExchange(50, 'raiseRank', { skill: 'changeSuit', rare: true }), { skills: FULL })
     expect(go(g, { type: 'buy', item: 'skill' })).toBe(g)
     expect(go(g, { type: 'buy', item: 'skill', drop: 'extraDamage' }).run).toMatchObject({ hp: 40, skills: ['addCard', 'raiseRank', 'changeSuit'] })
-    expect(go(g, { type: 'buy', item: 'rareSkill', drop: 'addCard' }).run).toMatchObject({ hp: 30, skills: ['raiseRank', 'extraDamage', RARE_SKILL] })
+    expect(go(g, { type: 'buy', item: 'rareSkill', drop: 'addCard' }).run).toMatchObject({ hp: 30, skills: [RARE_SKILL, 'raiseRank', 'extraDamage'] })
     expect(go(g, { type: 'buy', item: 'fullEnergy' }).run).toMatchObject({ hp: 45, skills: FULL })
   })
   it('첫 발각 0%를 산 뒤 그 스킬을 버려도 구매함으로 남는다', () => {
@@ -184,7 +192,7 @@ describe('스킬은 3개까지', () => {
   })
   it('이미 발동한 희귀 스킬은 버린 뒤 다시 나오지 않는다', () => {
     for (let rng = 0; rng < 200; rng++) {
-      expect(go(patch(picking(), { rng: rng * 7919, survived: true }), { type: 'skipSkill' }).run!.stock.rare).toBe(false)
+      expect(go(patch(picking(), { rng: rng * 7919, survived: true }), { type: 'rest' }).run!.stock.rare).toBe(false)
     }
   })
   it('제한이 없던 때의 런은 4개 이상이어도 이어지고, 새 스킬은 하나씩 바꾼다', () => {
@@ -227,7 +235,7 @@ describe('거래소', () => {
       const g = patch(offer(finish(inBattle(), 20, 0), 'raiseRank'), { rng: rng * 7919 })
       const { stock } = go(g, { type: 'pickSkill', skill: 'raiseRank' }).run!
       if (stock.rare) shown++
-      expect(['changeSuit', 'extraDamage', 'reduceDamage']).toContain(stock.skill)
+      expect(['addCard', 'raiseRank', RARE_SKILL]).not.toContain(stock.skill)
       const owned = patch(g, { skills: ['addCard', RARE_SKILL] })
       expect(go(owned, { type: 'pickSkill', skill: 'raiseRank' }).run!.stock.rare).toBe(false)
     }
@@ -321,7 +329,7 @@ describe('기록', () => {
     expect(go(won, { type: 'continue' })).toBe(won)
     const revived = finish(last({ revivesUsed: 1 }), 10, 0)
     expect(revived.records.levels[BASE_LEVEL - 1]).toMatchObject({ wins: 1, pureWins: 0 })
-    const slower = finish({ ...last({ stats: { rounds: 20, caught: 0, uses: { addCard: 0, raiseRank: 0, changeSuit: 0 } } }), records: won.records }, 10, 0)
+    const slower = finish({ ...last({ stats: { rounds: 20, caught: 0, uses: noUses() } }), records: won.records }, 10, 0)
     expect(slower.records.levels[BASE_LEVEL - 1]).toMatchObject({ runs: 2, wins: 2, fewestRounds: 12 })
   })
   it('부활하기 전의 패배도 상대 기록에 남고, 포기하면 런으로 센다', () => {
@@ -438,6 +446,15 @@ describe('저장', () => {
     expect(old({ phase: 'result', won: true, stage: 2 })).toMatchObject({ run: null, records: { levels: [{ wins: 2 }, {}, {}, {}, {}] } })
     expect(old({ foes: ['coward', 'ruler', 'rock'] }).run).toBeNull()
   })
+  it('버전 7의 저장은 새 스킬을 쓴 횟수만 0으로 채운다', () => {
+    const now = { ...inBattle(), settings }
+    const old = JSON.parse(serialize(now))
+    old.version = 7
+    delete old.run.stats.uses.swapCard
+    delete old.run.stats.uses.peekCard
+    expect(parseSave(JSON.stringify(old))).toEqual(now)
+    expect(parseSave(JSON.stringify({ ...old, run: null })).run).toBeNull()
+  })
   it('부활 횟수는 고른 대로 남고, 고를 수 없는 값이면 기본값으로 돌린다', () => {
     const save = (revives: unknown) => parseSave(JSON.stringify({ ...JSON.parse(serialize({ ...inBattle(), settings })), revives }))
     for (const perRun of CONFIG.revive.choices.perRun) {
@@ -491,7 +508,7 @@ function randomAction(run: Run, int: (n: number) => number): GameAction {
   const drop = () => (isFull(run) ? { drop: run.skills[int(run.skills.length)]! } : {})
   switch (run.phase) {
     case 'pickSkill': {
-      if (isFull(run) && int(4) === 0) return { type: 'skipSkill' }
+      if (run.stage > 0 && int(4) === 0) return { type: 'rest' }
       return { type: 'pickSkill', skill: run.offer[int(run.offer.length)]!, ...drop() }
     }
     case 'exchange': {

@@ -71,10 +71,12 @@ function allScreens(theme: Theme, lang: Lang): string {
     )),
     <NewRun themes={[theme]} onTheme={noop} cleared={0} hasRun onPick={noop} onBack={noop} />,
     <NewRun themes={[theme]} onTheme={noop} cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
-    <PickSkill run={run()} onPick={noop} onSkip={noop} />,
-    <PickSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'extraDamage'], offer: ['changeSuit', 'reduceDamage'] })} onPick={noop} onSkip={noop} />,
+    <PickSkill run={run()} onPick={noop} onRest={noop} />,
+    <PickSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'extraDamage'], offer: ['changeSuit', 'reduceDamage'] })} onPick={noop} onRest={noop} />,
     <SwapSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'surviveOnce'], survived: true })} incoming="changeSuit" price={10} onDrop={noop} onBack={noop} />,
-    <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} onSkip={noop} />,
+    <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} onRest={noop} />,
+    <PickSkill run={run({ stage: 1, hp: 50, offer: ['swapCard', 'peekCard', 'foldBonus'] })} onPick={noop} onRest={noop} />,
+    <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['healOnWin', 'changeSuit'] })} onPick={noop} onRest={noop} />,
     ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: OPPONENTS.slice(0, 5).map(() => who) })} onFight={noop} />),
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: ['addCard', 'raiseRank'], stock: { skill: 'changeSuit', rare: true } })} onBuy={noop} onLeave={noop} />,
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
@@ -144,11 +146,13 @@ describe('스킬 칸', () => {
     const row = html.slice(html.indexOf('class="skills"'), html.indexOf('askBurn'))
     return row.match(/en\.skills\.\w+\.name|en\.common\.emptySlot/g)!.map((name) => name.split('.')[2])
   }
-  it('스킬마다 칸이 정해져 있고, 얻은 순서나 다른 스킬과 상관없다', () => {
+  it('늘 세 칸이고, 가진 순서대로 놓인다. 자동 스킬도 칸을 차지한다', () => {
     expect(slots([])).toEqual(['emptySlot', 'emptySlot', 'emptySlot'])
-    expect(slots(['changeSuit'])).toEqual(['emptySlot', 'emptySlot', 'changeSuit'])
-    expect(slots(['changeSuit', 'extraDamage', 'addCard'])).toEqual(['addCard', 'emptySlot', 'changeSuit'])
-    expect(slots(SKILLS)).toEqual(['addCard', 'raiseRank', 'changeSuit'])
+    expect(slots(['changeSuit'])).toEqual(['changeSuit', 'emptySlot', 'emptySlot'])
+    expect(slots(['peekCard', 'extraDamage', 'addCard'])).toEqual(['peekCard', 'extraDamage', 'addCard'])
+  })
+  it('3개보다 많은 예전 런에서는 직접 쓰는 스킬이 먼저 보인다', () => {
+    expect(slots(['extraDamage', 'addCard', 'reduceDamage', 'raiseRank', 'changeSuit'])).toEqual(['addCard', 'raiseRank', 'changeSuit'])
   })
 })
 

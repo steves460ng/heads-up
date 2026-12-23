@@ -26,7 +26,8 @@ export const ko = koStrings({
   },
   opponents: koCast,
   skills: {
-    addCard: '그림자손', raiseRank: '랭크업', changeSuit: '문양 변경', extraDamage: '강타', reduceDamage: '방패', surviveOnce: '기사회생',
+    addCard: '그림자손', raiseRank: '랭크업', changeSuit: '문양 변경', extraDamage: '강타', reduceDamage: '방패',
+    swapCard: '운명 교환', peekCard: '꿰뚫는 눈', foldBonus: '추격', healOnWin: '흡수', surviveOnce: '기사회생',
   },
   items: { safeFirstAdd: '시선 돌리기', fullEnergy: '마나 비축' },
   story: '신수의 카드를 모두 모으면 소원 하나가 이루어진다. 소원을 노리는 자들이 지하 투기장에 모였다.',

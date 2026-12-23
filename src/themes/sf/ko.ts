@@ -8,7 +8,8 @@ export const ko = koStrings({
   cards: sfCards.text.ko,
   opponents: koCast,
   skills: {
-    addCard: '데이터 조작', raiseRank: '오버클럭', changeSuit: '재프로그래밍', extraDamage: '과충전', reduceDamage: '방어막', surviveOnce: '비상 전원',
+    addCard: '데이터 조작', raiseRank: '오버클럭', changeSuit: '재프로그래밍', extraDamage: '과충전', reduceDamage: '방어막',
+    swapCard: '재전송', peekCard: '스캔', foldBonus: '추적탄', healOnWin: '자가 수리', surviveOnce: '비상 전원',
   },
   items: { safeFirstAdd: '기록 삭제', fullEnergy: '예비 배터리' },
   story: '버려진 우주 정거장에서 매일 밤 시합이 열린다. 우승자는 정거장을 떠나는 마지막 우주선에 탄다.',

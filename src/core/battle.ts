@@ -14,6 +14,8 @@ export type SkillUse =
   | { skill: 'addCard' }
   | { skill: 'raiseRank'; index: number }
   | { skill: 'changeSuit'; index: number; suit: Suit }
+  | { skill: 'swapCard'; index: number }
+  | { skill: 'peekCard' }
 
 /** survived: 쓰러질 피해를 자동 스킬로 버텼다 */
 export type RoundResult =
@@ -136,6 +138,8 @@ function dealRound(b: Battle): Battle {
 }
 
 export const revealedBoard = (b: Battle) => b.board.slice(0, STREETS[b.street])
+/** 스킬로 이번 라운드에 본 상대 카드 */
+export const seenCards = (b: Battle) => (b.usedSkill === 'peekCard' ? b.hands.ai.slice(0, 1) : [])
 export const isBattleOver = (b: Battle) => b.result !== null && (b.hp.player === 0 || b.hp.ai === 0)
 export const isHeld = (b: Battle, side: Side) => b.held === side && b.street === 0
 export const canFold = (b: Battle, side: Side) => b.result === null && !isHeld(b, side)
@@ -150,9 +154,10 @@ export function damageIfWin(b: Battle, side: Side): number {
   return totalDamage(damageParts(power, hand, b.heat[side], b.heat[otherSide(side)], extraDamage(b, side)))
 }
 
-/** 자동 스킬은 플레이어에게만 있다. */
-const extraDamage = (b: Battle, winner: Side) =>
-  winner === 'player' && b.skills.includes('extraDamage') ? CONFIG.autoSkills.extraDamage.amount : 0
+/** 이긴 쪽의 자동 스킬이 더하는 양. 자동 스킬은 플레이어에게만 있다. */
+const bonus = (b: Battle, winner: Side, skill: 'extraDamage' | 'foldBonus' | 'healOnWin') =>
+  winner === 'player' && b.skills.includes(skill) ? CONFIG.autoSkills[skill].amount : 0
+const extraDamage = (b: Battle, winner: Side) => bonus(b, winner, 'extraDamage')
 
 export function catchPercent(b: Pick<Battle, 'addCardUses' | 'firstAddSafe'>): number {
   if (b.firstAddSafe && b.addCardUses === 0) return 0
@@ -176,7 +181,7 @@ export function isSkillReady(b: Battle, skill: SkillId): boolean {
 }
 
 /** 바뀐 뒤의 카드. 바꿀 수 없으면 null. */
-export function changedCard(b: Battle, use: Exclude<SkillUse, { skill: 'addCard' }>): Card | null {
+export function changedCard(b: Battle, use: Extract<SkillUse, { skill: 'raiseRank' | 'changeSuit' }>): Card | null {
   const card = b.hands.player[use.index]
   if (!card) return null
   if (use.skill === 'raiseRank') {
@@ -188,7 +193,8 @@ export function changedCard(b: Battle, use: Exclude<SkillUse, { skill: 'addCard'
 /** 플레이어가 볼 수 있는 카드와 겹치는지만 본다. 상대 패나 덱과 겹치는 것은 허용한다. */
 export function canUseSkill(b: Battle, use: SkillUse): boolean {
   if (!isSkillReady(b, use.skill)) return false
-  if (use.skill === 'addCard') return true
+  if (use.skill === 'addCard' || use.skill === 'peekCard') return true
+  if (use.skill === 'swapCard') return b.hands.player[use.index] !== undefined
   const card = changedCard(b, use)
   if (!card) return false
   const visible = [...b.hands.player, ...revealedBoard(b), ...(b.hidden ? [b.hidden] : [])]
@@ -200,9 +206,9 @@ export function skillOptions(b: Battle, skill: SkillId): SkillUse[] {
   if (!isActive(skill)) return []
   const indexes = b.hands.player.map((_, index) => index)
   const all: SkillUse[] =
-    skill === 'addCard'
+    skill === 'addCard' || skill === 'peekCard'
       ? [{ skill }]
-      : skill === 'raiseRank'
+      : skill === 'raiseRank' || skill === 'swapCard'
         ? indexes.map((index) => ({ skill, index }))
         : indexes.flatMap((index) => SUITS.map((suit) => ({ skill, index, suit })))
   return all.filter((use) => canUseSkill(b, use))
@@ -211,13 +217,15 @@ export function skillOptions(b: Battle, skill: SkillId): SkillUse[] {
 export function useSkill(b: Battle, use: SkillUse): Battle {
   if (!canUseSkill(b, use)) return b
   const spent: Battle = { ...b, usedSkill: use.skill, energy: b.energy - CONFIG.skills[use.skill].cost }
-  if (use.skill !== 'addCard') {
-    const card = changedCard(b, use)!
-    const player = b.hands.player.map((c, i) => (i === use.index ? card : c))
-    return { ...spent, hands: { ...b.hands, player } }
-  }
+  const withCard = (index: number, card: Card) => ({ ...b.hands, player: b.hands.player.map((c, i) => (i === index ? card : c)) })
+  if (use.skill === 'peekCard') return spent
+  if (use.skill === 'raiseRank' || use.skill === 'changeSuit') return { ...spent, hands: withCard(use.index, changedCard(b, use)!) }
 
   const rng = makeRng(b.rng)
+  if (use.skill === 'swapCard') {
+    const deck = deckWithout([...b.hands.player, ...b.hands.ai, ...b.board, ...(b.hidden ? [b.hidden] : [])])
+    return { ...spent, hands: withCard(use.index, deck[rng.int(deck.length)]!), rng: rng.state }
+  }
   const caught = rng.chance(catchPercent(b))
   const after: Battle = {
     ...spent,
@@ -273,7 +281,7 @@ export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
 
   const loser = folded[0]
   if (loser) {
-    const damage = foldDamage(b.heat[otherSide(loser)], b.street)
+    const damage = foldDamage(b.heat[otherSide(loser)], b.street) + bonus(b, otherSide(loser), 'foldBonus')
     return hurt(acted, loser, { kind: 'fold', loser, damage, survived: false })
   }
 
@@ -315,7 +323,7 @@ function showdown(b: Battle): Battle {
   const parts = { ...full, blocked: blockedDamage(b, loser, totalDamage(full)) }
   const damage = totalDamage(parts)
   const after = hurt(b, loser, { kind: 'showdown', winner, parts, damage, suit, survived: false })
-  return applySuit(after, winner, suit)
+  return heal(applySuit(after, winner, suit), winner, bonus(b, winner, 'healOnWin'))
 }
 
 /** 쓰러질 공격은 막지 못한다. */
@@ -324,11 +332,14 @@ const blockedDamage = (b: Battle, loser: Side, damage: number) =>
     ? Math.min(damage, CONFIG.autoSkills.reduceDamage.amount)
     : 0
 
+const heal = (b: Battle, side: Side, amount: number): Battle =>
+  amount ? { ...b, hp: { ...b.hp, [side]: Math.min(b.maxHp[side], b.hp[side] + amount) } } : b
+
 function applySuit(b: Battle, winner: Side, suit: Suit | null): Battle {
   const effect = CONFIG.suitEffect
   switch (suit) {
     case 'heal':
-      return { ...b, hp: { ...b.hp, [winner]: Math.min(b.maxHp[winner], b.hp[winner] + effect.heal) } }
+      return heal(b, winner, effect.heal)
     case 'resource':
       return winner === 'player'
         ? { ...b, energy: Math.min(CONFIG.energy.max, b.energy + effect.playerEnergy) }

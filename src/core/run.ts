@@ -2,7 +2,7 @@ import type { Action } from './ai.ts'
 import { act, isBattleOver, nextRound, startBattle, useSkill, type Battle, type SkillUse } from './battle.ts'
 import { shuffleFront } from './cards.ts'
 import {
-  COMMON_SKILLS, CONFIG, foeHpAt, ITEMS, MAX_LEVEL, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
+  ACTIVE_SKILLS, COMMON_SKILLS, CONFIG, foeHpAt, ITEMS, MAX_LEVEL, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
 } from './config.ts'
 import { newRecords, recordBattle, recordRound, recordRun, type Records } from './records.ts'
 import { makeRng, type Rng } from './rng.ts'
@@ -60,8 +60,8 @@ export type GameAction =
   | { type: 'newRun'; seed: number; level: number }
   /** drop은 스킬이 꽉 찼을 때 대신 버릴 스킬 */
   | { type: 'pickSkill'; skill: SkillId; drop?: SkillId }
-  /** 스킬이 꽉 찼을 때 새 스킬을 받지 않는다 */
-  | { type: 'skipSkill' }
+  /** 이긴 뒤 새 스킬 대신 체력을 더 회복한다 */
+  | { type: 'rest' }
   | { type: 'useSkill'; use: SkillUse }
   | { type: 'act'; action: Action }
   /** 라운드 결과를 닫는다 */
@@ -97,13 +97,16 @@ export const canRevive = (run: Run, game: Pick<Game, 'daily' | 'revives'>, today
 
 export const currentFoe = (run: Run): OpponentId => run.foes[run.stage]!
 
+export const hpAfterRest = (run: Run) => Math.min(CONFIG.player.maxHp, run.hp + CONFIG.run.rest)
+
 export const isFull = (run: Run) => run.skills.length >= CONFIG.run.maxSkills
 
 /** 새 스킬을 더한 목록. 꽉 찼을 때는 버릴 것을 꼭 정해야 하고, 자리가 있으면 버릴 수 없다. 어기면 null */
 function withSkill(run: Run, skill: SkillId, drop: SkillId | undefined): SkillId[] | null {
   if (!isFull(run)) return drop === undefined ? [...run.skills, skill] : null
   if (drop === undefined || !run.skills.includes(drop)) return null
-  return [...run.skills.filter((s) => s !== drop), skill]
+  // 버린 스킬의 자리에 넣어 남은 스킬의 버튼이 움직이지 않게 한다.
+  return run.skills.map((s) => (s === drop ? skill : s))
 }
 
 /** 품목이 스킬이면 어떤 스킬인지 */
@@ -160,6 +163,8 @@ function drawFoes(rng: Rng): OpponentId[] {
   return foes
 }
 
+export const noUses = () => Object.fromEntries(ACTIVE_SKILLS.map((s) => [s, 0])) as Record<ActiveSkillId, number>
+
 function newRun(seed: number, level: number): Run {
   const rng = makeRng(seed)
   return offerSkills({
@@ -176,7 +181,7 @@ function newRun(seed: number, level: number): Run {
     revivesUsed: 0,
     survived: false,
     won: false,
-    stats: { rounds: 0, uses: { addCard: 0, raiseRank: 0, changeSuit: 0 }, caught: 0 },
+    stats: { rounds: 0, uses: noUses(), caught: 0 },
     rng: rng.state,
   })
 }
@@ -260,8 +265,8 @@ function advance(game: Game, action: GameAction, today: string): Game {
       const picked: Run = { ...run, skills, offer: [] }
       return set(run.stage === 0 ? { ...picked, phase: 'meet' } : openExchange(picked, action.drop))
     }
-    case 'skipSkill':
-      return run.phase === 'pickSkill' && isFull(run) ? set(openExchange(run)) : game
+    case 'rest':
+      return run.phase === 'pickSkill' && run.stage > 0 ? set(openExchange({ ...run, hp: hpAfterRest(run) })) : game
     case 'useSkill': {
       if (run.phase !== 'battle' || !battle) return game
       const after = useSkill(battle, action.use)

@@ -5,11 +5,11 @@ import {
 } from './config.ts'
 import { CATEGORIES } from './hand.ts'
 import { newRecords, type Records } from './records.ts'
-import type { Daily, ReviveLimits, Run } from './run.ts'
+import { noUses, type Daily, type ReviveLimits, type Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
 /** 저장 형식이 바뀌면 올리고, 이전 버전은 upgrade에서 차례로 옮긴다. 모르는 버전이면 새로 시작한다. */
-export const SAVE_VERSION = 7
+export const SAVE_VERSION = 8
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -103,12 +103,20 @@ function stretchRun(run: Obj, [first, second, last]: unknown[]): Obj | null {
   }
 }
 
+/** 버전 7에는 직접 쓰는 스킬이 3개였다. 새 스킬을 쓴 횟수를 0으로 채운다. */
+function addSkills(raw: Obj): Obj {
+  const { run } = raw
+  if (!isObject(run) || !isObject(run.stats) || !isObject(run.stats.uses)) return { ...raw, version: 8 }
+  return { ...raw, version: 8, run: { ...run, stats: { ...run.stats, uses: { ...noUses(), ...run.stats.uses } } } }
+}
+
 function upgrade(raw: Obj): Obj {
   if (raw.version === 2) raw = addLevel(raw)
   if (raw.version === 3) raw = addTheme(raw)
   if (raw.version === 4) raw = addFirstChoice(raw)
   if (raw.version === 5) raw = addRevives(raw)
-  return raw.version === 6 ? addFoes(raw) : raw
+  if (raw.version === 6) raw = addFoes(raw)
+  return raw.version === 7 ? addSkills(raw) : raw
 }
 
 /** 읽을 수 없으면 새로 시작한다. */

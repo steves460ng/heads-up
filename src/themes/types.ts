@@ -132,6 +132,8 @@ export interface Strings {
     /** 스킬이 꽉 찼을 때의 제목과 안내 */
     swap: string
     full: (max: number) => string
+    /** 새 스킬 대신 쉰다. 체력이 가득하면 skip */
+    rest: (from: number, to: number) => string
     skip: string
     dropTitle: string
     incoming: string
@@ -172,6 +174,8 @@ export interface Strings {
     chooseRank: string
     chooseSuit: string
     confirmAdd: (percent: number) => string
+    chooseSwap: string
+    confirmPeek: string
     useIt: string
     noOption: string
   }
