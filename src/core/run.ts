@@ -5,7 +5,7 @@ import {
   COMMON_SKILLS, CONFIG, foeHpAt, ITEMS, MAX_LEVEL, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
 } from './config.ts'
 import { newRecords, recordBattle, recordRound, recordRun, type Records } from './records.ts'
-import { makeRng } from './rng.ts'
+import { makeRng, type Rng } from './rng.ts'
 
 export type Phase = 'pickSkill' | 'exchange' | 'meet' | 'battle' | 'revive' | 'result'
 
@@ -150,13 +150,23 @@ function openExchange(run: Run, dropped?: SkillId): Run {
   return { ...run, phase: 'exchange', offer: [], bought: [], stock: { skill: drawn[0] ?? null, rare }, rng: rng.state }
 }
 
+/** 단계마다 한 명씩. 이미 뽑은 상대는 뺀다. */
+function drawFoes(rng: Rng): OpponentId[] {
+  const foes: OpponentId[] = []
+  for (const { pool } of STAGES) {
+    const left = pool.filter((who) => !foes.includes(who))
+    foes.push(left[rng.int(left.length)]!)
+  }
+  return foes
+}
+
 function newRun(seed: number, level: number): Run {
   const rng = makeRng(seed)
   return offerSkills({
     phase: 'pickSkill',
     level,
     stage: 0,
-    foes: STAGES.map(({ pool }) => pool[rng.int(pool.length)]!),
+    foes: drawFoes(rng),
     hp: CONFIG.player.maxHp,
     skills: [],
     offer: [],

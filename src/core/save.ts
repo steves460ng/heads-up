@@ -9,7 +9,7 @@ import type { Daily, ReviveLimits, Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
 /** 저장 형식이 바뀌면 올리고, 이전 버전은 upgrade에서 차례로 옮긴다. 모르는 버전이면 새로 시작한다. */
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -71,11 +71,44 @@ function addFirstChoice(raw: Obj): Obj {
 /** 버전 5에서는 부활 횟수가 정해져 있었다. 그 횟수가 기본값이다. */
 const addRevives = (raw: Obj): Obj => ({ ...raw, version: 6, revives: CONFIG.revive.default })
 
+/**
+ * 버전 6까지는 상대가 3명이었다. 하던 런은 같은 상대와 이어지도록 1, 2, 3번째를 1, 3, 5번째로 옮기고 사이를 채운다.
+ * 최소 라운드 기록은 상대가 늘어 견줄 수 없으므로 비운다.
+ */
+function addFoes(raw: Obj): Obj {
+  const { run, records } = raw
+  const levels = isObject(records) && Array.isArray(records.levels) ? records.levels : null
+  return {
+    ...raw,
+    version: 7,
+    records: levels ? { ...(records as Obj), levels: levels.map((l) => (isObject(l) ? { ...l, fewestRounds: null } : l)) } : records,
+    run: isObject(run) && Array.isArray(run.foes) && run.foes.length === 3 ? stretchRun(run, run.foes) : run,
+  }
+}
+
+function stretchRun(run: Obj, [first, second, last]: unknown[]): Obj | null {
+  // 끝난 런은 이어 할 것이 없다.
+  if (run.phase === 'result') return null
+  const other = (stage: number, met: unknown) => {
+    const left = STAGES[stage]!.pool.filter((who) => who !== met)
+    return left[Number(run.rng) % left.length]
+  }
+  const { stats } = run
+  return {
+    ...run,
+    stage: Number(run.stage) * 2,
+    foes: [first, other(1, first), second, other(3, second), last],
+    // 건너뛴 상대의 몫을 어림해 더한다. 그러지 않으면 깰 수 없는 최소 라운드 기록이 남는다.
+    stats: isObject(stats) && Number(run.stage) > 0 ? { ...stats, rounds: Math.ceil((Number(stats.rounds) * 5) / 3) } : stats,
+  }
+}
+
 function upgrade(raw: Obj): Obj {
   if (raw.version === 2) raw = addLevel(raw)
   if (raw.version === 3) raw = addTheme(raw)
   if (raw.version === 4) raw = addFirstChoice(raw)
-  return raw.version === 5 ? addRevives(raw) : raw
+  if (raw.version === 5) raw = addRevives(raw)
+  return raw.version === 6 ? addFoes(raw) : raw
 }
 
 /** 읽을 수 없으면 새로 시작한다. */
@@ -221,7 +254,8 @@ const runShape: Record<keyof Run, Check> = {
   phase: oneOf(['pickSkill', 'exchange', 'meet', 'battle', 'revive', 'result']),
   level: isLevel,
   stage: int(0, STAGES.length - 1),
-  foes: (v) => Array.isArray(v) && v.length === STAGES.length && STAGES.every(({ pool }, i) => pool.includes(v[i])),
+  foes: (v) =>
+    Array.isArray(v) && v.length === STAGES.length && new Set(v).size === v.length && STAGES.every(({ pool }, i) => pool.includes(v[i])),
   hp: int(0, CONFIG.player.maxHp),
   skills: uniqueListOf(SKILLS),
   offer: uniqueListOf(COMMON_SKILLS),

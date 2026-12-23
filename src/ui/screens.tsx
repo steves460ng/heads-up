@@ -33,7 +33,7 @@ export function Intro(props: {
       <h1>{text.title}</h1>
       <p className="muted">{text.tagline}</p>
       <div className="intro-faces">
-        {STAGES.map(({ pool }) => (
+        {[...new Set(STAGES.map(({ pool }) => pool))].map((pool) => (
           <Face key={pool[0]} who={pool[0]!} mood="idle" />
         ))}
       </div>
