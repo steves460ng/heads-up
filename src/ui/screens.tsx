@@ -277,6 +277,10 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId
   return (
     <main className="screen exchange">
       <Stripes />
+      {/* 산 뒤에도 문구가 바뀌지 않게 낸 체력을 더해 보여 준다. */}
+      <p style={{ color: colors.bar.player }}>
+        {text.pick.healed(run.bought.reduce((hp, item) => hp + CONFIG.exchange.prices[item], run.hp))}
+      </p>
       <h2>{text.exchange.title}</h2>
       <section className="exchange-top">
         <div>

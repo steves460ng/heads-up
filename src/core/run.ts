@@ -60,7 +60,7 @@ export type GameAction =
   | { type: 'newRun'; seed: number; level: number }
   /** drop은 스킬이 꽉 찼을 때 대신 버릴 스킬 */
   | { type: 'pickSkill'; skill: SkillId; drop?: SkillId }
-  /** 이긴 뒤 새 스킬 대신 체력을 더 회복한다 */
+  /** 새 스킬 대신 체력을 더 회복한다 */
   | { type: 'rest' }
   | { type: 'useSkill'; use: SkillUse }
   | { type: 'act'; action: Action }
@@ -131,10 +131,10 @@ export function canBuy(run: Run, item: ItemId): boolean {
   )
 }
 
-/** 갖지 않은 일반 스킬에서 무작위로 count개. except는 뺀다. */
-function drawSkills(run: Run, count: number, except?: SkillId): { drawn: SkillId[]; rng: number } {
+/** 갖지 않은 일반 스킬에서 무작위로 count개 */
+function drawSkills(run: Run, count: number): { drawn: SkillId[]; rng: number } {
   const rng = makeRng(run.rng)
-  const left = COMMON_SKILLS.filter((s) => !run.skills.includes(s) && s !== except)
+  const left = COMMON_SKILLS.filter((s) => !run.skills.includes(s))
   const n = Math.min(count, left.length)
   shuffleFront(left, n, rng)
   return { drawn: left.slice(0, n), rng: rng.state }
@@ -145,13 +145,19 @@ function offerSkills(run: Run): Run {
   return { ...run, phase: 'pickSkill', offer: drawn, rng }
 }
 
-/** 방금 버린 스킬은 바로 되팔지 않는다. 이미 발동한 희귀 스킬은 다시 얻어도 쓸 수 없으므로 내놓지 않는다. */
-function openExchange(run: Run, dropped?: SkillId): Run {
-  const { drawn, rng: state } = drawSkills(run, 1, dropped)
+/** 이미 발동한 희귀 스킬은 다시 얻어도 쓸 수 없으므로 내놓지 않는다. */
+function openExchange(run: Run): Run {
+  const { drawn, rng: state } = drawSkills(run, 1)
   const rng = makeRng(state)
   const rare = rng.chance(CONFIG.exchange.rarePercent) && !run.skills.includes(RARE_SKILL) && !run.survived
   return { ...run, phase: 'exchange', offer: [], bought: [], stock: { skill: drawn[0] ?? null, rare }, rng: rng.state }
 }
+
+/** 홀수 번째로 이기면 스킬을 거저 고르고, 짝수 번째로 이기면 거래소에 들른다. stage는 지금까지 이긴 상대 수와 같다. */
+const openReward = (run: Run): Run => (run.stage % 2 === 1 ? offerSkills(run) : openExchange(run))
+
+/** 스킬을 골랐거나 쉬었으면 다음 상대에게 간다. 앞 거래소에서 산 것은 이미 쓴 것이므로 비운다. */
+const leaveOffer = (run: Run): Run => ({ ...run, phase: 'meet', offer: [], bought: [] })
 
 /** 단계마다 한 명씩. 이미 뽑은 상대는 뺀다. */
 function drawFoes(rng: Rng): OpponentId[] {
@@ -206,7 +212,7 @@ function leaveBattle(run: Run, battle: Battle, reviveAllowed: boolean): Run {
   const left: Run = { ...run, hp: battle.hp.player, rng: battle.rng }
   if (battle.hp.player === 0) return { ...left, phase: reviveAllowed ? 'revive' : 'result' }
   if (run.stage + 1 === STAGES.length) return { ...left, phase: 'result', won: true }
-  return offerSkills({
+  return openReward({
     ...left,
     battle: null,
     stage: run.stage + 1,
@@ -261,12 +267,10 @@ function advance(game: Game, action: GameAction, today: string): Game {
     case 'pickSkill': {
       if (run.phase !== 'pickSkill' || !run.offer.includes(action.skill)) return game
       const skills = withSkill(run, action.skill, action.drop)
-      if (!skills) return game
-      const picked: Run = { ...run, skills, offer: [] }
-      return set(run.stage === 0 ? { ...picked, phase: 'meet' } : openExchange(picked, action.drop))
+      return skills ? set(leaveOffer({ ...run, skills })) : game
     }
     case 'rest':
-      return run.phase === 'pickSkill' && run.stage > 0 ? set(openExchange({ ...run, hp: hpAfterRest(run) })) : game
+      return run.phase === 'pickSkill' && run.stage > 0 ? set(leaveOffer({ ...run, hp: hpAfterRest(run) })) : game
     case 'useSkill': {
       if (run.phase !== 'battle' || !battle) return game
       const after = useSkill(battle, action.use)
