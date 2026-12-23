@@ -1,7 +1,7 @@
 /** 런이 끝나도 남는 기록. 테마와 상관없이 역할 이름으로만 센다. */
 import { CONFIG, MAX_LEVEL, OPPONENTS, type HandCategory, type OpponentId } from './config.ts'
 import type { Battle } from './battle.ts'
-import { handScore, scoreCategory } from './hand.ts'
+import { playScore, scoreCategory } from './hand.ts'
 import type { Run } from './run.ts'
 
 export interface LevelRecord {
@@ -38,7 +38,7 @@ export function recordRound(records: Records, { result, hands, board }: Battle):
     return { ...records, topDamage: Math.max(records.topDamage, result.damage) }
   }
   if (result?.kind !== 'showdown' || result.winner !== 'player') return records
-  const hand = scoreCategory(handScore([...hands.player, ...board]))
+  const hand = scoreCategory(playScore(hands.player, board))
   const { handPower } = CONFIG
   return {
     ...records,

@@ -6,7 +6,7 @@ import {
 } from '../core/battle.ts'
 import type { Card } from '../core/cards.ts'
 import { AUTO_SKILLS, CONFIG, isActive, STAGES, type ActiveSkillId, type AutoSkillId, type SkillId } from '../core/config.ts'
-import { bestFive, handScore, madeCards, scoreCategory, scoreTopRank } from '../core/hand.ts'
+import { playMarks, playScore, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
 import { Alarm, DownBanner, Eruption, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
@@ -154,10 +154,10 @@ export function BattleScreen(props: Props) {
 
 /** 공개된 가운데 카드, 손 순서로 센 위치. 같은 족보끼리 붙었으면 키커가 갈랐을 수 있어 다섯 장을 모두 짚는다. */
 function markedCards(b: Battle, winner: 'player' | 'ai' | null): number[] {
-  const all = (who: 'player' | 'ai') => [...revealedBoard(b), ...b.hands[who]]
-  if (!winner) return madeCards(all('player'))
-  const category = (who: 'player' | 'ai') => scoreCategory(handScore(all(who)))
-  return category('player') === category('ai') ? bestFive(all(winner)) : madeCards(all(winner))
+  const board = revealedBoard(b)
+  if (!winner) return playMarks(b.hands.player, board)
+  const category = (who: 'player' | 'ai') => scoreCategory(playScore(b.hands[who], board))
+  return playMarks(b.hands[winner], board, category('player') === category('ai'))
 }
 
 const burnOf = (action: Action) => (action.type === 'burn' ? action.amount : 0)
@@ -184,7 +184,7 @@ function firedOf({ result: r, skills }: Battle): AutoSkillId[] {
 function Versus({ battle: b, winner }: { battle: Battle; winner: 'player' | 'ai' | null }) {
   const { theme, text } = useLook()
   const { colors } = theme
-  const name = (who: 'player' | 'ai') => text.hands[scoreCategory(handScore([...b.hands[who], ...b.board]))]
+  const name = (who: 'player' | 'ai') => text.hands[scoreCategory(playScore(b.hands[who], b.board))]
   const color = (who: 'player' | 'ai') => (!winner ? colors.text : winner !== who ? colors.muted : who === 'player' ? colors.accent : colors.danger)
   return (
     <div className="versus">
@@ -284,7 +284,7 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
   const { colors } = theme
   const busy = stage !== 'choose'
   const { held, bind } = useSkillHold()
-  const score = handScore([...b.hands.player, ...revealedBoard(b)])
+  const score = playScore(b.hands.player, revealedBoard(b))
   const disrupted = isHeld(b, 'player')
   const foldable = canFold(b, 'player')
   return (
@@ -457,7 +457,7 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
     }
     case 'showdown': {
       const won = r.winner === 'player'
-      const hand = text.hands[scoreCategory(handScore([...b.hands[r.winner], ...b.board]))]
+      const hand = text.hands[scoreCategory(playScore(b.hands[r.winner], b.board))]
       const lines: Receipt['lines'] = [
         [t.power, `${r.parts.power}`],
         [won ? t.myHeat : t.foeHeat, `+${r.parts.winnerHeat}`],
