@@ -27,7 +27,7 @@ npm run dev
 | 폴더 | 내용 |
 | --- | --- |
 | `src/core/` | 화면과 분리된 순수 로직. 조정할 수치는 모두 `config.ts`에 있음 |
-| `src/themes/` | 테마의 타입(`types.ts`), 세 테마(`fantasy/`, `sf/`, `apocalypse/`), 함께 쓰는 문구와 붓(`common/`) |
+| `src/themes/` | 테마의 타입(`types.ts`), 네 테마(`fantasy/`, `sf/`, `apocalypse/`, `cthulhu/`), 함께 쓰는 문구와 붓(`common/`) |
 | `src/ui/` | React 화면. 문구, 색, 그림은 테마에서만 받음 |
 | `sim/` | 균형 시뮬레이션 |
 | `tests/` | 테스트 |

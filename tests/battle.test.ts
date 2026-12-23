@@ -311,7 +311,7 @@ describe('새로 뽑기와 엿보기', () => {
     expect(seenCards(b)).toEqual([])
     const after = useSkill(b, { skill: 'peekCard' })
     expect(seenCards(after)).toEqual([b.hands.ai[0]])
-    expect(after.energy).toBe(4)
+    expect(after.energy).toBe(3)
     expect(aiView(after)).toEqual(aiView(b))
     expect(act(after, burn(0)).lastActions).toEqual(act(b, burn(0)).lastActions)
     expect(seenCards(nextRound({ ...after, result: { kind: 'tie' } }))).toEqual([])

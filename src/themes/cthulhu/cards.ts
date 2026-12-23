@@ -1,0 +1,137 @@
+import type { CardPack } from '../types.ts'
+
+/** 크툴루 테마의 카드 */
+export const cthulhuCards: CardPack = {
+  colors: {
+    card: { base: '#d0dcc8', edge: '#80988c' },
+    rank: { damage: '#187828', resource: '#000000', heal: '#d02828', disrupt: '#2850d0' },
+  },
+  suits: {
+    damage: {
+      colors: { '#': '#209860', o: '#0c5038', l: '#88e0b0' },
+      rows: [
+        '.......####.......',
+        '......##oo##......',
+        '......##..##......',
+        '.......o..##o.....',
+        '.###......##o.###.',
+        '##o##....##o.##o##',
+        '##..##...#lo##..##',
+        '.o..##..##lo##..o.',
+        '....##o.#l#o##....',
+        '....###o#l#####...',
+        '.....##l#l###o....',
+        '.....##l#l##oo....',
+        '......#l#l##o.....',
+        '......##l###o.....',
+        '.....###l####o....',
+        '....ooooooooooo...',
+      ],
+    },
+    resource: {
+      colors: { '#': '#604020', o: '#302010', l: '#a87840', w: '#f0e8d0', y: '#e8c040', k: '#000000' },
+      rows: [
+        '..oooooooooooooo..',
+        '.o##############o.',
+        '.oy############yo.',
+        '.o#####yyyy#####o.',
+        '.o###yy####yy###o.',
+        '.o##y##kkkk##y##o.',
+        '.o#y##kkyykk##y#o.',
+        '.o#y##kkyykk##y#o.',
+        '.o##y##kkkk##y##o.',
+        '.o###yy####yy###o.',
+        '.o#####yyyy#####o.',
+        '.oy############yo.',
+        '.o##############o.',
+        '.owwwwwwwwwwwwwwo.',
+        '.ollllllllllllllo.',
+        '..oooooooooooooo..',
+      ],
+    },
+    heal: {
+      colors: { '#': '#c02828', o: '#701018', l: '#ff9060', w: '#fff0b0' },
+      rows: [
+        '.......oooo.......',
+        '......oo..oo......',
+        '......oo..oo......',
+        '.....oooooooo.....',
+        '....##########....',
+        '...############...',
+        '...oo#llllll#oo...',
+        '...oo#llwwll#oo...',
+        '...oo#lwwwwl#oo...',
+        '...oo#lwwwwl#oo...',
+        '...oo#llwwll#oo...',
+        '...oo#llwwll#oo...',
+        '...oo#llllll#oo...',
+        '...############...',
+        '..##############..',
+        '..oooooooooooooo..',
+      ],
+    },
+    disrupt: {
+      colors: { '#': '#2850c0', o: '#102860', l: '#90b0f0', w: '#ececec', k: '#000000' },
+      rows: [
+        '..o.....oo.....o..',
+        '...o....oo....o...',
+        '...o..........o...',
+        '......oooooo......',
+        '....oowwwwwwoo....',
+        '...owww####wwwo...',
+        '..owww##kk##wwwo..',
+        '.owww##lkkk##wwwo.',
+        '.owww##kkkk##wwwo.',
+        '..owww##kk##wwwo..',
+        '...owww####wwwo...',
+        '....oowwwwwwoo....',
+        '......oooooo......',
+        '...o..........o...',
+        '...o....oo....o...',
+        '..o.....oo.....o..',
+      ],
+    },
+  },
+  text: {
+    ko: {
+      suits: {
+        damage: { name: '촉수', effect: (n) => `피해 +${n}` },
+        resource: { name: '금서', effect: (n, heat) => `나는 영감 +${n}. 상대는 다음 라운드를 집념 ${heat}로 시작` },
+        heal: { name: '등불', effect: (n) => `이성 ${n} 회복` },
+        disrupt: { name: '외눈', effect: () => '진 쪽은 다음 라운드 첫 선택 때 참기만 가능' },
+      },
+      round: {
+        suitForYou: {
+          resource: (n) => `금서의 힘: 영감 +${n}`,
+          heal: (n) => `등불의 힘: 이성 ${n} 회복`,
+          disrupt: () => '외눈의 힘: 상대는 다음 첫 선택에 참기만',
+        },
+        suitForFoe: {
+          resource: (n) => `상대 금서의 힘: 집념 ${n}로 시작`,
+          heal: (n) => `상대 등불의 힘: 이성 ${n} 회복`,
+          disrupt: () => '상대 외눈의 힘: 나는 다음 첫 선택에 참기만',
+        },
+      },
+    },
+    en: {
+      suits: {
+        damage: { name: 'Tentacle', effect: (n) => `Damage +${n}` },
+        resource: { name: 'Grimoire', effect: (n, heat) => `You gain ${n} insight. A foe starts the next round with ${heat} zeal` },
+        heal: { name: 'Red Lantern', effect: (n) => `Heal ${n} sanity` },
+        disrupt: { name: 'Dread Eye', effect: () => 'The loser can only hold at the first choice next round' },
+      },
+      round: {
+        suitForYou: {
+          resource: (n) => `Grimoire power: insight +${n}`,
+          heal: (n) => `Red Lantern power: heal ${n} sanity`,
+          disrupt: () => 'Dread Eye power: foe must hold first',
+        },
+        suitForFoe: {
+          resource: (n) => `Foe's Grimoire: starts with ${n} zeal`,
+          heal: (n) => `Foe's Red Lantern: heals ${n} sanity`,
+          disrupt: () => "Foe's Dread Eye: you must hold first",
+        },
+      },
+    },
+  },
+}

@@ -8,13 +8,14 @@
 | `full-run.png` | 지금 게임의 실제 화면 |
 | `fantasy-expressions.png` | 게임에 들어간 판타지 10명의 표정 4가지 |
 | `sf-expressions.png`, `apocalypse-expressions.png` | 게임에 들어간 SF와 아포칼립스 10명씩의 표정 4가지 |
+| `cthulhu-expressions.png` | 게임에 들어간 크툴루 10명의 표정 4가지 |
 | `themes.png` | SF와 아포칼립스의 실제 화면 |
 | `battle-motion.png` | 프리플롭, 투지, 스킬, 쇼다운, 쓰러뜨리는 순간의 실제 화면 |
 | `battle-screens.png` | 전투, 라운드 결과, 거래소 |
 | `cards-and-first-opponents.png` | 신수 카드 52장, 프로토타입 상대 2명의 표정 4가지 |
 | `fantasy-four-expressions.png` | 쿠르그(오크), 알든 경(기사), 삐끗(고블린), 이끼눈(가고일)의 표정 4가지 |
 | `fantasy-cast.png` | 판타지 10명 |
-| `theme-suits.png` | 세 테마의 카드 심볼 12개 |
+| `theme-suits.png` | 판타지, SF, 아포칼립스의 카드 심볼 12개 |
 | `theme-suits.json` | SF와 아포칼립스 심볼의 도트와 색 원본. 게임은 각 테마 폴더의 `cards.ts`를 쓴다 |
 | `sf-cast.png` | SF 10명의 처음 그림 |
 | `apocalypse-cast.png` | 아포칼립스 10명의 처음 그림 |

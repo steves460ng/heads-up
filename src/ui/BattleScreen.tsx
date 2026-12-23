@@ -11,7 +11,7 @@ import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
 import { Alarm, DownBanner, Eruption, Gather, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
 import {
-  Button, CardBack, cardName, CardFace, EmptySlot, EnergyRow, Face, HeatRow, HpBar, Pixels, rankArt, rankName,
+  Button, CardBack, cardName, CardFace, EmptySlot, EnergyRow, Face, HeatRow, HpBar, Pixels, rankArt, rankName, SkillInfo, useSkillHold,
 } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
@@ -280,8 +280,9 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
   const { battle: b, stage } = props
   const { colors } = theme
   const busy = stage !== 'choose'
+  const { held, bind } = useSkillHold()
   const score = handScore([...b.hands.player, ...revealedBoard(b)])
-  const held = isHeld(b, 'player')
+  const disrupted = isHeld(b, 'player')
   const foldable = canFold(b, 'player')
   return (
     <>
@@ -293,30 +294,41 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
       </p>
       <div className="skills">
         {/* 가진 순서대로 한 칸씩. 자동 스킬도 칸을 차지하고, 남는 칸은 비워 둔다. */}
-        {slotsOf(b.skills).map((skill, i) => (!skill ? (
-          <div key={i} className="empty muted" style={{ borderColor: colors.disabled.base }}>
-            {text.common.emptySlot}
+        {slotsOf(b.skills).map((skill, i) => {
+          if (!skill) {
+            return (
+              <div key={i} className="empty muted" style={{ borderColor: colors.disabled.base }}>
+                {text.common.emptySlot}
+              </div>
+            )
+          }
+          const { name, short } = text.skills[skill]
+          const spent = skill === 'surviveOnce' && !b.canSurvive
+          return (
+            <div key={skill} className="hold" {...bind(skill)}>
+              {isActive(skill) ? (
+                <Button surface={colors.skills[skill]} disabled={busy || !isSkillReady(b, skill)} onClick={() => props.onPick(skill)}>
+                  <span>{name}</span>
+                  <span>{b.usedSkill === skill ? text.battle.used : text.battle.cost(CONFIG.skills[skill].cost)}</span>
+                  <span>{skill === 'addCard' ? text.battle.catchChance(catchPercent(b)) : short}</span>
+                </Button>
+              ) : (
+                <div className={`auto ${spent ? 'muted' : ''}`} style={{ borderColor: colors.skills[skill].shade }}>
+                  <span style={{ color: spent ? undefined : colors.skills[skill].base }}>{name}</span>
+                  <span>{spent ? text.battle.used : text.pick.auto}</span>
+                  <span>{short}</span>
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {held && (
+          <div className="skill-tip" role="tooltip" style={{ background: colors.panel.base, borderColor: colors.skills[held].base }}>
+            <SkillInfo skill={held} note={held === 'surviveOnce' && !b.canSurvive ? text.pick.spent : undefined} />
           </div>
-        ) : !isActive(skill) ? (
-          <div key={skill} className={`auto ${skill === 'surviveOnce' && !b.canSurvive ? 'muted' : ''}`} style={{ borderColor: colors.skills[skill].shade }}>
-            <span style={{ color: skill === 'surviveOnce' && !b.canSurvive ? undefined : colors.skills[skill].base }}>{text.skills[skill].name}</span>
-            <span>{skill === 'surviveOnce' && !b.canSurvive ? text.battle.used : text.pick.auto}</span>
-            <span>{text.skills[skill].short}</span>
-          </div>
-        ) : (
-          <Button
-            key={skill}
-            surface={colors.skills[skill]}
-            disabled={busy || !isSkillReady(b, skill)}
-            onClick={() => props.onPick(skill)}
-          >
-            <span>{text.skills[skill].name}</span>
-            <span>{b.usedSkill === skill ? text.battle.used : text.battle.cost(CONFIG.skills[skill].cost)}</span>
-            <span>{skill === 'addCard' ? text.battle.catchChance(catchPercent(b)) : text.skills[skill].short}</span>
-          </Button>
-        )))}
+        )}
       </div>
-      <p className="line">{held ? text.battle.askBurnHeld : text.battle.askBurn}</p>
+      <p className="line">{disrupted ? text.battle.askBurnHeld : text.battle.askBurn}</p>
       <div className="burns">
         <Button surface={colors.panel} disabled={busy} onClick={() => props.onAct({ type: 'burn', amount: 0 })}>
           {text.battle.hold}
