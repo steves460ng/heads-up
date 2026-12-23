@@ -2,7 +2,7 @@ import type { Strings } from '../types.ts'
 import { koCast } from './cast.ts'
 
 export const ko: Strings = {
-  title: '신수의 패',
+  title: '헤즈업',
   tagline: '읽고, 속이고, 불태워라',
   suits: {
     damage: { name: '드래곤', effect: (n) => `피해 +${n}` },

@@ -11,9 +11,11 @@
 | `cards-and-first-opponents.png` | 신수 카드 52장, 프로토타입 상대 2명의 표정 4가지 |
 | `fantasy-four-expressions.png` | 쿠르그(오크), 알든 경(기사), 삐끗(고블린), 이끼눈(가고일)의 표정 4가지 |
 | `fantasy-cast.png` | 판타지 10명 |
+| `theme-suits.png` | 세 테마의 카드 심볼 12개 |
+| `theme-suits.json` | SF와 아포칼립스 심볼의 도트와 색 데이터 |
 | `sf-cast.png` | SF 10명 |
 | `apocalypse-cast.png` | 아포칼립스 10명 |
 
 `source/`는 이미지를 그린 Python 코드다. 얼굴의 도트 좌표와 색을 옮길 때 참고한다.
 
-실행하려면 `source/`에서 `pip install pillow`, `npm pack galmuri`를 한 뒤 압축을 `font/`에 풀어 `font/package/dist/Galmuri11.ttf`가 있게 한다. `python draw2.py`, `python mon.py`, `python cast.py`가 이미지를 만든다. 결과 파일 이름은 위 표와 다르다. `draw.py`는 이전 포커판 그림이지만 다른 코드가 앞부분을 가져다 쓰므로 필요하다.
+실행하려면 `source/`에서 `pip install pillow`, `npm pack galmuri`를 한 뒤 압축을 `font/`에 풀어 `font/package/dist/Galmuri11.ttf`가 있게 한다. `python draw2.py`, `python mon.py`, `python cast.py`, `python suits.py`가 이미지를 만든다. 결과 파일 이름은 위 표와 다르다. `draw.py`는 이전 포커판 그림이지만 다른 코드가 앞부분을 가져다 쓰므로 필요하다.

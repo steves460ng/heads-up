@@ -11,6 +11,7 @@
 | [open-questions.md](open-questions.md) | 아직 정하지 않은 것과 기본안 |
 | [balance.md](balance.md) | 시뮬레이션 결과와 조정할 곳 |
 | [decisions.md](decisions.md) | 정한 것과 그 이유 |
+| [tasks/](tasks/theme-card-symbols.md) | 바로 시작할 수 있는 작업 |
 | [art/](art/README.md) | 예시 이미지와 그림 코드 |
 
 기획서는 완성된 게임의 모습이고, 아직 만들지 않은 것도 들어 있다. 지금 코드에 있는 것은 roadmap.md에서 확인한다. 수치는 모두 시작값이다.

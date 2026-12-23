@@ -2,7 +2,7 @@ import type { Strings } from '../types.ts'
 import { enCast } from './cast.ts'
 
 export const en: Strings = {
-  title: 'Beast Bluff',
+  title: 'Heads Up',
   tagline: 'Read. Deceive. Burn.',
   suits: {
     damage: { name: 'Dragon', effect: (n) => `Damage +${n}` },
