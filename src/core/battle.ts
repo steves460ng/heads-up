@@ -137,8 +137,8 @@ function dealRound(b: Battle): Battle {
 
 export const revealedBoard = (b: Battle) => b.board.slice(0, STREETS[b.street])
 export const isBattleOver = (b: Battle) => b.result !== null && (b.hp.player === 0 || b.hp.ai === 0)
-export const canFold = (b: Battle) => b.result === null && b.street >= CONFIG.retreat.fromStreet
 export const isHeld = (b: Battle, side: Side) => b.held === side && b.street === 0
+export const canFold = (b: Battle, side: Side) => b.result === null && !isHeld(b, side)
 /** 이번에 불태울 수 있는 가장 큰 투지. 가득 차면 더 태울 수 없다. */
 export const maxBurn = (b: Battle, side: Side) =>
   isHeld(b, side) ? 0 : Math.min(CONFIG.heat.maxBurn, CONFIG.heat.max - b.heat[side])
@@ -238,7 +238,7 @@ export function aiView(b: Battle): AiView {
   return {
     hand: b.hands.ai,
     board: revealedBoard(b),
-    canFold: canFold(b),
+    canFold: canFold(b, 'ai'),
     mustHold: isHeld(b, 'ai'),
     myHeat: b.heat.ai,
     foeHeat: b.heat.player,
@@ -250,7 +250,7 @@ export function aiView(b: Battle): AiView {
 
 export function isLegal(b: Battle, side: Side, action: Action): boolean {
   if (b.result) return false
-  if (action.type === 'fold') return canFold(b)
+  if (action.type === 'fold') return canFold(b, side)
   return Number.isInteger(action.amount) && action.amount >= 0 && action.amount <= maxBurn(b, side)
 }
 
@@ -273,7 +273,7 @@ export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
 
   const loser = folded[0]
   if (loser) {
-    const damage = foldDamage(b.heat[otherSide(loser)])
+    const damage = foldDamage(b.heat[otherSide(loser)], b.street)
     return hurt(acted, loser, { kind: 'fold', loser, damage, survived: false })
   }
 

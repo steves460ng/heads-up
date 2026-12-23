@@ -21,7 +21,7 @@ export function playerAction(b: Battle, who: Personality, seed: number): Action 
     {
       hand: b.hands.player,
       board: revealedBoard(b),
-      canFold: canFold(b),
+      canFold: canFold(b, 'player'),
       mustHold: isHeld(b, 'player'),
       myHeat: b.heat.player,
       foeHeat: b.heat.ai,

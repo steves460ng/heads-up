@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catchPercent, maxBurn, skillOptions, type Battle } from '../src/core/battle.ts'
+import { canFold, catchPercent, maxBurn, skillOptions, type Battle } from '../src/core/battle.ts'
 import {
   ACTIVE_SKILLS, BASE_LEVEL, COMMON_SKILLS, CONFIG, foeHpAt, LEVELS, MAX_LEVEL, RARE_SKILL, STAGES, type SkillId,
 } from '../src/core/config.ts'
@@ -87,9 +87,11 @@ describe('런', () => {
     const g = inBattle()
     const actions: GameAction[] = [
       { type: 'continue' }, { type: 'revive' }, { type: 'giveUp' }, { type: 'leaveExchange' }, { type: 'fight' },
-      { type: 'buy', item: 'fullEnergy' }, { type: 'pickSkill', skill: 'raiseRank' }, { type: 'act', action: { type: 'fold' } },
+      { type: 'buy', item: 'fullEnergy' }, { type: 'pickSkill', skill: 'raiseRank' },
     ]
     for (const a of actions) expect(go(g, a)).toBe(g)
+    const held = patchBattle(g, { held: 'player' })
+    expect(go(held, { type: 'act', action: { type: 'fold' } })).toBe(held)
   })
   it('라운드 수, 스킬 사용, 발각을 기록한다', () => {
     const g = go(patchBattle(inBattle(), { addCardUses: 9, energy: 5 }), { type: 'useSkill', use: { skill: 'addCard' } })
@@ -391,7 +393,7 @@ function randomAction(run: Run, int: (n: number) => number): GameAction {
       if (b.result) return { type: 'continue' }
       const uses = ACTIVE_SKILLS.flatMap((s) => skillOptions(b, s))
       if (uses.length && int(2)) return { type: 'useSkill', use: uses[int(uses.length)]! }
-      if (b.street > 0 && int(6) === 0) return { type: 'act', action: { type: 'fold' } }
+      if (canFold(b, 'player') && int(6) === 0) return { type: 'act', action: { type: 'fold' } }
       return { type: 'act', action: { type: 'burn', amount: int(maxBurn(b, 'player') + 1) } }
     }
   }
