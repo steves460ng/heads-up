@@ -111,7 +111,8 @@ function remember({ memory, result, heat }: Battle): Memory {
 
 function dealRound(b: Battle): Battle {
   const rng = makeRng(b.rng)
-  const hidden = b.hidden ?? (b.skills.includes('addCard') ? DECK[rng.int(DECK.length)]! : null)
+  // 쓰지 않은 카드도 버리고 새로 받는다. 좋은 카드를 아껴 두지 못하게 한다.
+  const hidden = b.skills.includes('addCard') ? DECK[rng.int(DECK.length)]! : null
   const deck = deckWithout(hidden ? [hidden] : [])
   shuffleFront(deck, 9, rng)
   const moodSeed = rng.seed()
