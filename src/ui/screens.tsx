@@ -10,7 +10,7 @@ import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Strings, Theme } from '../themes/types.ts'
 import { Fireworks } from './effects.tsx'
-import { Button, Face, HpBar, Pixels, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
+import { Button, Face, HpBar, Pixels, SkillInfo, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
 /** 언어 이름은 어느 언어로 보고 있든 그 언어로 쓴다. */
@@ -121,25 +121,6 @@ export function NewRun(props: {
         </Button>
       </div>
     </main>
-  )
-}
-
-/** 스킬의 그림, 이름, 비용, 설명 */
-function SkillInfo({ skill, note }: { skill: SkillId; note?: string }) {
-  const { theme, text } = useLook()
-  return (
-    <>
-      <span className="icon">
-        <Pixels pix={theme.art.skills[skill]} />
-      </span>
-      <span className="row-text">
-        <span className="row-head">
-          <b style={{ color: theme.colors.skills[skill].base }}>{text.skills[skill].name}</b>
-          <span>{skill === RARE_SKILL ? text.pick.rare : isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto}</span>
-        </span>
-        <span className="muted">{note ?? skillText(text, skill)}</span>
-      </span>
-    </>
   )
 }
 

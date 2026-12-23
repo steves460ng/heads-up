@@ -1,7 +1,7 @@
 /** 여러 화면이 함께 쓰는 조각. 크기 단위 u는 화면 폭 360일 때 1px이고, 도트 하나는 2u다. */
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { SUITS, type Card, type Rank, type Suit } from '../core/cards.ts'
-import { CONFIG, isActive, type OpponentId, type SkillId } from '../core/config.ts'
+import { CONFIG, isActive, RARE_SKILL, type OpponentId, type SkillId } from '../core/config.ts'
 import type { FaceRank, Mood, Pix, Strings, Theme } from '../themes/types.ts'
 import { DIGITS } from './digits.ts'
 import { useLook } from './theme.tsx'
@@ -206,6 +206,65 @@ export const skillText = (text: Strings, skill: SkillId): string =>
   text.skills[skill].description(
     isActive(skill) ? CONFIG.streets[CONFIG.skills[skill].lastStreet] : CONFIG.autoSkills[skill].amount,
   )
+
+/** 스킬의 그림, 이름, 비용, 설명 */
+export function SkillInfo({ skill, note }: { skill: SkillId; note?: string }) {
+  const { theme, text } = useLook()
+  return (
+    <>
+      <span className="icon">
+        <Pixels pix={theme.art.skills[skill]} />
+      </span>
+      <span className="row-text">
+        <span className="row-head">
+          <b style={{ color: theme.colors.skills[skill].base }}>{text.skills[skill].name}</b>
+          <span>{skill === RARE_SKILL ? text.pick.rare : isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto}</span>
+        </span>
+        <span className="muted">{note ?? skillText(text, skill)}</span>
+      </span>
+    </>
+  )
+}
+
+/** 마우스를 올려 두거나 손가락으로 누르고 있으면 소개가 뜰 때까지의 시간(ms) */
+const HOVER_MS = 3000
+const PRESS_MS = 600
+
+/** 올려 두거나 누르고 있는 스킬. 길게 누른 뒤 손을 떼도 스킬은 써지지 않는다. */
+export function useSkillHold() {
+  const [held, setHeld] = useState<SkillId | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const pressed = useRef(false)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const wait = (skill: SkillId, ms: number, press: boolean) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      pressed.current = press
+      setHeld(skill)
+    }, ms)
+  }
+  const end = () => {
+    window.clearTimeout(timer.current)
+    setHeld(null)
+  }
+  const isMouse = (e: PointerEvent) => e.pointerType === 'mouse'
+  const bind = (skill: SkillId) => ({
+    onPointerEnter: (e: PointerEvent) => { if (isMouse(e)) wait(skill, HOVER_MS, false) },
+    onPointerDown: (e: PointerEvent) => {
+      pressed.current = false
+      if (!isMouse(e)) wait(skill, PRESS_MS, true)
+    },
+    onPointerUp: (e: PointerEvent) => { if (!isMouse(e)) end() },
+    onPointerLeave: end,
+    onPointerCancel: end,
+    onContextMenu: (e: MouseEvent) => e.preventDefault(),
+    onClickCapture: (e: MouseEvent) => {
+      if (pressed.current) e.stopPropagation()
+      pressed.current = false
+    },
+  })
+  return { held, bind }
+}
 
 export function SuitRow() {
   const { theme } = useLook()
