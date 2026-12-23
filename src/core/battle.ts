@@ -155,7 +155,7 @@ export function damageIfWin(b: Battle, side: Side): number {
 }
 
 /** 이긴 쪽의 자동 스킬이 더하는 양. 자동 스킬은 플레이어에게만 있다. */
-const bonus = (b: Battle, winner: Side, skill: 'extraDamage' | 'foldBonus' | 'healOnWin') =>
+const bonus = (b: Battle, winner: Side, skill: 'extraDamage' | 'foldBonus') =>
   winner === 'player' && b.skills.includes(skill) ? CONFIG.autoSkills[skill].amount : 0
 const extraDamage = (b: Battle, winner: Side) => bonus(b, winner, 'extraDamage')
 
@@ -323,14 +323,15 @@ function showdown(b: Battle): Battle {
   const parts = { ...full, blocked: blockedDamage(b, loser, totalDamage(full)) }
   const damage = totalDamage(parts)
   const after = hurt(b, loser, { kind: 'showdown', winner, parts, damage, suit, survived: false })
-  return heal(applySuit(after, winner, suit), winner, bonus(b, winner, 'healOnWin'))
+  return heal(applySuit(after, winner, suit), winner, healOnWin(b, winner, damage))
 }
 
-/** 쓰러질 공격은 막지 못한다. */
 const blockedDamage = (b: Battle, loser: Side, damage: number) =>
-  loser === 'player' && b.skills.includes('reduceDamage') && damage < b.hp.player
-    ? Math.min(damage, CONFIG.autoSkills.reduceDamage.amount)
-    : 0
+  loser === 'player' && b.skills.includes('reduceDamage') ? Math.floor(damage / CONFIG.autoSkills.reduceDamage.amount) : 0
+
+/** 이긴 쪽이 자동 스킬로 회복하는 체력 */
+export const healOnWin = (b: Battle, winner: Side, damage: number) =>
+  winner === 'player' && b.skills.includes('healOnWin') ? Math.ceil(damage / CONFIG.autoSkills.healOnWin.amount) : 0
 
 const heal = (b: Battle, side: Side, amount: number): Battle =>
   amount ? { ...b, hp: { ...b.hp, [side]: Math.min(b.maxHp[side], b.hp[side] + amount) } } : b

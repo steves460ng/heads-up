@@ -35,9 +35,9 @@ export function koStrings(own: Own): Strings {
       swapCard: { name: own.skills.swapCard, short: '새로 뽑기', description: (n) => `가운데 카드가 ${n}장일 때까지, 손 카드 1장을 버리고 새로 1장 뽑는다.` },
       peekCard: { name: own.skills.peekCard, short: '1장 보기', description: () => '이번 라운드 동안 상대 카드 1장을 본다. 상대는 눈치채지 못한다.' },
       extraDamage: { name: own.skills.extraDamage, short: '피해 증가', description: (n) => `패를 공개해 이기면 피해 +${n}` },
-      reduceDamage: { name: own.skills.reduceDamage, short: '피해 감소', description: (n) => `패를 공개해 졌을 때 피해 -${n}. 쓰러질 공격은 막지 못한다.` },
+      reduceDamage: { name: own.skills.reduceDamage, short: '피해 감소', description: (n) => `패를 공개해 지면 피해가 1/${n} 줄어든다` },
       foldBonus: { name: own.skills.foldBonus, short: '후퇴 피해', description: (n) => `상대가 후퇴하면 피해 +${n}` },
-      healOnWin: { name: own.skills.healOnWin, short: '이기면 회복', description: (n) => `패를 공개해 이기면 ${hp} ${n} 회복` },
+      healOnWin: { name: own.skills.healOnWin, short: '이기면 회복', description: (n) => `패를 공개해 이기면 준 피해의 1/${n}만큼 ${hp} 회복` },
       surviveOnce: { name: own.skills.surviveOnce, short: '한 번 버팀', description: (n) => `쓰러질 때 ${hp} ${euroRo(n)} 버틴다. 한 런에 1회.` },
     },
     items: {

@@ -46,18 +46,18 @@ export const CONFIG = {
     /** 손 카드 1장을 버리고 덱에서 새로 뽑는다 */
     swapCard: { cost: 2, lastStreet: 2 },
     /** 이번 라운드 동안 상대 카드 1장을 본다 */
-    peekCard: { cost: 2, lastStreet: 3 },
+    peekCard: { cost: 1, lastStreet: 3 },
   },
   /** 조건이 맞으면 저절로 발동하는 스킬. 라운드당 1개 제한에 들지 않는다. */
   autoSkills: {
     /** 패를 공개해 이기면 더하는 피해 */
     extraDamage: { amount: 4 },
-    /** 패를 공개해 졌을 때 줄이는 피해. 쓰러질 공격에는 발동하지 않는다 */
+    /** 패를 공개해 졌을 때 피해를 이 수로 나눈 만큼(버림) 줄인다. 쓰러질 공격에도 발동한다 */
     reduceDamage: { amount: 3 },
     /** 상대가 후퇴하면 더하는 피해 */
     foldBonus: { amount: 3 },
-    /** 패를 공개해 이기면 회복하는 체력 */
-    healOnWin: { amount: 4 },
+    /** 패를 공개해 이기면 준 피해를 이 수로 나눈 만큼(올림) 회복한다 */
+    healOnWin: { amount: 2 },
     /** 쓰러질 때 남는 체력. 한 런에 1회 */
     surviveOnce: { amount: 10 },
   },
@@ -65,11 +65,11 @@ export const CONFIG = {
 
   /** 만나는 순서. 단계마다 pool에서 한 명이 나오고, 한 런에 같은 상대가 두 번 나오지 않는다. */
   stages: [
-    { hp: 20, pool: EARLY },
-    { hp: 25, pool: EARLY },
-    { hp: 30, pool: LATE },
-    { hp: 40, pool: LATE },
-    { hp: 50, pool: ['ruler'] },
+    { hp: 22, pool: EARLY },
+    { hp: 28, pool: EARLY },
+    { hp: 33, pool: LATE },
+    { hp: 43, pool: LATE },
+    { hp: 54, pool: ['ruler'] },
   ],
 
   /**

@@ -250,11 +250,15 @@ describe('자동 스킬', () => {
     const now = battle({ skills: ['extraDamage'], street: 3, board: BOARD, hands: { player: cards('Kx 3r'), ai: cards('Qh 3x') } })
     expect(damageIfWin(now, 'player')).toBe(8)
   })
-  it('지면 피해를 줄이되 쓰러질 공격은 막지 못한다', () => {
+  it('지면 피해가 1/3 줄고(버림), 쓰러질 공격에도 발동한다', () => {
     const lose = (player: number) =>
       showdown('Qh 3x', 'Kx 3r', { skills: ['reduceDamage'], hp: { player, ai: 30 } })
-    expect(lose(5)).toMatchObject({ hp: { player: 4 }, result: { damage: 1, parts: { blocked: 3 } } })
-    expect(lose(4)).toMatchObject({ hp: { player: 0 }, result: { damage: 4, parts: { blocked: 0 } } })
+    expect(lose(5)).toMatchObject({ hp: { player: 2 }, result: { damage: 3, parts: { blocked: 1 } } })
+    expect(lose(4)).toMatchObject({ hp: { player: 1 }, result: { damage: 3 } })
+    expect(lose(3)).toMatchObject({ hp: { player: 0 }, result: { damage: 3 } })
+    const heavy = showdown('Qh 3x', 'Kx 3r', { skills: ['reduceDamage'], heat: { player: 6, ai: 9 } })
+    expect(heavy.result).toMatchObject({ damage: 11, parts: { blocked: 5 } })
+    expect(showdown('Kx 3r', 'Qh 3x', { skills: ['reduceDamage'] }).result).toMatchObject({ damage: 4, parts: { blocked: 0 } })
   })
   it('상대가 후퇴하면 피해를 더하고, 내가 후퇴하거나 둘 다 후퇴하면 더하지 않는다', () => {
     const b = battle({ street: 2, heat: { player: 4, ai: 0 }, skills: ['foldBonus'] })
@@ -263,10 +267,11 @@ describe('자동 스킬', () => {
     expect(resolve(b, { player: FOLD, ai: burn(0) }).hp).toEqual(resolve({ ...b, skills: [] }, { player: FOLD, ai: burn(0) }).hp)
     expect(resolve(b, { player: FOLD, ai: FOLD }).result).toEqual({ kind: 'bothFold' })
   })
-  it('패를 공개해 이기면 회복하고, 문양 회복과 겹치며, 최대 체력을 넘지 않는다', () => {
+  it('패를 공개해 이기면 준 피해의 절반(올림)을 회복하고, 문양 회복과 겹치며, 최대 체력을 넘지 않는다', () => {
     const over = { skills: ['healOnWin' as const], hp: { player: 20, ai: 30 } }
-    expect(showdown('Kx 3r', 'Qh 3x', over).hp.player).toBe(24)
-    expect(showdown('Kh 3h', 'Qd 3x', over).hp.player).toBe(28)
+    expect(showdown('Kx 3r', 'Qh 3x', over).hp.player).toBe(22)
+    expect(showdown('Kx 3r', 'Qh 3x', { ...over, heat: { player: 5, ai: 0 } }).hp.player).toBe(25)
+    expect(showdown('Kh 3h', 'Qd 3x', over).hp.player).toBe(26)
     expect(showdown('Kx 3r', 'Qh 3x', { ...over, hp: { player: 49, ai: 30 } }).hp.player).toBe(50)
     const lost = showdown('Qh 3x', 'Kx 3r', over)
     expect(lost.hp).toEqual(showdown('Qh 3x', 'Kx 3r', { ...over, skills: [] }).hp)
@@ -306,7 +311,7 @@ describe('새로 뽑기와 엿보기', () => {
     expect(seenCards(b)).toEqual([])
     const after = useSkill(b, { skill: 'peekCard' })
     expect(seenCards(after)).toEqual([b.hands.ai[0]])
-    expect(after.energy).toBe(3)
+    expect(after.energy).toBe(4)
     expect(aiView(after)).toEqual(aiView(b))
     expect(act(after, burn(0)).lastActions).toEqual(act(b, burn(0)).lastActions)
     expect(seenCards(nextRound({ ...after, result: { kind: 'tie' } }))).toEqual([])

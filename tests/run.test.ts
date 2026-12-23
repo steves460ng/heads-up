@@ -29,12 +29,12 @@ const atExchange = (hp = 30, second: SkillId = 'raiseRank', stock: Run['stock'] 
   patch(go(offer(finish(inBattle('changeSuit'), 1, 0), second), { type: 'pickSkill', skill: second }), { hp, stock })
 
 describe('런', () => {
-  it('일반 스킬 3개 중 1개를 고르고, 소개를 본 뒤 체력 20인 상대와 싸운다', () => {
+  it('일반 스킬 3개 중 1개를 고르고, 소개를 본 뒤 체력 22인 상대와 싸운다', () => {
     const fresh = start()
     expect(new Set(fresh.run!.offer).size).toBe(3)
     const { run } = inBattle()
     expect(run).toMatchObject({ phase: 'battle', skills: ['addCard'], stage: 0 })
-    expect(run!.battle).toMatchObject({ opponent: run!.foes[0], hp: { player: 50, ai: 20 }, energy: 3 })
+    expect(run!.battle).toMatchObject({ opponent: run!.foes[0], hp: { player: 50, ai: 22 }, energy: 3 })
   })
   it('상대는 단계마다 정해진 무리에서 고루 나오고, 겹치지 않으며, 마지막은 항상 지배자다', () => {
     const met = STAGES.map(() => new Set<string>())
@@ -72,14 +72,14 @@ describe('런', () => {
     const shop = atExchange()
     expect(go(shop, { type: 'rest' })).toBe(shop)
   })
-  it('체력은 이어지고 다음 상대는 체력 25, 마나와 발각 확률은 초기화', () => {
+  it('체력은 이어지고 다음 상대는 체력 28, 마나와 발각 확률은 초기화', () => {
     const { run } = go(atExchange(33), { type: 'leaveExchange' }, { type: 'fight' })
     expect(run!.battle).toMatchObject({
-      opponent: run!.foes[1], hp: { player: 33, ai: 25 }, energy: 3, addCardUses: 0, round: 1 })
+      opponent: run!.foes[1], hp: { player: 33, ai: 28 }, energy: 3, addCardUses: 0, round: 1 })
   })
   it('이길 때마다 거래소에 들르고, 체력이 점점 많아지는 다섯 명을 모두 이기면 성공', () => {
     let g = go(atExchange(), { type: 'leaveExchange' }, { type: 'fight' })
-    const met = [20, 25]
+    const met = [22, 28]
     for (let stage = 2; stage < 5; stage++) {
       g = finish(g, 5, 0)
       expect(g.run).toMatchObject({ phase: 'pickSkill', stage, hp: 35 })
@@ -88,7 +88,7 @@ describe('런', () => {
       g = go(g, { type: 'leaveExchange' }, { type: 'fight' })
       met.push(g.run!.battle!.hp.ai)
     }
-    expect(met).toEqual([20, 25, 30, 40, 50])
+    expect(met).toEqual([22, 28, 33, 43, 54])
     expect(g.run!.battle!.opponent).toBe('ruler')
     expect(finish(g, 5, 0).run).toMatchObject({ phase: 'result', won: true })
   })
@@ -267,7 +267,7 @@ describe('부활', () => {
     g = go(g, { type: 'revive' })
     expect(g.run!.skills).toEqual(['changeSuit', 'addCard'])
     expect(g.run!.battle).toMatchObject({
-      opponent: g.run!.foes[1], hp: { player: CONFIG.revive.hp, ai: 25 }, energy: 5, addCardUses: 0, firstAddSafe: true, round: 1 })
+      opponent: g.run!.foes[1], hp: { player: CONFIG.revive.hp, ai: 28 }, energy: 5, addCardUses: 0, firstAddSafe: true, round: 1 })
     expect(g.daily).toEqual({ date: TODAY, used: 1 })
   })
   it('한 런에 1회', () => {
