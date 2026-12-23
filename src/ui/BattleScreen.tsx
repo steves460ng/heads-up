@@ -9,7 +9,7 @@ import { AUTO_SKILLS, CONFIG, isActive, STAGES, type ActiveSkillId, type AutoSki
 import { bestFive, handScore, madeCards, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
-import { Alarm, DownBanner, Eruption, Gather, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
+import { Alarm, DownBanner, Eruption, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
 import {
   Button, CardBack, cardName, CardFace, EmptySlot, EnergyRow, Face, HeatRow, HpBar, Pixels, rankArt, rankName, SkillInfo, useSkillHold,
 } from './parts.tsx'
@@ -63,11 +63,14 @@ export function BattleScreen(props: Props) {
   const mark = (i: number) => (made.includes(i) ? markColor : undefined)
   const handMark = (who: 'player' | 'ai') => (i: number) => (marked === who ? mark(board.length + i) : undefined)
   const hurt = hurtOf(b)
-  const burned = stage === 'reveal' && b.lastActions
-    ? { player: burnOf(b.lastActions.player), ai: burnOf(b.lastActions.ai) }
-    : { player: 0, ai: 0 }
+  // 내 투지가 먼저 솟고, 상대의 투지는 상대가 행동할 때 솟는다.
+  const burned = {
+    player: stage === 'think' && scene ? scene.myBurn : 0,
+    ai: stage === 'reveal' && b.lastActions ? burnOf(b.lastActions.ai) : 0,
+  }
   const big = hurt !== null && hurt.damage >= CONFIG.bigHit
-  const shaking = big || Math.max(burned.player, burned.ai) === CONFIG.heat.maxBurn
+  // 둘 다 끝까지 태우면 두 번 흔들리도록 상대 쪽은 다른 이름을 쓴다.
+  const shaking = burned.ai === CONFIG.heat.maxBurn ? 'rumble-foe' : big || burned.player === CONFIG.heat.maxBurn ? 'rumble' : ''
   const pickOptions = picking && isSkillReady(b, picking) ? picking : null
 
   let lower: ReactNode
@@ -124,7 +127,7 @@ export function BattleScreen(props: Props) {
         </div>
       </section>
 
-      <section className={`table ${shaking ? 'rumble' : ''}`} style={{ background: colors.table, borderColor: colors.tableEdge }}>
+      <section className={`table ${shaking}`} style={{ background: colors.table, borderColor: colors.tableEdge }}>
         {b.board.map((_, i) => {
           const card = board[i]
           return card ? (
@@ -133,7 +136,6 @@ export function BattleScreen(props: Props) {
             <EmptySlot key={i} color={colors.tableEdge} />
           )
         })}
-        {stage === 'think' && scene && <Gather count={scene.myBurn} />}
         {burned.player > 0 && <Eruption who="player" count={burned.player} />}
         {burned.ai > 0 && <Eruption who="ai" count={burned.ai} />}
         {stage === 'skill' && scene?.use && <SkillBanner skill={scene.use.skill} />}

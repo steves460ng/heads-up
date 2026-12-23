@@ -161,10 +161,10 @@ export const CONFIG = {
 
   /** 피해가 이만큼 넘으면 화면에서 크게 연출한다. 규칙에는 쓰지 않는다. */
   bigHit: 20,
-  /** 화면 연출 시간(ms). */
+  /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지의 시간이다. */
   speeds: {
-    normal: { skill: 700, think: 650, reveal: 850, flip: 1000, strike: 400, pace: 1 },
-    fast: { skill: 300, think: 200, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
+    normal: { skill: 700, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
+    fast: { skill: 300, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
   },
 } as const
 

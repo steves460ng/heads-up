@@ -23,11 +23,6 @@ const Flames = ({ count }: { count: number }) => {
   ))
 }
 
-/** 고른 만큼 모이는 투지. 상대가 고르는 동안 내 쪽에만 보인다. */
-export function Gather({ count }: { count: number }) {
-  return <div className="fx gather" aria-hidden="true"><Flames count={count} /></div>
-}
-
 /** 불태운 만큼 내 쪽은 아래에서, 상대 쪽은 위에서 솟는다. */
 export function Eruption({ who, count }: { who: Who; count: number }) {
   return <div className={`fx eruption ${who}`} aria-hidden="true"><Flames count={count} /></div>

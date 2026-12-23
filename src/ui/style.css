@@ -171,8 +171,7 @@ button:disabled { cursor: default; }
 .drain { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
 .fx { position: absolute; z-index: 1; display: flex; justify-content: center; pointer-events: none; }
 .fx > * { visibility: hidden; }
-.gather, .eruption { inset-inline: 0; gap: calc(var(--u) * 12); }
-.gather { bottom: calc(var(--u) * -12); }
+.eruption { inset-inline: 0; gap: calc(var(--u) * 12); }
 .eruption.player { bottom: 0; }
 .eruption.ai { top: 0; }
 .strike { left: calc(var(--u) * 16); gap: 0; }
@@ -256,8 +255,8 @@ button:disabled { cursor: default; }
   .morph { animation: turn calc(300ms * var(--pace)) step-end; }
   .target { animation: hop calc(350ms * var(--pace)) step-end 2; }
   .rumble { animation: jolt calc(400ms * var(--pace)) step-end; }
+  .rumble-foe { animation: jolt-foe calc(400ms * var(--pace)) step-end; }
   .drain { animation: drain calc(700ms * var(--pace)) step-end; }
-  .gather > * { animation: gather calc(320ms * var(--pace)) step-end infinite calc(var(--i) * 80ms * var(--pace)); }
   .eruption > * { animation: erupt calc(560ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
   .strike > * { animation: fly calc(400ms * var(--pace)) step-end; }
   .strike.player { --far: calc(var(--u) * 100); }
@@ -293,11 +292,6 @@ button:disabled { cursor: default; }
 @keyframes drain {
   0%, 40%, 80% { visibility: visible; }
   20%, 60%, 100% { visibility: hidden; }
-}
-@keyframes gather {
-  0% { visibility: visible; transform: none; }
-  50% { visibility: visible; transform: translateY(calc(var(--dot) * -2)); }
-  100% { visibility: visible; }
 }
 @keyframes erupt {
   0% { visibility: visible; transform: translateY(var(--rise, calc(var(--dot) * 6))); }
@@ -355,6 +349,13 @@ button:disabled { cursor: default; }
   100% { transform: none; }
 }
 @keyframes jolt {
+  0% { transform: translateX(calc(var(--dot) * 3)); }
+  33% { transform: translateX(calc(var(--dot) * -2)); }
+  66% { transform: translateX(var(--dot)); }
+  100% { transform: none; }
+}
+/* 이름이 달라야 연달아 흔들릴 때 처음부터 다시 움직인다. */
+@keyframes jolt-foe {
   0% { transform: translateX(calc(var(--dot) * 3)); }
   33% { transform: translateX(calc(var(--dot) * -2)); }
   66% { transform: translateX(var(--dot)); }
