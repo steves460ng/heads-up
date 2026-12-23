@@ -8,6 +8,7 @@
 | [ui-and-art.md](ui-and-art.md) | 화면 배치, 도트 그래픽, 언어, 저장 |
 | [characters.md](characters.md) | 상대 성격 10가지와 캐릭터 30명 |
 | [roadmap.md](roadmap.md) | 지금 있는 것과 앞으로 만들 것 |
+| [handoff.md](handoff.md) | 이어받을 때 읽는 현재 상태, 모르는 것, 다음 할 일 |
 | [open-questions.md](open-questions.md) | 아직 정하지 않은 것과 기본안 |
 | [balance.md](balance.md) | 시뮬레이션 결과와 조정할 곳 |
 | [decisions.md](decisions.md) | 정한 것과 그 이유 |
