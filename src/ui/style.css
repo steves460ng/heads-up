@@ -17,6 +17,9 @@ html {
   text-size-adjust: 100%;
 }
 
+/* 폭 계산의 오차로 1px 넘쳐도 가로로 밀리지 않게 한다. pixels.ts 참고 */
+#root { overflow-x: clip; }
+
 .app {
   --dot: calc(var(--u) * 2);
   width: calc(var(--u) * 360);

@@ -4,6 +4,7 @@ import { localDate, newDaily, revivesLeftToday, step, type Game, type GameAction
 import { emptySave, loadSave, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Stage } from './BattleScreen.tsx'
+import { fitPixels } from './pixels.ts'
 import { Exchange, Intro, Meet, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
 import { LookProvider } from './theme.tsx'
 
@@ -160,22 +161,8 @@ export function App({ theme }: { theme: Theme }) {
   )
 }
 
-const DESIGN = { width: 360, height: 620 }
-
-/**
- * 디자인 1px이 화면의 실제 픽셀 정수 개가 되는 크기를 고른다. 도트와 글자가 흐려지지 않는다.
- * 폭은 반드시 맞추고, 높이가 남을 때만 더 키운다. 브라우저 확대(zoom)는 그대로 따른다.
- */
-function measure() {
-  const ratio = window.devicePixelRatio || 1
-  const width = document.documentElement.clientWidth
-  const byWidth = Math.floor((width * ratio) / DESIGN.width)
-  const byHeight = Math.floor((window.innerHeight * ratio) / DESIGN.height)
-  const dots = Math.max(1, Math.min(byWidth, Math.max(byHeight, Math.round(ratio))))
-  const size = dots / ratio
-  const left = Math.max(0, Math.floor(((width - DESIGN.width * size) * ratio) / 2)) / ratio
-  return { size, left }
-}
+const measure = () =>
+  fitPixels(document.documentElement.clientWidth, window.innerHeight, window.devicePixelRatio || 1)
 
 function usePixelUnit() {
   const [unit, setUnit] = useState(measure)
