@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Action } from '../core/ai.ts'
 import {
-  canFold, catchPercent, changedCard, damageIfWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, seenCards, skillOptions,
+  canFold, catchPercent, changedCard, damageIfWin, healOnWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, seenCards, skillOptions,
   type Battle, type SkillUse,
 } from '../core/battle.ts'
 import type { Card } from '../core/cards.ts'
@@ -259,7 +259,7 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
           {/* 발동한 순간에만 보인다. 자리는 늘 차지한다. */}
           {AUTO_SKILLS.filter((s) => fired.includes(s)).map((s) => (
             <span key={s} className="fired" style={{ color: colors.skills[s].base }}>
-              {text.skills[s].name}{s === 'healOnWin' && ` +${CONFIG.autoSkills.healOnWin.amount}`}
+              {text.skills[s].name}{s === 'healOnWin' && b.result?.kind === 'showdown' && ` +${healOnWin(b, 'player', b.result.damage)}`}
             </span>
           ))}
         </p>
