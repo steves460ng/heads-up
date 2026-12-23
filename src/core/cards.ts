@@ -27,7 +27,7 @@ export function deckWithout(excluded: readonly Card[]): Card[] {
 }
 
 /** 앞에서부터 count장만 섞는다. 배열을 직접 바꾼다. */
-export function shuffleFront<T>(items: T[], count: number, rng: Rng): void {
+export function shuffleFront<T>(items: { [i: number]: T; readonly length: number }, count: number, rng: Rng): void {
   for (let i = 0; i < count; i++) {
     const j = i + rng.int(items.length - i)
     const held = items[i]!

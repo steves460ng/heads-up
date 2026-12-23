@@ -1,4 +1,5 @@
 import type { Strings } from '../types.ts'
+import { enCast } from './cast.ts'
 
 export const en: Strings = {
   title: 'Heads Up',
@@ -22,15 +23,18 @@ export const en: Strings = {
     straightFlush: 'Straight Flush',
   },
   resources: { hp: 'HP', energy: 'Mana', heat: 'Spirit' },
-  opponents: { opponent1: 'Foe 1', opponent2: 'Foe 2' },
+  opponents: enCast,
   skills: {
     addCard: {
       name: 'Bottom Deal',
       short: 'Card +1',
-      description: 'Add your hidden card to your hand. Each use raises the chance of getting caught.',
+      description: () => 'Add your hidden card to your hand. Each use raises the chance of getting caught.',
     },
-    raiseRank: { name: 'Rank Up', short: 'Rank +1', description: 'Raise the rank of one card in your hand by 1.' },
-    changeSuit: { name: 'Suit Swap', short: 'New suit', description: 'Change the suit of one card in your hand.' },
+    raiseRank: { name: 'Rank Up', short: 'Rank +1', description: () => 'First reveal only. Raise the rank of one card in your hand by 1.' },
+    changeSuit: { name: 'Suit Swap', short: 'New suit', description: () => 'Up to the second reveal. Change the suit of one card in your hand.' },
+    extraDamage: { name: 'Smite', short: '', description: (n) => `Win a showdown: +${n} damage` },
+    reduceDamage: { name: 'Guard', short: '', description: (n) => `Lose a showdown: take ${n} less. Cannot stop a killing blow.` },
+    surviveOnce: { name: 'Undying', short: '', description: (n) => `When you would fall, stay up with ${n} HP. Once per run.` },
   },
   items: {
     safeFirstAdd: { name: 'Misdirection', description: (n) => `First Bottom Deal: ${n}% caught` },
@@ -45,6 +49,7 @@ export const en: Strings = {
     emptySlot: 'Empty slot',
   },
   intro: {
+    story: 'Collect every beast card and one wish comes true. Wishers gather in the arena below.',
     newRun: 'New Run',
     resume: 'Continue',
     revivesLeft: (n, max) => `Revives left today ${n} / ${max}`,
@@ -53,9 +58,16 @@ export const en: Strings = {
   },
   pick: {
     first: 'Choose a skill',
-    second: 'Choose another skill',
+    more: 'Choose another skill',
     healed: (n) => `Victory! You recover to ${n} HP`,
     cost: (n) => `Mana ${n}`,
+    auto: 'Auto',
+    rare: 'Rare',
+  },
+  meet: {
+    count: (n, max) => `Foe ${n} / ${max}`,
+    quote: (line) => `“${line}”`,
+    fight: 'Fight',
   },
   battle: {
     round: (n) => `Round ${n}`,
@@ -101,6 +113,7 @@ export const en: Strings = {
     foldBase: 'Retreat',
     caughtBase: 'Caught',
     suitPower: (suit) => `${suit} power`,
+    survived: (skill, hp) => `${skill}! You hold on with ${hp} HP`,
     foeTakes: 'Damage to foe',
     youTake: 'Damage to you',
     noDamage: 'Nobody was hurt',

@@ -14,12 +14,13 @@ export const FOLD: Action = { type: 'fold' }
 
 export const battle = (over: Partial<Battle> = {}, setup: Partial<BattleSetup> = {}): Battle => ({
   ...startBattle({
-    opponent: 'opponent1',
+    opponent: 'coward',
     skills: [],
     hp: { player: 50, ai: 30 },
     maxHp: { player: 50, ai: 30 },
     energy: 2,
     firstAddSafe: false,
+    canSurvive: false,
     seed: 1,
     ...setup,
   }),

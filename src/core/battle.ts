@@ -1,6 +1,8 @@
-import { decide, type Action, type AiView } from './ai.ts'
+import { decide, type Action, type AiView, type Memory } from './ai.ts'
 import { ACE, DECK, deckWithout, sameCard, shuffleFront, SUITS, type Card, type Rank, type Suit } from './cards.ts'
-import { CONFIG, type OpponentId, type Personality, type SkillId } from './config.ts'
+import {
+  CONFIG, isActive, PERSONALITIES, type ActiveSkillId, type OpponentId, type Personality, type SkillId,
+} from './config.ts'
 import { handScore, scorePower } from './hand.ts'
 import { makeRng } from './rng.ts'
 import { caughtDamage, damageParts, foldDamage, matchedSuit, totalDamage, type DamageParts } from './rules.ts'
@@ -13,12 +15,13 @@ export type SkillUse =
   | { skill: 'raiseRank'; index: number }
   | { skill: 'changeSuit'; index: number; suit: Suit }
 
+/** survived: 쓰러질 피해를 자동 스킬로 버텼다 */
 export type RoundResult =
-  | { kind: 'showdown'; winner: Side; parts: DamageParts; damage: number; suit: Suit | null }
+  | { kind: 'showdown'; winner: Side; parts: DamageParts; damage: number; suit: Suit | null; survived: boolean }
   | { kind: 'tie' }
-  | { kind: 'fold'; loser: Side; damage: number }
+  | { kind: 'fold'; loser: Side; damage: number; survived: boolean }
   | { kind: 'bothFold' }
-  | { kind: 'caught'; damage: number }
+  | { kind: 'caught'; damage: number; survived: boolean }
 
 export interface Battle {
   opponent: OpponentId
@@ -31,9 +34,11 @@ export interface Battle {
   hidden: Card | null
   skills: SkillId[]
   /** 이번 라운드에 쓴 스킬 */
-  usedSkill: SkillId | null
+  usedSkill: ActiveSkillId | null
   addCardUses: number
   firstAddSafe: boolean
+  /** 쓰러질 때 버티는 스킬을 아직 쓰지 않았는가 */
+  canSurvive: boolean
   hp: Record<Side, number>
   maxHp: Record<Side, number>
   energy: number
@@ -45,6 +50,8 @@ export interface Battle {
   /** 직전에 함께 공개한 행동 */
   lastActions: Record<Side, Action> | null
   result: RoundResult | null
+  /** 지난 라운드들에서 공개된 것. AI가 참고한다 */
+  memory: Memory
   aiSeed: number
   moodSeed: number
   rng: number
@@ -57,6 +64,7 @@ export interface BattleSetup {
   maxHp: Record<Side, number>
   energy: number
   firstAddSafe: boolean
+  canSurvive: boolean
   seed: number
 }
 
@@ -76,10 +84,24 @@ export function startBattle(setup: BattleSetup): Battle {
     next: { held: null, aiHeat: 0 },
     lastActions: null,
     result: null,
+    memory: { lostLast: false, foeLastHeat: null, foeFolds: 0, rounds: 0 },
     aiSeed: 0,
     moodSeed: 0,
     rng: setup.seed,
   })
+}
+
+function remember({ memory, result, heat }: Battle): Memory {
+  if (!result) return memory
+  const playerFolded = result.kind === 'bothFold' || (result.kind === 'fold' && result.loser === 'player')
+  const aiHurt =
+    (result.kind === 'showdown' && result.winner === 'player') || (result.kind === 'fold' && result.loser === 'ai')
+  return {
+    lostLast: aiHurt,
+    foeLastHeat: heat.player,
+    foeFolds: memory.foeFolds + (playerFolded ? 1 : 0),
+    rounds: memory.rounds + 1,
+  }
 }
 
 function dealRound(b: Battle): Battle {
@@ -103,6 +125,7 @@ function dealRound(b: Battle): Battle {
     next: { held: null, aiHeat: 0 },
     lastActions: null,
     result: null,
+    memory: remember(b),
     moodSeed,
     aiSeed,
     rng: rng.state,
@@ -119,8 +142,12 @@ export const maxBurn = (b: Battle, side: Side) => (isHeld(b, side) ? 0 : CONFIG.
 export function damageIfWin(b: Battle, side: Side): number {
   const hand = b.hands[side]
   const power = scorePower(handScore([...hand, ...revealedBoard(b)]))
-  return totalDamage(damageParts(power, hand, b.heat[side], b.heat[otherSide(side)]))
+  return totalDamage(damageParts(power, hand, b.heat[side], b.heat[otherSide(side)], extraDamage(b, side)))
 }
+
+/** 자동 스킬은 플레이어에게만 있다. */
+const extraDamage = (b: Battle, winner: Side) =>
+  winner === 'player' && b.skills.includes('extraDamage') ? CONFIG.autoSkills.extraDamage.amount : 0
 
 export function catchPercent(b: Pick<Battle, 'addCardUses' | 'firstAddSafe'>): number {
   if (b.firstAddSafe && b.addCardUses === 0) return 0
@@ -131,6 +158,7 @@ export function catchPercent(b: Pick<Battle, 'addCardUses' | 'firstAddSafe'>): n
 
 /** 카드를 고르기 전에 판단할 수 있는 조건: 보유, 마나, 시점, 라운드당 1번 */
 export function isSkillReady(b: Battle, skill: SkillId): boolean {
+  if (!isActive(skill)) return false
   const rule = CONFIG.skills[skill]
   return (
     b.result === null &&
@@ -164,6 +192,7 @@ export function canUseSkill(b: Battle, use: SkillUse): boolean {
 
 /** 지금 쓸 수 있는 모든 스킬 사용 */
 export function skillOptions(b: Battle, skill: SkillId): SkillUse[] {
+  if (!isActive(skill)) return []
   const indexes = b.hands.player.map((_, index) => index)
   const all: SkillUse[] =
     skill === 'addCard'
@@ -194,7 +223,7 @@ export function useSkill(b: Battle, use: SkillUse): Battle {
   }
   if (!caught) return after
   const damage = caughtDamage(b.heat.ai)
-  return hurt({ ...after, result: { kind: 'caught', damage } }, 'player', damage)
+  return hurt(after, 'player', { kind: 'caught', damage, survived: false })
 }
 
 // --- 행동 ---
@@ -210,6 +239,7 @@ export function aiView(b: Battle): AiView {
     foeHeat: b.heat.player,
     myHp: b.hp.ai,
     foeHp: b.hp.player,
+    memory: b.memory,
   }
 }
 
@@ -223,7 +253,7 @@ export function isLegal(b: Battle, side: Side, action: Action): boolean {
 export function act(
   b: Battle,
   action: Action,
-  personality: Personality = CONFIG.opponents[b.opponent].personality,
+  personality: Personality = PERSONALITIES[b.opponent],
 ): Battle {
   if (!isLegal(b, 'player', action)) return b
   return resolve(b, { player: action, ai: decide(aiView(b), personality, b.aiSeed, b.moodSeed) })
@@ -239,7 +269,7 @@ export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
   const loser = folded[0]
   if (loser) {
     const damage = foldDamage(b.heat[otherSide(loser)])
-    return hurt({ ...acted, result: { kind: 'fold', loser, damage } }, loser, damage)
+    return hurt(acted, loser, { kind: 'fold', loser, damage, survived: false })
   }
 
   const burned: Battle = {
@@ -255,10 +285,15 @@ export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
 const addHeat = (heat: number, action: Action) =>
   Math.min(CONFIG.heat.max, heat + (action.type === 'burn' ? action.amount : 0))
 
-const hurt = (b: Battle, side: Side, damage: number): Battle => ({
-  ...b,
-  hp: { ...b.hp, [side]: Math.max(0, b.hp[side] - damage) },
-})
+/** 피해를 주고 라운드를 끝낸다. 쓰러질 피해면 버티는 스킬이 먼저 발동한다. */
+function hurt(b: Battle, side: Side, result: Exclude<RoundResult, { kind: 'tie' | 'bothFold' }>): Battle {
+  const left = Math.max(0, b.hp[side] - result.damage)
+  if (left === 0 && side === 'player' && b.canSurvive) {
+    const { amount } = CONFIG.autoSkills.surviveOnce
+    return { ...b, canSurvive: false, hp: { ...b.hp, player: amount }, result: { ...result, survived: true } }
+  }
+  return { ...b, hp: { ...b.hp, [side]: left }, result }
+}
 
 function showdown(b: Battle): Battle {
   const scores = {
@@ -270,11 +305,20 @@ function showdown(b: Battle): Battle {
   const winner: Side = scores.player > scores.ai ? 'player' : 'ai'
   const loser = otherSide(winner)
   const suit = matchedSuit(b.hands[winner])
-  const parts = damageParts(scorePower(scores[winner]), b.hands[winner], b.heat[winner], b.heat[loser])
+  const full = damageParts(
+    scorePower(scores[winner]), b.hands[winner], b.heat[winner], b.heat[loser], extraDamage(b, winner),
+  )
+  const parts = { ...full, blocked: blockedDamage(b, loser, totalDamage(full)) }
   const damage = totalDamage(parts)
-  const after = hurt({ ...b, result: { kind: 'showdown', winner, parts, damage, suit } }, loser, damage)
+  const after = hurt(b, loser, { kind: 'showdown', winner, parts, damage, suit, survived: false })
   return applySuit(after, winner, suit)
 }
+
+/** 쓰러질 공격은 막지 못한다. */
+const blockedDamage = (b: Battle, loser: Side, damage: number) =>
+  loser === 'player' && b.skills.includes('reduceDamage') && damage < b.hp.player
+    ? Math.min(damage, CONFIG.autoSkills.reduceDamage.amount)
+    : 0
 
 function applySuit(b: Battle, winner: Side, suit: Suit | null): Battle {
   const effect = CONFIG.suitEffect

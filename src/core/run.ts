@@ -1,21 +1,34 @@
 import type { Action } from './ai.ts'
 import { act, isBattleOver, nextRound, startBattle, useSkill, type Battle, type SkillUse } from './battle.ts'
-import { CONFIG, ITEMS, OPPONENTS, SKILLS, type ItemId, type SkillId } from './config.ts'
+import { shuffleFront } from './cards.ts'
+import {
+  COMMON_SKILLS, CONFIG, ITEMS, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
+} from './config.ts'
+import { makeRng } from './rng.ts'
 
-export type Phase = 'pickSkill' | 'battle' | 'exchange' | 'revive' | 'result'
+export type Phase = 'pickSkill' | 'exchange' | 'meet' | 'battle' | 'revive' | 'result'
 
 export interface Run {
   phase: Phase
-  /** OPPONENTS에서의 위치 */
-  opponentIndex: number
+  /** STAGES에서의 위치 */
+  stage: number
+  /** 단계마다 만날 상대. 런을 시작할 때 정한다. */
+  foes: OpponentId[]
   /** 전투 밖에서의 체력. 전투 중에는 battle.hp를 쓴다. */
   hp: number
   skills: SkillId[]
+  /** 이번에 고를 수 있는 스킬 */
+  offer: SkillId[]
+  /** 이번 거래소에 나온 스킬. 산 뒤에도 '구매함'으로 보여 주려고 남긴다. */
+  stock: { skill: SkillId | null; rare: boolean }
+  /** 이번 거래소에서 산 것. 다음 상대에게만 쓰인다. */
   bought: ItemId[]
   battle: Battle | null
   revivesUsed: number
+  /** 버티는 스킬이 이번 런에 이미 발동했는가 */
+  survived: boolean
   won: boolean
-  stats: { rounds: number; uses: Record<SkillId, number>; caught: number }
+  stats: { rounds: number; uses: Record<ActiveSkillId, number>; caught: number }
   rng: number
 }
 
@@ -39,6 +52,8 @@ export type GameAction =
   | { type: 'continue' }
   | { type: 'buy'; item: ItemId }
   | { type: 'leaveExchange' }
+  /** 소개를 보고 전투를 시작한다 */
+  | { type: 'fight' }
   | { type: 'revive' }
   | { type: 'giveUp' }
 
@@ -56,50 +71,80 @@ export const revivesLeftToday = (daily: Daily, today: string) =>
 export const canRevive = (run: Run, daily: Daily, today: string) =>
   run.revivesUsed < CONFIG.revive.perRun && revivesLeftToday(daily, today) > 0
 
-export const unownedSkills = (run: Run) => SKILLS.filter((s) => !run.skills.includes(s))
-/** 거래소에서 파는 스킬. 이때 남은 스킬은 하나다. */
-export const skillForSale = (run: Run): SkillId | null => unownedSkills(run)[0] ?? null
+export const currentFoe = (run: Run): OpponentId => run.foes[run.stage]!
+
+/** 품목이 스킬이면 어떤 스킬인지 */
+export const skillOfItem = (run: Run, item: ItemId): SkillId | null =>
+  item === 'skill' ? run.stock.skill : item === 'rareSkill' ? RARE_SKILL : null
 
 /** 거래소에 진열할 품목. 산 것도 '구매함'으로 남는다. */
 export const itemsOnShelf = (run: Run) =>
-  ITEMS.filter((item) => item !== 'safeFirstAdd' || run.skills.includes('addCard'))
+  ITEMS.filter((item) => {
+    if (item === 'skill') return run.stock.skill !== null
+    if (item === 'rareSkill') return run.stock.rare
+    return item !== 'safeFirstAdd' || run.skills.includes('addCard')
+  })
 
 export function canBuy(run: Run, item: ItemId): boolean {
   return (
     run.phase === 'exchange' &&
     itemsOnShelf(run).includes(item) &&
     !run.bought.includes(item) &&
-    (item !== 'skill' || skillForSale(run) !== null) &&
     run.hp - CONFIG.exchange.prices[item] >= CONFIG.exchange.minHpAfter
   )
 }
 
+/** 갖지 않은 일반 스킬에서 무작위로 count개 */
+function drawSkills(run: Run, count: number): { drawn: SkillId[]; rng: number } {
+  const rng = makeRng(run.rng)
+  const left = COMMON_SKILLS.filter((s) => !run.skills.includes(s))
+  const n = Math.min(count, left.length)
+  shuffleFront(left, n, rng)
+  return { drawn: left.slice(0, n), rng: rng.state }
+}
+
+function offerSkills(run: Run): Run {
+  const { drawn, rng } = drawSkills(run, CONFIG.run.skillChoices)
+  return { ...run, phase: 'pickSkill', offer: drawn, rng }
+}
+
+function openExchange(run: Run): Run {
+  const { drawn, rng: state } = drawSkills(run, 1)
+  const rng = makeRng(state)
+  const rare = rng.chance(CONFIG.exchange.rarePercent) && !run.skills.includes(RARE_SKILL)
+  return { ...run, phase: 'exchange', offer: [], bought: [], stock: { skill: drawn[0] ?? null, rare }, rng: rng.state }
+}
+
 function newRun(seed: number): Run {
-  return {
+  const rng = makeRng(seed)
+  return offerSkills({
     phase: 'pickSkill',
-    opponentIndex: 0,
+    stage: 0,
+    foes: STAGES.map(({ pool }) => pool[rng.int(pool.length)]!),
     hp: CONFIG.player.maxHp,
     skills: [],
+    offer: [],
+    stock: { skill: null, rare: false },
     bought: [],
     battle: null,
     revivesUsed: 0,
+    survived: false,
     won: false,
     stats: { rounds: 0, uses: { addCard: 0, raiseRank: 0, changeSuit: 0 }, caught: 0 },
-    rng: seed >>> 0,
-  }
+    rng: rng.state,
+  })
 }
 
 function enterBattle(run: Run): Run {
-  const opponent = OPPONENTS[run.opponentIndex]!
-  const foeHp = CONFIG.opponents[opponent].hp
+  const foeHp = STAGES[run.stage]!.hp
   const battle = startBattle({
-    opponent,
+    opponent: currentFoe(run),
     skills: run.skills,
     hp: { player: run.hp, ai: foeHp },
     maxHp: { player: CONFIG.player.maxHp, ai: foeHp },
-    // 거래소 품목은 거래소 다음 상대에게만 쓰인다. 지금은 거래소가 한 번뿐이라 따로 지울 필요가 없다.
     energy: run.bought.includes('fullEnergy') ? CONFIG.exchange.fullEnergyStart : CONFIG.energy.start,
     firstAddSafe: run.bought.includes('safeFirstAdd'),
+    canSurvive: run.skills.includes(RARE_SKILL) && !run.survived,
     seed: run.rng,
   })
   return { ...run, phase: 'battle', battle }
@@ -108,15 +153,13 @@ function enterBattle(run: Run): Run {
 function leaveBattle(run: Run, battle: Battle, reviveAllowed: boolean): Run {
   const left: Run = { ...run, hp: battle.hp.player, rng: battle.rng }
   if (battle.hp.player === 0) return { ...left, phase: reviveAllowed ? 'revive' : 'result' }
-  const next = run.opponentIndex + 1
-  if (next === OPPONENTS.length) return { ...left, phase: 'result', won: true }
-  return {
+  if (run.stage + 1 === STAGES.length) return { ...left, phase: 'result', won: true }
+  return offerSkills({
     ...left,
     battle: null,
-    opponentIndex: next,
+    stage: run.stage + 1,
     hp: Math.min(CONFIG.player.maxHp, battle.hp.player + CONFIG.run.healAfterWin),
-    phase: 'pickSkill',
-  }
+  })
 }
 
 /** 전투가 바뀐 만큼 기록을 더한다. */
@@ -126,6 +169,7 @@ function withBattle(run: Run, before: Battle, after: Battle): Run {
   return {
     ...run,
     battle: after,
+    survived: run.survived || (before.canSurvive && !after.canSurvive),
     stats: {
       ...run.stats,
       rounds: run.stats.rounds + (ended ? 1 : 0),
@@ -144,9 +188,9 @@ export function step(game: Game, action: GameAction, today: string): Game {
 
   switch (action.type) {
     case 'pickSkill': {
-      if (run.phase !== 'pickSkill' || run.skills.includes(action.skill)) return game
-      const picked: Run = { ...run, skills: [...run.skills, action.skill] }
-      return set(run.opponentIndex === 0 ? enterBattle(picked) : { ...picked, phase: 'exchange' })
+      if (run.phase !== 'pickSkill' || !run.offer.includes(action.skill)) return game
+      const picked: Run = { ...run, skills: [...run.skills, action.skill], offer: [] }
+      return set(run.stage === 0 ? { ...picked, phase: 'meet' } : openExchange(picked))
     }
     case 'useSkill': {
       if (run.phase !== 'battle' || !battle) return game
@@ -168,7 +212,7 @@ export function step(game: Game, action: GameAction, today: string): Game {
       )
     case 'buy': {
       if (!canBuy(run, action.item)) return game
-      const skill = action.item === 'skill' ? skillForSale(run) : null
+      const skill = skillOfItem(run, action.item)
       return set({
         ...run,
         hp: run.hp - CONFIG.exchange.prices[action.item],
@@ -177,7 +221,9 @@ export function step(game: Game, action: GameAction, today: string): Game {
       })
     }
     case 'leaveExchange':
-      return run.phase === 'exchange' ? set(enterBattle(run)) : game
+      return run.phase === 'exchange' ? set({ ...run, phase: 'meet' }) : game
+    case 'fight':
+      return run.phase === 'meet' ? set(enterBattle(run)) : game
     case 'revive': {
       if (run.phase !== 'revive' || !canRevive(run, daily, today)) return game
       const revived = enterBattle({ ...run, hp: CONFIG.revive.hp, revivesUsed: run.revivesUsed + 1 })

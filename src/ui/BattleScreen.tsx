@@ -5,7 +5,7 @@ import {
   type Battle, type SkillUse,
 } from '../core/battle.ts'
 import type { Card } from '../core/cards.ts'
-import { CONFIG, type SkillId } from '../core/config.ts'
+import { CONFIG, isActive, STAGES, type ActiveSkillId } from '../core/config.ts'
 import { handScore, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
@@ -19,6 +19,8 @@ export type Stage = 'choose' | 'think' | 'reveal'
 
 interface Props {
   battle: Battle
+  /** 몇 번째 상대인지. 0부터 */
+  foeIndex: number
   stage: Stage
   onSkill: (use: SkillUse) => void
   onAct: (action: Action) => void
@@ -38,7 +40,7 @@ function moodOf({ result }: Battle, stage: Stage): Mood {
 export function BattleScreen(props: Props) {
   const { theme, text } = useLook()
   const { battle: b, stage } = props
-  const [picking, setPicking] = useState<SkillId | null>(null)
+  const [picking, setPicking] = useState<ActiveSkillId | null>(null)
   const { colors } = theme
   const board = revealedBoard(b)
   const shown = b.result?.kind === 'showdown' || b.result?.kind === 'tie'
@@ -63,7 +65,8 @@ export function BattleScreen(props: Props) {
   return (
     <main className="screen battle">
       <header className="top">
-        <span>{text.opponents[b.opponent]}</span>
+        <span>{text.opponents[b.opponent].name}</span>
+        <span className="muted">{text.meet.count(props.foeIndex + 1, STAGES.length)}</span>
         <span className="muted">{text.battle.round(b.round)}</span>
         <button type="button" className="link" onClick={props.onSettings}>
           {text.common.settings}
@@ -77,7 +80,7 @@ export function BattleScreen(props: Props) {
             <span>{text.resources.hp}</span>
             <span data-testid="foe-hp">{text.common.outOf(b.hp.ai, b.maxHp.ai)}</span>
           </p>
-          <HpBar now={b.hp.ai} max={b.maxHp.ai} dots={116} color={colors.bar.ai} />
+          <HpBar now={b.hp.ai} max={b.maxHp.ai} dots={113} color={colors.bar.ai} />
           <div className="foe-row">
             <div className="foe-heat">
               <span style={{ color: colors.heat }}>{text.resources.heat}</span>
@@ -152,12 +155,19 @@ function MySide({ battle: b }: { battle: Battle }) {
           <span style={{ color: colors.heat }}>{text.resources.heat}</span>
         </p>
         <HeatRow heat={b.heat.player} />
+        <p className="autos">
+          {b.skills.filter((s) => !isActive(s)).map((s) => (
+            <span key={s} style={{ color: s === 'surviveOnce' && !b.canSurvive ? colors.bar.frame : colors.skills[s].base }}>
+              {text.skills[s].name}
+            </span>
+          ))}
+        </p>
       </div>
     </section>
   )
 }
 
-function Choices(props: Props & { onPick: (skill: SkillId) => void }) {
+function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
   const { theme, text } = useLook()
   const { battle: b, stage } = props
   const { colors } = theme
@@ -174,7 +184,7 @@ function Choices(props: Props & { onPick: (skill: SkillId) => void }) {
         <span>{text.battle.damageIfWin(damageIfWin(b, 'player'))}</span>
       </p>
       <div className="skills">
-        {b.skills.map((skill) => (
+        {b.skills.filter(isActive).map((skill) => (
           <Button
             key={skill}
             surface={colors.skills[skill]}
@@ -219,7 +229,7 @@ function Choices(props: Props & { onPick: (skill: SkillId) => void }) {
 
 function SkillPicker(props: {
   battle: Battle
-  skill: SkillId
+  skill: ActiveSkillId
   onUse: (use: SkillUse) => void
   onCancel: () => void
 }) {
@@ -293,7 +303,7 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
         good: false,
         lines: [[t.caughtBase, `${CONFIG.caught.damage}`], [t.foeHeat, `+${b.heat.ai}`]],
         total: { label: t.youTake, damage: r.damage },
-        note: null,
+        note: r.survived ? survivedNote(text) : text.meet.quote(text.opponents[b.opponent].caught),
       }
     case 'fold': {
       const mine = r.loser === 'player'
@@ -303,7 +313,7 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
         good: !mine,
         lines: [[t.foldBase, `${CONFIG.retreat.base}`], [mine ? t.foeHeatHalf : t.myHeatHalf, `+${half(heat)}`]],
         total: { label: mine ? t.youTake : t.foeTakes, damage: r.damage },
-        note: null,
+        note: r.survived ? survivedNote(text) : defeatNote(b, text),
       }
     }
     case 'showdown': {
@@ -315,16 +325,25 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
         [won ? t.foeHeatHalf : t.myHeatHalf, `+${r.parts.loserHeatHalf}`],
       ]
       if (r.parts.suitDamage) lines.push([t.suitPower(text.suits.damage.name), `+${r.parts.suitDamage}`])
+      if (r.parts.extra) lines.push([text.skills.extraDamage.name, `+${r.parts.extra}`])
+      if (r.parts.blocked) lines.push([text.skills.reduceDamage.name, `-${r.parts.blocked}`])
       return {
         title: won ? t.wonWith(hand) : t.lostTo(hand),
         good: won,
         lines,
         total: { label: won ? t.foeTakes : t.youTake, damage: r.damage },
-        note: suitNote(r.suit, won, t),
+        note: r.survived ? survivedNote(text) : defeatNote(b, text) ?? suitNote(r.suit, won, t),
       }
     }
   }
 }
+
+const survivedNote = (text: Strings) =>
+  text.round.survived(text.skills.surviveOnce.name, CONFIG.autoSkills.surviveOnce.amount)
+
+/** 상대가 쓰러지면 마지막 말을 남긴다. 다음 라운드가 없으니 문양 효과 대신 보여 준다. */
+const defeatNote = (b: Battle, text: Strings) =>
+  b.hp.ai === 0 ? text.meet.quote(text.opponents[b.opponent].defeat) : null
 
 function suitNote(suit: Card['suit'] | null, won: boolean, t: Strings['round']): string | null {
   if (!suit || suit === 'damage') return null // 피해 문양은 계산 줄에 나온다.

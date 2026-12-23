@@ -1,12 +1,14 @@
 /** 전투를 뺀 나머지 화면 */
 import { useState, type ReactNode } from 'react'
 import { SUITS } from '../core/cards.ts'
-import { CONFIG, OPPONENTS, SKILLS, SPEEDS, type ItemId, type SkillId } from '../core/config.ts'
+import {
+  ACTIVE_SKILLS, CONFIG, isActive, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
+} from '../core/config.ts'
 import { CATEGORIES } from '../core/hand.ts'
-import { canBuy, itemsOnShelf, skillForSale, unownedSkills, type Run } from '../core/run.ts'
+import { canBuy, currentFoe, itemsOnShelf, skillOfItem, type Run } from '../core/run.ts'
 import { LANGS, type Lang, type Settings } from '../core/save.ts'
 import type { Strings } from '../themes/types.ts'
-import { Button, Face, HpBar, Pixels, Stripes, suitEffectText, SuitRow } from './parts.tsx'
+import { Button, Face, HpBar, Pixels, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
 /** 언어 이름은 어느 언어로 보고 있든 그 언어로 쓴다. */
@@ -28,11 +30,12 @@ export function Intro(props: {
       <h1>{text.title}</h1>
       <p className="muted">{text.tagline}</p>
       <div className="intro-faces">
-        {OPPONENTS.map((who) => (
-          <Face key={who} who={who} mood="idle" />
+        {STAGES.map(({ pool }) => (
+          <Face key={pool[0]} who={pool[0]!} mood="idle" />
         ))}
       </div>
       <SuitRow />
+      <p className="muted story">{text.intro.story}</p>
       <div className="menu">
         {asking ? (
           <>
@@ -71,14 +74,14 @@ export function Intro(props: {
 export function PickSkill({ run, onPick }: { run: Run; onPick: (skill: SkillId) => void }) {
   const { theme, text } = useLook()
   const { colors, art } = theme
-  const isFirst = run.opponentIndex === 0
+  const isFirst = run.stage === 0
   return (
     <main className="screen pick">
       <Stripes />
       {!isFirst && <p style={{ color: colors.bar.player }}>{text.pick.healed(run.hp)}</p>}
-      <h2>{isFirst ? text.pick.first : text.pick.second}</h2>
+      <h2>{isFirst ? text.pick.first : text.pick.more}</h2>
       <div className="menu">
-        {unownedSkills(run).map((skill) => (
+        {run.offer.map((skill) => (
           <Button key={skill} className="row" surface={colors.panel} onClick={() => onPick(skill)}>
             <span className="icon">
               <Pixels pix={art.skills[skill]} />
@@ -86,9 +89,9 @@ export function PickSkill({ run, onPick }: { run: Run; onPick: (skill: SkillId) 
             <span className="row-text">
               <span className="row-head">
                 <b style={{ color: colors.skills[skill].base }}>{text.skills[skill].name}</b>
-                <span>{text.pick.cost(CONFIG.skills[skill].cost)}</span>
+                <span>{isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto}</span>
               </span>
-              <span className="muted">{text.skills[skill].description}</span>
+              <span className="muted">{skillText(text, skill)}</span>
             </span>
           </Button>
         ))}
@@ -97,15 +100,43 @@ export function PickSkill({ run, onPick }: { run: Run; onPick: (skill: SkillId) 
   )
 }
 
-/** 스킬 품목은 파는 스킬의 이름과 그림을 쓴다. 산 뒤에는 마지막에 얻은 스킬이다. */
+/** 전투 전에 상대를 소개한다. 성격은 얼굴과 문구로 짐작하게 하고 직접 알려 주지 않는다. */
+export function Meet({ run, onFight }: { run: Run; onFight: () => void }) {
+  const { theme, text } = useLook()
+  const { colors } = theme
+  const who = currentFoe(run)
+  const foe = text.opponents[who]
+  return (
+    <main className="screen meet">
+      <Stripes />
+      <p className="muted">{text.meet.count(run.stage + 1, STAGES.length)}</p>
+      <Face who={who} mood="idle" scale={2} />
+      <h2>{foe.name}</h2>
+      <p style={{ color: colors.accent }}>{foe.title}</p>
+      <p>{foe.intro}</p>
+      <p className="muted">{text.meet.quote(foe.greet)}</p>
+      <div className="menu">
+        <p style={{ color: colors.danger }}>
+          {text.resources.hp} {STAGES[run.stage]!.hp}
+        </p>
+        <Button surface={colors.primary} onClick={onFight}>
+          {text.meet.fight}
+        </Button>
+      </div>
+    </main>
+  )
+}
+
+/** 스킬 품목은 파는 스킬의 이름과 그림을 쓴다. */
 function useItemView(run: Run) {
   const { theme, text } = useLook()
   return (item: ItemId) => {
-    if (item === 'skill') {
-      const skill = skillForSale(run) ?? run.skills[run.skills.length - 1]!
+    if (item === 'skill' || item === 'rareSkill') {
+      const skill = skillOfItem(run, item)!
       return {
         name: text.skills[skill].name,
-        description: text.skills[skill].description,
+        tag: skill === RARE_SKILL ? text.pick.rare : isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto,
+        description: skillText(text, skill),
         pix: theme.art.skills[skill],
         color: theme.colors.skills[skill].base,
       }
@@ -113,6 +144,7 @@ function useItemView(run: Run) {
     const amount = { safeFirstAdd: 0, fullEnergy: CONFIG.exchange.fullEnergyStart }[item]
     return {
       name: text.items[item].name,
+      tag: null,
       description: text.items[item].description(amount),
       pix: theme.art.items[item],
       color: theme.colors.items[item],
@@ -124,7 +156,7 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLea
   const { theme, text } = useLook()
   const { run } = props
   const { colors } = theme
-  const foe = OPPONENTS[run.opponentIndex]!
+  const foe = currentFoe(run)
   const view = useItemView(run)
   return (
     <main className="screen exchange">
@@ -140,8 +172,9 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLea
         </div>
         <div className="next-foe">
           <p>{text.exchange.nextFoe}</p>
+          <p>{text.opponents[foe].name}</p>
           <p style={{ color: colors.danger }}>
-            {text.resources.hp} {CONFIG.opponents[foe].hp}
+            {text.resources.hp} {STAGES[run.stage]!.hp}
           </p>
         </div>
         <Face who={foe} mood="idle" />
@@ -156,7 +189,10 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLea
                 <Pixels pix={v.pix} />
               </span>
               <span className="row-text">
-                <span>{v.name}</span>
+                <span className="row-head">
+                  <span>{v.name}</span>
+                  {v.tag && <span style={{ color: v.color }}>{v.tag}</span>}
+                </span>
                 <span className="muted">{v.description}</span>
               </span>
               <Button
@@ -192,7 +228,8 @@ export function Revive(props: { run: Run; left: number; onYes: () => void; onNo:
   return (
     <main className="screen revive">
       <h2 style={{ color: theme.colors.danger }}>{text.revive.title}</h2>
-      <Face who={OPPONENTS[props.run.opponentIndex]!} mood="idle" />
+      <Face who={currentFoe(props.run)} mood="idle" />
+      <p className="muted">{text.meet.quote(text.opponents[currentFoe(props.run)].victory)}</p>
       <p>{text.revive.body(CONFIG.revive.hp)}</p>
       <p className="muted">{text.revive.left(props.left, CONFIG.revive.perRun)}</p>
       <div className="menu">
@@ -212,15 +249,16 @@ export function Result(props: { run: Run; onAgain: () => void; onHome: () => voi
   const { run } = props
   const { colors } = theme
   const t = text.result
-  const used = SKILLS.filter((s) => run.skills.includes(s))
+  const used = ACTIVE_SKILLS.filter((s) => run.skills.includes(s))
   return (
     <main className="screen result">
       <Stripes />
       <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{run.won ? t.won : t.lost}</h2>
-      <Face who={OPPONENTS[run.opponentIndex]!} mood={run.won ? 'hit' : 'idle'} />
+      <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} />
+      <p className="muted">{text.meet.quote(text.opponents[currentFoe(run)][run.won ? 'defeat' : 'victory'])}</p>
       <div className="receipt" style={{ background: colors.panel.base }}>
         <Fact label={t.rounds} value={t.times(run.stats.rounds)} />
-        <Fact label={t.skillUses} value={t.times(SKILLS.reduce((n, s) => n + run.stats.uses[s], 0))} />
+        <Fact label={t.skillUses} value={t.times(ACTIVE_SKILLS.reduce((n, s) => n + run.stats.uses[s], 0))} />
         {used.map((s) => (
           <Fact key={s} label={`- ${text.skills[s].name}`} value={t.times(run.stats.uses[s])} dim />
         ))}

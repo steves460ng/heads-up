@@ -1,11 +1,11 @@
 import type { Battle } from './battle.ts'
 import { RANKS, SUITS } from './cards.ts'
-import { CONFIG, ITEMS, OPPONENTS, SKILLS, SPEEDS, type Speed } from './config.ts'
+import { ACTIVE_SKILLS, COMMON_SKILLS, CONFIG, ITEMS, OPPONENTS, SKILLS, SPEEDS, STAGES, type Speed } from './config.ts'
 import type { Daily, Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
 /** 저장 형식이 바뀌면 올린다. 버전이 다르면 새로 시작한다. */
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -108,13 +108,16 @@ const isAction: Check = (v) =>
 const RESULT_CHECKS: Record<string, Check> = {
   tie: () => true,
   bothFold: () => true,
-  caught: shape({ damage: int(0) }),
-  fold: shape({ loser: side, damage: int(0) }),
+  caught: shape({ damage: int(0), survived: isBool }),
+  fold: shape({ loser: side, damage: int(0), survived: isBool }),
   showdown: shape({
     winner: side,
     damage: int(0),
     suit: nullable(suit),
-    parts: shape({ power: int(0), winnerHeat: int(0), loserHeatHalf: int(0), suitDamage: int(0) }),
+    survived: isBool,
+    parts: shape({
+      power: int(0), winnerHeat: int(0), loserHeatHalf: int(0), suitDamage: int(0), extra: int(0), blocked: int(0),
+    }),
   }),
 }
 const isResult: Check = (v) =>
@@ -128,9 +131,10 @@ const battleShape: Record<keyof Battle, Check> = {
   hands: shape({ player: listOf(card, 2, 3), ai: listOf(card, 2, 2) }),
   hidden: nullable(card),
   skills: uniqueListOf(SKILLS),
-  usedSkill: nullable(oneOf(SKILLS)),
+  usedSkill: nullable(oneOf(ACTIVE_SKILLS)),
   addCardUses: int(0),
   firstAddSafe: isBool,
+  canSurvive: isBool,
   hp: both(int(0)),
   maxHp: both(int(1)),
   energy: int(0, CONFIG.energy.max),
@@ -139,6 +143,7 @@ const battleShape: Record<keyof Battle, Check> = {
   next: shape({ held: nullable(side), aiHeat: heat }),
   lastActions: nullable(both(isAction)),
   result: nullable(isResult),
+  memory: shape({ lostLast: isBool, foeLastHeat: nullable(heat), foeFolds: int(0), rounds: int(0) }),
   aiSeed: uint32,
   moodSeed: uint32,
   rng: uint32,
@@ -151,20 +156,25 @@ const isBattle: Check = (v) => {
 }
 
 const runShape: Record<keyof Run, Check> = {
-  phase: oneOf(['pickSkill', 'battle', 'exchange', 'revive', 'result']),
-  opponentIndex: int(0, OPPONENTS.length - 1),
+  phase: oneOf(['pickSkill', 'exchange', 'meet', 'battle', 'revive', 'result']),
+  stage: int(0, STAGES.length - 1),
+  foes: (v) => Array.isArray(v) && v.length === STAGES.length && STAGES.every(({ pool }, i) => pool.includes(v[i])),
   hp: int(0, CONFIG.player.maxHp),
   skills: uniqueListOf(SKILLS),
+  offer: uniqueListOf(COMMON_SKILLS),
+  stock: shape({ skill: nullable(oneOf(COMMON_SKILLS)), rare: isBool }),
   bought: uniqueListOf(ITEMS),
   battle: nullable(isBattle),
   revivesUsed: int(0, CONFIG.revive.perRun),
+  survived: isBool,
   won: isBool,
-  stats: shape({ rounds: int(0), caught: int(0), uses: shape(Object.fromEntries(SKILLS.map((s) => [s, int(0)]))) }),
+  stats: shape({ rounds: int(0), caught: int(0), uses: shape(Object.fromEntries(ACTIVE_SKILLS.map((s) => [s, int(0)]))) }),
   rng: uint32,
 }
 function isRun(v: unknown): v is Run {
   if (!shape(runShape)(v)) return false
   const run = v as Run
+  if (run.phase === 'pickSkill') return run.offer.length > 0 // 고를 것이 없으면 진행할 수 없다
   return run.phase !== 'battle' || run.battle !== null
 }
 

@@ -6,8 +6,8 @@ import { ko } from './ko.ts'
 const white = '#f8f8f8'
 const black = '#000000'
 
-export const beasts: Theme = {
-  id: 'beasts',
+export const fantasy: Theme = {
+  id: 'fantasy',
   colors: {
     background: black,
     text: white,
@@ -25,6 +25,9 @@ export const beasts: Theme = {
       addCard: { base: '#f0c838', shade: '#b08818', text: black },
       raiseRank: { base: '#38b8a8', shade: '#187868', text: black },
       changeSuit: { base: '#d070e0', shade: '#883898', text: black },
+      extraDamage: { base: '#f07048', shade: '#a84020', text: black },
+      reduceDamage: { base: '#78a8f0', shade: '#4068a8', text: black },
+      surviveOnce: { base: '#f090b0', shade: '#a85070', text: black },
     },
     items: { safeFirstAdd: '#a038b0', fullEnergy: '#4078e8' },
     burn: [

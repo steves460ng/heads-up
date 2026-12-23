@@ -1,10 +1,21 @@
 import { cardIndex, DECK, shuffleFront, type Card } from './cards.ts'
-import { CONFIG, type Personality } from './config.ts'
-import { handScore, scorePower } from './hand.ts'
+import { CONFIG, PERSONALITIES, type Personality, type Style } from './config.ts'
+import { codeOf, codesScore, scorePower } from './hand.ts'
 import { makeRng, type Rng } from './rng.ts'
 import { foldDamage, matchedSuit } from './rules.ts'
 
 export type Action = { type: 'burn'; amount: number } | { type: 'fold' }
+
+/** 지난 라운드들에서 화면에 공개된 것만 모은 기억 */
+export interface Memory {
+  /** 바로 앞 라운드에서 AI가 피해를 받았는가 */
+  lostLast: boolean
+  /** 플레이어가 바로 앞 라운드에 불태운 투지. 첫 라운드면 null */
+  foeLastHeat: number | null
+  /** 플레이어가 물러난 라운드 수 / 지금까지의 라운드 수 */
+  foeFolds: number
+  rounds: number
+}
 
 /**
  * AI가 알 수 있는 정보의 전부.
@@ -20,6 +31,7 @@ export interface AiView {
   foeHeat: number
   myHp: number
   foeHp: number
+  memory: Memory
 }
 
 export interface Estimate {
@@ -34,17 +46,21 @@ export interface Estimate {
 /** 상대 손을 2장으로 보고 나머지 카드를 무작위로 채워 승률을 추정한다. */
 export function estimate(hand: readonly Card[], board: readonly Card[], samples: number, rng: Rng): Estimate {
   const known = new Set([...hand, ...board].map(cardIndex))
-  const deck = DECK.filter((_, i) => !known.has(i))
+  const deck = Int32Array.from(DECK.filter((_, i) => !known.has(i)).map(codeOf))
   const missing = 5 - board.length
-  const mineCards = [...hand, ...board]
-  const theirCards = [...board]
-  const mineBase = mineCards.length
-  const theirBase = theirCards.length
+  const mineBase = hand.length + board.length
+  const theirBase = board.length
+  const mineCards = new Int32Array(mineBase + missing)
+  const theirCards = new Int32Array(7)
+  mineCards.set([...hand, ...board].map(codeOf))
+  theirCards.set(board.map(codeOf))
   let points = 0
   let wins = 0
   let losses = 0
   let winPower = 0
   let losePower = 0
+  /** 다섯 장이 모두 공개됐으면 내 점수는 하나뿐이다. */
+  const fixed = missing === 0 ? codesScore(mineCards, mineBase) : null
   for (let i = 0; i < samples; i++) {
     shuffleFront(deck, 2 + missing, rng)
     // 표본마다 배열을 새로 만들지 않고 뒤쪽만 갈아 끼운다.
@@ -54,8 +70,8 @@ export function estimate(hand: readonly Card[], board: readonly Card[], samples:
     }
     theirCards[theirBase] = deck[0]!
     theirCards[theirBase + 1] = deck[1]!
-    const mine = handScore(mineCards)
-    const theirs = handScore(theirCards)
+    const mine = fixed ?? codesScore(mineCards, mineBase + missing)
+    const theirs = codesScore(theirCards, 7)
     if (mine > theirs) {
       points += 2
       wins++
@@ -85,6 +101,26 @@ function valueOfStaying(view: AiView, est: Estimate, win: number): number {
   return Math.round((win * gain - (1000 - win) * loss) / 1000)
 }
 
+/** 이번 라운드에 쓸 네 값. 버릇에 따라 달라진다. */
+export function styleOf(who: Personality, memory: Memory, moodSeed: number): Style {
+  const { traits } = CONFIG.ai
+  switch (who.trait) {
+    case 'fickle':
+      // 블러프할 마음과 같은 난수를 쓰면 성격과 블러프가 엮이므로 시드를 바꾼다.
+      return PERSONALITIES[traits.fickle[makeRng(moodSeed ^ 0x9e3779b9).int(traits.fickle.length)]!]
+    case 'revenge':
+      return memory.lostLast ? traits.revenge : who
+    case 'adapt': {
+      const { usualFolds, usualRounds, minBluff, maxBluff } = traits.adapt
+      const usual = Math.round((usualFolds * 100) / usualRounds)
+      const seen = Math.round(((memory.foeFolds + usualFolds) * 100) / (memory.rounds + usualRounds))
+      return { ...who, bluff: Math.max(minBluff, Math.min(maxBluff, who.bluff + seen - usual)) }
+    }
+    default:
+      return who
+  }
+}
+
 /**
  * @param seed 이번 선택의 난수
  * @param moodSeed 라운드 동안 유지되는 난수. 블러프할 마음을 정한다
@@ -93,22 +129,36 @@ export function decide(view: AiView, who: Personality, seed: number, moodSeed: n
   if (view.mustHold) return { type: 'burn', amount: 0 }
 
   const ai = CONFIG.ai
+  const { maxBurn } = CONFIG.heat
+  const style = styleOf(who, view.memory, moodSeed)
   const rng = makeRng(seed)
   const est = estimate(view.hand, view.board, ai.samples, rng)
   const wobble = rng.int(ai.noise * 2 + 1) - ai.noise
-  const win = Math.max(0, Math.min(1000, est.win - view.foeHeat * ai.readPerHeat + wobble))
+  const win = Math.max(0, Math.min(1000, est.win - view.foeHeat * style.fear + wobble))
+  /** 이번을 포함해 남은 선택 횟수 */
+  const turnsLeft = 6 - view.board.length
 
-  const wantsToBluff = makeRng(moodSeed).chance(who.bluff)
+  // 흉내형은 두 번째 라운드부터 투지로 자기 패를 말하지 않는다.
+  const copied = who.trait === 'mimic' ? view.memory.foeLastHeat : null
+  const wantsToBluff = copied === null && makeRng(moodSeed).chance(style.bluff)
   const bluffing = wantsToBluff && win < ai.bluffBelow && view.foeHeat < ai.bluffStopHeat
-  if (bluffing) return { type: 'burn', amount: CONFIG.heat.maxBurn - rng.int(2) }
+  if (bluffing) return { type: 'burn', amount: maxBurn - rng.int(2) }
 
   const cost = foldDamage(view.foeHeat)
   if (view.canFold && cost < view.myHp) {
-    if (valueOfStaying(view, est, win) * 100 < -cost * who.retreatAt) return { type: 'fold' }
+    if (valueOfStaying(view, est, win) * 100 < -cost * style.retreatAt) return { type: 'fold' }
   }
 
-  const desire = win + (who.aggression - 50) * ai.aggressionWeight
+  if (copied !== null) {
+    const rest = Math.max(0, copied - view.myHeat)
+    return { type: 'burn', amount: Math.min(maxBurn, Math.ceil(rest / turnsLeft)) }
+  }
+  if (who.trait === 'ambush' && win >= ai.traits.ambushFrom) {
+    return { type: 'burn', amount: turnsLeft === 1 ? maxBurn : 0 }
+  }
+
+  const desire = win + (style.aggression - 50) * ai.aggressionWeight
   let amount = ai.burnThresholds.filter((t) => desire >= t).length
   if (rng.chance(ai.wobblePercent)) amount += rng.int(2) ? 1 : -1
-  return { type: 'burn', amount: Math.max(0, Math.min(CONFIG.heat.maxBurn, amount)) }
+  return { type: 'burn', amount: Math.max(0, Math.min(maxBurn, amount)) }
 }
