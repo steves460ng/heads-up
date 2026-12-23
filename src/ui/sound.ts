@@ -4,7 +4,6 @@
  */
 export type Cue =
   | { cue: 'deal'; count: number }
-  | { cue: 'gather'; amount: number }
   | { cue: 'burn'; amount: number }
   | { cue: 'skill' | 'flip' | 'strike' | 'block' | 'caught' | 'buy' | 'revive' | 'victory' | 'defeat' }
   | { cue: 'hit'; damage: number; good: boolean; down: boolean }
@@ -28,8 +27,6 @@ export function notesOf(c: Cue, pace: number): Note[] {
   switch (c.cue) {
     case 'deal':
       return Array.from({ length: c.count }, (_, i) => ({ at: i * 0.05, long: 0.04, from: 2600, wave: 'noise' as const, volume: 0.5 }))
-    case 'gather':
-      return c.amount ? [{ at: 0, long: 0.16, from: 140, to: 140 + 70 * c.amount, wave: 'triangle' }] : [{ at: 0, long: 0.06, from: 160, wave: 'triangle' }]
     case 'burn':
       return c.amount
         ? [

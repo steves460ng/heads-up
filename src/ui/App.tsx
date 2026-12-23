@@ -42,12 +42,11 @@ const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene =
 
 /** 연출의 각 장면에서 나는 소리. 아직 화면에 나오지 않은 결과는 소리로도 알리지 않는다. */
 function stageCue(stage: Stage, { myBurn }: Scene, { lastActions }: Battle): Cue {
-  const burned = (who: 'player' | 'ai') => (lastActions?.[who].type === 'burn' ? lastActions[who].amount : 0)
   switch (stage) {
     case 'think':
-      return { cue: 'gather', amount: myBurn }
+      return { cue: 'burn', amount: myBurn }
     case 'reveal':
-      return { cue: 'burn', amount: Math.max(burned('player'), burned('ai')) }
+      return { cue: 'burn', amount: lastActions?.ai.type === 'burn' ? lastActions.ai.amount : 0 }
     case 'flip':
       return { cue: 'flip' }
     case 'strike':
@@ -281,9 +280,10 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
       case 'battle': {
         const now = run.battle!
         const old = before?.run?.battle
-        // 결과를 보여 줄 때까지는 투지와 행동만 새 값으로 바꾸고, 체력과 결과는 아직 감춘다.
+        // 상대가 고르는 동안에는 내 투지만, 그 뒤에는 두 사람의 투지와 행동을 새 값으로 바꾼다. 체력과 결과는 아직 감춘다.
         const shown = !old || stage === 'choose' ? now
-          : stage === 'think' || stage === 'skill' ? old
+          : stage === 'skill' ? old
+          : stage === 'think' ? { ...old, heat: { ...old.heat, player: now.heat.player } }
           : { ...old, heat: now.heat, lastActions: now.lastActions }
         return (
           <BattleScreen
