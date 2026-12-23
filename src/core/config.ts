@@ -57,7 +57,7 @@ export const CONFIG = {
     /** 상대가 후퇴하면 더하는 피해 */
     foldBonus: { amount: 3 },
     /** 패를 공개해 이기면 준 피해를 이 수로 나눈 만큼(올림) 회복한다 */
-    healOnWin: { amount: 2 },
+    healOnWin: { amount: 3 },
     /** 쓰러질 때 남는 체력. 한 런에 1회 */
     surviveOnce: { amount: 10 },
   },
