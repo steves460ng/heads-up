@@ -2,10 +2,10 @@
 import { useState, type ReactNode } from 'react'
 import { SUITS } from '../core/cards.ts'
 import {
-  ACTIVE_SKILLS, CONFIG, isActive, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
+  ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
 } from '../core/config.ts'
 import { CATEGORIES } from '../core/hand.ts'
-import { canBuy, currentFoe, itemsOnShelf, skillOfItem, type Run } from '../core/run.ts'
+import { canBuy, currentFoe, itemsOnShelf, skillOfItem, topLevel, type Run } from '../core/run.ts'
 import { LANGS, type Lang, type Settings } from '../core/save.ts'
 import type { Strings } from '../themes/types.ts'
 import { Button, Face, HpBar, Pixels, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
@@ -22,7 +22,6 @@ export function Intro(props: {
   onSettings: () => void
 }) {
   const { theme, text } = useLook()
-  const [asking, setAsking] = useState(false)
   const { colors } = theme
   return (
     <main className="screen intro">
@@ -37,35 +36,68 @@ export function Intro(props: {
       <SuitRow />
       <p className="muted story">{text.intro.story}</p>
       <div className="menu">
-        {asking ? (
-          <>
-            <p role="alert">{text.intro.replaceRun}</p>
-            <Button surface={colors.price} onClick={props.onNew}>
-              {text.intro.replaceYes}
-            </Button>
-            <Button surface={colors.panel} onClick={() => setAsking(false)}>
-              {text.common.cancel}
-            </Button>
-          </>
-        ) : (
-          <>
-            {props.hasRun && (
-              <Button surface={colors.primary} onClick={props.onResume}>
-                {text.intro.resume}
-              </Button>
-            )}
-            <Button
-              surface={props.hasRun ? colors.panel : colors.primary}
-              onClick={() => (props.hasRun ? setAsking(true) : props.onNew())}
-            >
-              {text.intro.newRun}
-            </Button>
-            <Button surface={colors.panel} onClick={props.onSettings}>
-              {text.common.settings}
-            </Button>
-            <p className="muted">{text.intro.revivesLeft(props.revivesLeft, CONFIG.revive.perDay)}</p>
-          </>
+        {props.hasRun && (
+          <Button surface={colors.primary} onClick={props.onResume}>
+            {text.intro.resume}
+          </Button>
         )}
+        <Button surface={props.hasRun ? colors.panel : colors.primary} onClick={props.onNew}>
+          {text.intro.newRun}
+        </Button>
+        <Button surface={colors.panel} onClick={props.onSettings}>
+          {text.common.settings}
+        </Button>
+        <p className="muted">{text.intro.revivesLeft(props.revivesLeft, CONFIG.revive.perDay)}</p>
+      </div>
+    </main>
+  )
+}
+
+export function PickLevel(props: {
+  cleared: number
+  hasRun: boolean
+  onPick: (level: number) => void
+  onBack: () => void
+}) {
+  const { theme, text } = useLook()
+  const { colors } = theme
+  const t = text.level
+  const top = topLevel(props.cleared)
+  return (
+    <main className="screen levels">
+      <Stripes />
+      <h2>{t.choose}</h2>
+      <div className="menu">
+        {props.hasRun && <p style={{ color: colors.danger }}>{t.replaceRun}</p>}
+        {LEVELS.map((_, i) => {
+          const level = i + 1
+          const locked = level > top
+          return (
+            <Button key={level} className="row" surface={colors.panel} disabled={locked} onClick={() => props.onPick(level)}>
+              <span className="big" style={locked ? undefined : { color: colors.accent }}>
+                {level}
+              </span>
+              <span className="row-text">
+                <span className="row-head">
+                  <b>{t.names[i]}</b>
+                  {level <= props.cleared && <span style={{ color: colors.bar.player }}>{t.cleared}</span>}
+                </span>
+                {locked ? (
+                  <span>{t.lockedBy(level - 1)}</span>
+                ) : (
+                  <span className="muted">
+                    {t.foeHp(STAGES.map((_, stage) => foeHpAt(level, stage)))}
+                    <br />
+                    {t.hints[i]}
+                  </span>
+                )}
+              </span>
+            </Button>
+          )
+        })}
+        <Button surface={colors.panel} onClick={props.onBack}>
+          {text.common.back}
+        </Button>
       </div>
     </main>
   )
@@ -109,7 +141,9 @@ export function Meet({ run, onFight }: { run: Run; onFight: () => void }) {
   return (
     <main className="screen meet">
       <Stripes />
-      <p className="muted">{text.meet.count(run.stage + 1, STAGES.length)}</p>
+      <p className="muted">
+        {text.level.label} {run.level} · {text.meet.count(run.stage + 1, STAGES.length)}
+      </p>
       <Face who={who} mood="idle" scale={2} />
       <h2>{foe.name}</h2>
       <p style={{ color: colors.accent }}>{foe.title}</p>
@@ -117,7 +151,7 @@ export function Meet({ run, onFight }: { run: Run; onFight: () => void }) {
       <p className="muted">{text.meet.quote(foe.greet)}</p>
       <div className="menu">
         <p style={{ color: colors.danger }}>
-          {text.resources.hp} {STAGES[run.stage]!.hp}
+          {text.resources.hp} {foeHpAt(run.level, run.stage)}
         </p>
         <Button surface={colors.primary} onClick={onFight}>
           {text.meet.fight}
@@ -174,7 +208,7 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLea
           <p>{text.exchange.nextFoe}</p>
           <p>{text.opponents[foe].name}</p>
           <p style={{ color: colors.danger }}>
-            {text.resources.hp} {STAGES[run.stage]!.hp}
+            {text.resources.hp} {foeHpAt(run.level, run.stage)}
           </p>
         </div>
         <Face who={foe} mood="idle" />
@@ -244,19 +278,21 @@ export function Revive(props: { run: Run; left: number; onYes: () => void; onNo:
   )
 }
 
-export function Result(props: { run: Run; onAgain: () => void; onHome: () => void }) {
+export function Result(props: { run: Run; onNext: () => void; onAgain: () => void; onHome: () => void }) {
   const { theme, text } = useLook()
   const { run } = props
   const { colors } = theme
   const t = text.result
+  const canGoUp = run.won && run.level < MAX_LEVEL
   const used = ACTIVE_SKILLS.filter((s) => run.skills.includes(s))
   return (
     <main className="screen result">
       <Stripes />
-      <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{run.won ? t.won : t.lost}</h2>
+      <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{!run.won ? t.lost : run.level === MAX_LEVEL ? t.wonAll : t.won}</h2>
       <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(run)][run.won ? 'defeat' : 'victory'])}</p>
       <div className="receipt" style={{ background: colors.panel.base }}>
+        <Fact label={text.level.label} value={`${run.level} ${text.level.names[run.level - 1]}`} />
         <Fact label={t.rounds} value={t.times(run.stats.rounds)} />
         <Fact label={t.skillUses} value={t.times(ACTIVE_SKILLS.reduce((n, s) => n + run.stats.uses[s], 0))} />
         {used.map((s) => (
@@ -265,7 +301,12 @@ export function Result(props: { run: Run; onAgain: () => void; onHome: () => voi
         <Fact label={t.caught} value={t.times(run.stats.caught)} />
       </div>
       <div className="menu">
-        <Button surface={colors.primary} onClick={props.onAgain}>
+        {canGoUp && (
+          <Button surface={colors.primary} onClick={props.onNext}>
+            {t.next(run.level + 1)}
+          </Button>
+        )}
+        <Button surface={canGoUp ? colors.panel : colors.primary} onClick={props.onAgain}>
           {t.again}
         </Button>
         <Button surface={colors.panel} onClick={props.onHome}>

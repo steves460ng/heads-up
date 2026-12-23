@@ -101,8 +101,18 @@ export interface Strings {
     newRun: string
     resume: string
     revivesLeft: (n: number, max: number) => string
+  }
+  /** 난이도 고르기. 이름과 힌트는 난이도 1부터 차례로 */
+  level: {
+    label: string
+    choose: string
+    names: readonly [string, string, string, string, string]
+    hints: readonly [string, string, string, string, string]
+    foeHp: (hp: readonly number[]) => string
+    cleared: string
+    lockedBy: (level: number) => string
+    /** 하던 런이 있을 때의 경고 */
     replaceRun: string
-    replaceYes: string
   }
   pick: {
     first: string
@@ -189,11 +199,14 @@ export interface Strings {
   }
   result: {
     won: string
+    /** 가장 높은 난이도를 이겼을 때 */
+    wonAll: string
     lost: string
     rounds: string
     skillUses: string
     caught: string
     times: (n: number) => string
+    next: (level: number) => string
     again: string
     home: string
   }

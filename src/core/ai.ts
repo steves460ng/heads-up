@@ -1,5 +1,5 @@
 import { cardIndex, DECK, shuffleFront, type Card } from './cards.ts'
-import { CONFIG, PERSONALITIES, type Personality, type Style } from './config.ts'
+import { BASE_LEVEL, CONFIG, levelOf, NEVER_RETREAT, PERSONALITIES, type Personality, type Style } from './config.ts'
 import { codeOf, codesScore, scorePower } from './hand.ts'
 import { makeRng, type Rng } from './rng.ts'
 import { foldDamage, matchedSuit } from './rules.ts'
@@ -122,15 +122,33 @@ export function styleOf(who: Personality, memory: Memory, moodSeed: number): Sty
 }
 
 /**
+ * 판단력만큼 성격 값을 서툰 쪽(음수)이나 노련한 쪽(양수)으로 당긴다.
+ * 블러프 빈도와 절대 물러나지 않는 성격은 그 상대의 특징이라 건드리지 않는다.
+ */
+export function withSense(style: Style, sense: number): Style {
+  const goal = sense < 0 ? CONFIG.ai.clumsy : CONFIG.ai.seasoned
+  const pull = (from: number, to: number) => Math.round(from + ((to - from) * Math.abs(sense)) / 100)
+  return {
+    bluff: style.bluff,
+    aggression: pull(style.aggression, goal.aggression),
+    retreatAt: style.retreatAt === NEVER_RETREAT ? NEVER_RETREAT : pull(style.retreatAt, goal.retreatAt),
+    fear: pull(style.fear, goal.fear),
+  }
+}
+
+/**
  * @param seed 이번 선택의 난수
  * @param moodSeed 라운드 동안 유지되는 난수. 블러프할 마음을 정한다
+ * @param sense 난이도에 따른 판단력. withSense 참고
  */
-export function decide(view: AiView, who: Personality, seed: number, moodSeed: number): Action {
+export function decide(
+  view: AiView, who: Personality, seed: number, moodSeed: number, sense: number = levelOf(BASE_LEVEL).sense,
+): Action {
   if (view.mustHold) return { type: 'burn', amount: 0 }
 
   const ai = CONFIG.ai
   const { maxBurn } = CONFIG.heat
-  const style = styleOf(who, view.memory, moodSeed)
+  const style = withSense(styleOf(who, view.memory, moodSeed), sense)
   const rng = makeRng(seed)
   const est = estimate(view.hand, view.board, ai.samples, rng)
   const wobble = rng.int(ai.noise * 2 + 1) - ai.noise

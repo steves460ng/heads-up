@@ -5,7 +5,7 @@ import { emptySave, loadSave, writeSave, type Lang, type SaveData, type Settings
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Stage } from './BattleScreen.tsx'
 import { fitPixels } from './pixels.ts'
-import { Exchange, Intro, Meet, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
+import { Exchange, Intro, Meet, PickLevel, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
 import { LookProvider } from './theme.tsx'
 
 const storage = () => window.localStorage
@@ -13,7 +13,11 @@ const today = () => localDate(new Date())
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
 
 const browserLang = (): Lang => (navigator.language.toLowerCase().startsWith('ko') ? 'ko' : 'en')
-const gameOf = (data: SaveData): Game => ({ run: data.run, daily: data.daily ?? newDaily(today()) })
+const gameOf = (data: SaveData): Game => ({
+  run: data.run,
+  daily: data.daily ?? newDaily(today()),
+  cleared: data.cleared,
+})
 
 export function App({ theme }: { theme: Theme }) {
   const [data, setData] = useState(() => loadSave(storage))
@@ -21,6 +25,8 @@ export function App({ theme }: { theme: Theme }) {
   const [before, setBefore] = useState<Game | null>(null)
   const [stage, setStage] = useState<Stage>('choose')
   const [atHome, setAtHome] = useState(true)
+  /** 첫 화면에서 난이도를 고르는 중 */
+  const [picking, setPicking] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // 같은 순간에 두 번 눌러도 항상 최신 상태에서 계산한다.
   const latest = useRef(data)
@@ -37,7 +43,7 @@ export function App({ theme }: { theme: Theme }) {
   useEffect(() => {
     // 중괄호가 필요하다. 요즘 브라우저의 scrollTo는 Promise를 돌려주어 React가 정리 함수로 오해한다.
     window.scrollTo(0, 0)
-  }, [atHome, settingsOpen, data.run?.phase])
+  }, [atHome, picking, settingsOpen, data.run?.phase])
 
   const store = (next: SaveData) => {
     latest.current = next
@@ -69,18 +75,21 @@ export function App({ theme }: { theme: Theme }) {
     ]
   }
 
-  const startRun = () => {
-    send({ type: 'newRun', seed: newSeed() })
+  const startRun = (level: number) => {
+    send({ type: 'newRun', seed: newSeed(), level })
+    setPicking(false)
     setAtHome(false)
   }
   const changeSettings = (settings: Settings) => store({ ...latest.current, settings })
   const goHome = () => {
     clearStage()
     setSettingsOpen(false)
+    setPicking(false)
     setAtHome(true)
   }
 
-  const { run, daily } = gameOf(data)
+  const { run, daily, cleared } = gameOf(data)
+  const hasRun = run !== null && run.phase !== 'result'
   const left = revivesLeftToday(daily, today())
 
   const screen = () => {
@@ -100,12 +109,13 @@ export function App({ theme }: { theme: Theme }) {
         />
       )
     }
+    if (picking) return <PickLevel cleared={cleared} hasRun={hasRun} onPick={startRun} onBack={goHome} />
     if (atHome || !run) {
       return (
         <Intro
-          hasRun={run !== null && run.phase !== 'result'}
+          hasRun={hasRun}
           revivesLeft={left}
-          onNew={startRun}
+          onNew={() => setPicking(true)}
           onResume={() => setAtHome(false)}
           onSettings={() => setSettingsOpen(true)}
         />
@@ -123,7 +133,7 @@ export function App({ theme }: { theme: Theme }) {
       case 'revive':
         return <Revive run={run} left={left} onYes={() => send({ type: 'revive' })} onNo={() => send({ type: 'giveUp' })} />
       case 'result':
-        return <Result run={run} onAgain={startRun} onHome={goHome} />
+        return <Result run={run} onNext={() => startRun(run.level + 1)} onAgain={() => startRun(run.level)} onHome={goHome} />
       case 'battle': {
         const now = run.battle!
         const old = before?.run?.battle

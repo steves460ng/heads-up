@@ -1,11 +1,13 @@
 import type { Battle } from './battle.ts'
 import { RANKS, SUITS } from './cards.ts'
-import { ACTIVE_SKILLS, COMMON_SKILLS, CONFIG, ITEMS, OPPONENTS, SKILLS, SPEEDS, STAGES, type Speed } from './config.ts'
+import {
+  ACTIVE_SKILLS, BASE_LEVEL, COMMON_SKILLS, CONFIG, ITEMS, MAX_LEVEL, OPPONENTS, SKILLS, SPEEDS, STAGES, type Speed,
+} from './config.ts'
 import type { Daily, Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
-/** 저장 형식이 바뀌면 올린다. 버전이 다르면 새로 시작한다. */
-export const SAVE_VERSION = 2
+/** 저장 형식이 바뀌면 올리고, 바로 앞 버전은 upgrade에서 옮긴다. 그 밖의 버전이면 새로 시작한다. */
+export const SAVE_VERSION = 3
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -19,12 +21,25 @@ export interface Settings {
 export interface SaveData {
   run: Run | null
   daily: Daily | null
+  /** 이긴 난이도 중 가장 높은 것 */
+  cleared: number
   settings: Settings
 }
 
-export const emptySave = (): SaveData => ({ run: null, daily: null, settings: { lang: null, speed: 'normal' } })
+export const emptySave = (): SaveData => ({ run: null, daily: null, cleared: 0, settings: { lang: null, speed: 'normal' } })
 
 export const serialize = (data: SaveData) => JSON.stringify({ version: SAVE_VERSION, ...data })
+
+/** 버전 2에는 난이도가 없었다. 그때의 수치가 기준 난이도와 같으므로 하던 런은 기준 난이도로 잇는다. */
+function upgrade(raw: Obj): Obj {
+  if (raw.version !== 2) return raw
+  const { run } = raw
+  if (!isObject(run)) return { ...raw, version: 3, cleared: 0 }
+  const battle = isObject(run.battle) ? { ...run.battle, level: BASE_LEVEL } : run.battle
+  return {
+    ...raw, version: 3, cleared: run.won === true ? BASE_LEVEL : 0, run: { ...run, level: BASE_LEVEL, battle },
+  }
+}
 
 /** 읽을 수 없으면 새로 시작한다. 진행 중인 런만 망가졌으면 런만 버린다. */
 export function parseSave(text: string | null): SaveData {
@@ -36,10 +51,13 @@ export function parseSave(text: string | null): SaveData {
   } catch {
     return fresh
   }
+  if (!isObject(raw)) return fresh
+  raw = upgrade(raw)
   if (!isObject(raw) || raw.version !== SAVE_VERSION) return fresh
   return {
     run: isRun(raw.run) ? raw.run : null,
     daily: isDaily(raw.daily) ? raw.daily : null,
+    cleared: isCleared(raw.cleared) ? raw.cleared : 0,
     settings: isSettings(raw.settings) ? raw.settings : fresh.settings,
   }
 }
@@ -95,6 +113,7 @@ const shape =
   (v) =>
     isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]))
 
+const isLevel = int(1, MAX_LEVEL)
 const uint32 = int(0, 0xffffffff)
 const heat = int(0, CONFIG.heat.max)
 const side = oneOf(['player', 'ai'])
@@ -125,6 +144,7 @@ const isResult: Check = (v) =>
 
 const battleShape: Record<keyof Battle, Check> = {
   opponent: oneOf(OPPONENTS),
+  level: isLevel,
   round: int(1),
   street: int(0, 2),
   board: listOf(card, 5, 5),
@@ -157,6 +177,7 @@ const isBattle: Check = (v) => {
 
 const runShape: Record<keyof Run, Check> = {
   phase: oneOf(['pickSkill', 'exchange', 'meet', 'battle', 'revive', 'result']),
+  level: isLevel,
   stage: int(0, STAGES.length - 1),
   foes: (v) => Array.isArray(v) && v.length === STAGES.length && STAGES.every(({ pool }, i) => pool.includes(v[i])),
   hp: int(0, CONFIG.player.maxHp),
@@ -178,5 +199,6 @@ function isRun(v: unknown): v is Run {
   return run.phase !== 'battle' || run.battle !== null
 }
 
+const isCleared = (v: unknown): v is number => int(0, MAX_LEVEL)(v)
 const isDaily = (v: unknown): v is Daily => shape({ date: (d) => typeof d === 'string', used: int(0) })(v)
 const isSettings = (v: unknown): v is Settings => shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS) })(v)

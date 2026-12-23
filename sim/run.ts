@@ -6,11 +6,11 @@ import { availableParallelism } from 'node:os'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { act, isBattleOver, nextRound, startBattle, type Battle } from '../src/core/battle.ts'
 import {
-  CONFIG, OPPONENTS, PERSONALITIES, SKILLS, STAGES, type OpponentId, type Personality, type SkillId,
+  BASE_LEVEL, CONFIG, MAX_LEVEL, OPPONENTS, PERSONALITIES, SKILLS, STAGES, type OpponentId, type Personality, type SkillId,
 } from '../src/core/config.ts'
 import { handScore, scorePower } from '../src/core/hand.ts'
 import { makeRng, type Rng } from '../src/core/rng.ts'
-import { canBuy, currentFoe, newDaily, step, type Game } from '../src/core/run.ts'
+import { canBuy, currentFoe, newGame, step, type Game } from '../src/core/run.ts'
 import { maybeUseSkill, playerAction } from './player.ts'
 
 const BATTLES = Number(process.argv[2] ?? 1000)
@@ -18,6 +18,9 @@ const SEED = Number(process.argv[3] ?? 1)
 const RUNS = BATTLES
 /** 스킬끼리는 차이가 작아서 더 많이 싸운다. */
 const SKILL_BATTLES = BATTLES * 3
+/** 기준이 아닌 난이도는 흐름만 보면 되므로 덜 돌린다. */
+const LEVEL_RUNS = Math.ceil(BATTLES / 2)
+const OTHER_LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).filter((level) => level !== BASE_LEVEL)
 
 /** 플레이어 역할의 작전. 어느 상대에게 어느 작전이 통하는지 비교한다. */
 const PLANS = {
@@ -63,7 +66,7 @@ function duel(me: Personality, foe: Personality, skills: readonly SkillId[], see
   }
   for (let i = 0; i < battles; i++) {
     let b = startBattle({
-      opponent: OPPONENTS[0]!, skills, hp, maxHp: hp, energy: CONFIG.energy.start, firstAddSafe: false,
+      opponent: OPPONENTS[0]!, level: BASE_LEVEL, skills, hp, maxHp: hp, energy: CONFIG.energy.start, firstAddSafe: false,
       canSurvive: skills.includes('surviveOnce'), seed: rng.seed(),
     })
     for (;;) {
@@ -107,14 +110,14 @@ interface RunTally {
   foes: Partial<Record<OpponentId, { n: number; lost: number }>>
 }
 
-export function fullRuns(useRevive: boolean, seed: number, count: number): RunTally {
+export function fullRuns(useRevive: boolean, seed: number, count: number, level: number = BASE_LEVEL, plan: Plan = 'neutral'): RunTally {
   const rng = makeRng(seed)
   const today = 'sim'
   const t: RunTally = {
     count, won: 0, revived: 0, rounds: 0, stages: STAGES.map(() => ({ entered: 0, passed: 0 })), first: {}, foes: {},
   }
   for (let i = 0; i < count; i++) {
-    let g: Game = step({ run: null, daily: newDaily(today) }, { type: 'newRun', seed: rng.seed() }, today)
+    let g: Game = step({ ...newGame(today), cleared: MAX_LEVEL }, { type: 'newRun', seed: rng.seed(), level }, today)
     while (g.run!.phase !== 'result') {
       const run = g.run!
       const foe = currentFoe(run)
@@ -140,7 +143,7 @@ export function fullRuns(useRevive: boolean, seed: number, count: number): RunTa
           g = step(g, { type: useRevive ? 'revive' : 'giveUp' }, today)
           break
         default: {
-          const { battle } = playRound(run.battle!, PLANS.neutral, PERSONALITIES[foe], rng)
+          const { battle } = playRound(run.battle!, PLANS[plan], PERSONALITIES[foe], rng)
           t.rounds++
           if (isBattleOver(battle) && battle.hp.ai === 0 && run.revivesUsed === 0) t.stages[run.stage]!.passed++
           g = step({ ...g, run: { ...run, battle } }, { type: 'continue' }, today)
@@ -173,6 +176,12 @@ const JOBS: Record<string, () => unknown> = {
   ),
   ...Object.fromEntries([0, 1].map((k) => [`run:${k}`, () => fullRuns(false, SEED + 20 + k, Math.ceil(RUNS / 2))])),
   ...Object.fromEntries([0, 1].map((k) => [`revive:${k}`, () => fullRuns(true, SEED + 30 + k, Math.ceil(RUNS / 2))])),
+  ...Object.fromEntries(
+    OTHER_LEVELS.flatMap((level) => [
+      [`runlevel:${level}`, () => fullRuns(false, SEED + 40 + level, LEVEL_RUNS, level)],
+      [`runlevel:${level}:revive`, () => fullRuns(true, SEED + 50 + level, LEVEL_RUNS, level)],
+    ]),
+  ),
 }
 
 async function runAll(): Promise<Record<string, unknown>> {
@@ -238,7 +247,7 @@ if (import.meta.main && isMainThread) {
       `| ${pct(n.foeFolds, n.rounds).padStart(6)}`, heat(n.weak), heat(n.strong))
   }
 
-  console.log(`\n[런, 상대 3명, 스킬은 무작위로 고름, 오차 약 ${error(RUNS)}]`)
+  console.log(`\n[런, 난이도 ${BASE_LEVEL}, 상대 3명, 스킬은 무작위로 고름, 오차 약 ${error(RUNS)}]`)
   for (const [name, label] of [['run', '부활 없이'], ['revive', '부활 1회']] as const) {
     const t = runs(name)
     row(label, `성공 ${pct(t.won, t.count)}`, `런당 라운드 ${(t.rounds / t.count).toFixed(1)}`,
@@ -247,6 +256,16 @@ if (import.meta.main && isMainThread) {
   const t = runs('run')
   row('첫 스킬별 성공', ...Object.entries(t.first).map(([s, v]) => `${s} ${pct(v.won, v.n)}`))
   row('상대별 패배', ...OPPONENTS.filter((o) => t.foes[o]).map((o) => `${o} ${pct(t.foes[o]!.lost, t.foes[o]!.n)}`))
+
+  console.log(`\n[난이도별 런 성공률. 기준(${BASE_LEVEL})이 아니면 ${LEVEL_RUNS}번씩, 오차 약 ${error(LEVEL_RUNS)}]`)
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    const [plain, revived] =
+      level === BASE_LEVEL
+        ? [t, runs('revive')]
+        : [results[`runlevel:${level}`] as RunTally, results[`runlevel:${level}:revive`] as RunTally]
+    row(`난이도 ${level}`, `부활 없이 ${pct(plain.won, plain.count)}`, `부활 1회 ${pct(revived.won, revived.count)}`,
+      ...plain.stages.map((s, i) => `상대 ${i + 1} 통과 ${pct(s.passed, s.entered)}`))
+  }
   console.log(`\n${((performance.now() - started) / 1000).toFixed(0)}초`)
 } else if (parentPort) {
   parentPort.on('message', (name: string | null) => {

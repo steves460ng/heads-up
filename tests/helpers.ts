@@ -1,5 +1,6 @@
 import type { Action } from '../src/core/ai.ts'
 import { startBattle, type Battle, type BattleSetup } from '../src/core/battle.ts'
+import { BASE_LEVEL } from '../src/core/config.ts'
 import type { Card, Rank, Suit } from '../src/core/cards.ts'
 
 const SUIT: Record<string, Suit> = { d: 'damage', r: 'resource', h: 'heal', x: 'disrupt' }
@@ -15,6 +16,7 @@ export const FOLD: Action = { type: 'fold' }
 export const battle = (over: Partial<Battle> = {}, setup: Partial<BattleSetup> = {}): Battle => ({
   ...startBattle({
     opponent: 'coward',
+    level: BASE_LEVEL,
     skills: [],
     hp: { player: 50, ai: 30 },
     maxHp: { player: 50, ai: 30 },

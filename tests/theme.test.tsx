@@ -5,14 +5,14 @@ import { describe, expect, it } from 'vitest'
 import type { Battle, RoundResult } from '../src/core/battle.ts'
 import { SUITS } from '../src/core/cards.ts'
 import { OPPONENTS, SKILLS } from '../src/core/config.ts'
-import { newDaily, step, type Run } from '../src/core/run.ts'
+import { newGame, step, type Run } from '../src/core/run.ts'
 import { LANGS, type Lang } from '../src/core/save.ts'
 import { apocalypseCards } from '../src/themes/apocalypse/cards.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
 import { sfCards } from '../src/themes/sf/cards.ts'
 import type { CardPack, Theme } from '../src/themes/types.ts'
 import { BattleScreen, type Stage } from '../src/ui/BattleScreen.tsx'
-import { Exchange, Intro, Meet, PickSkill, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
+import { Exchange, Intro, Meet, PickLevel, PickSkill, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
 
@@ -35,7 +35,7 @@ const fake: Theme = {
 for (const lang of LANGS) fake.text[lang].settings.howToLines = () => [`[${lang}.howTo]`]
 
 const noop = () => {}
-const base = step({ run: null, daily: newDaily('d') }, { type: 'newRun', seed: 3 }, 'd').run!
+const base = step(newGame('d'), { type: 'newRun', seed: 3, level: 1 }, 'd').run!
 const run = (over: Partial<Run> = {}): Run => ({ ...base, ...over })
 
 const results: RoundResult[] = [
@@ -60,14 +60,16 @@ function allScreens(theme: Theme, lang: Lang): string {
   )
   const screens = [
     <Intro hasRun revivesLeft={2} onNew={noop} onResume={noop} onSettings={noop} />,
+    <PickLevel cleared={0} hasRun onPick={noop} onBack={noop} />,
+    <PickLevel cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
     <PickSkill run={run()} onPick={noop} />,
     <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} />,
     ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: [who, who, who] })} onFight={noop} />),
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: ['addCard', 'raiseRank'], stock: { skill: 'changeSuit', rare: true } })} onBuy={noop} onLeave={noop} />,
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
     <Revive run={run()} left={1} onYes={noop} onNo={noop} />,
-    <Result run={run({ won: true, skills: [...skills] })} onAgain={noop} onHome={noop} />,
-    <Result run={run({ won: false })} onAgain={noop} onHome={noop} />,
+    <Result run={run({ won: true, skills: [...skills] })} onNext={noop} onAgain={noop} onHome={noop} />,
+    <Result run={run({ won: true, level: 5 })} onNext={noop} onAgain={noop} onHome={noop} />,
     <SettingsScreen settings={{ lang, speed: 'normal' }} lang={lang} inRun onChange={noop} onReset={noop} onBack={noop} onHome={noop} />,
     fight(battle({ hands: allSuits }, { skills })),
     fight(battle({ hands: allSuits, held: 'player' }, { skills }), 'think'),
@@ -92,6 +94,7 @@ function properNames(lang: Lang): string[] {
     ...Object.values(t.opponents).flatMap((o) => [o.name, o.title, o.intro, o.greet]),
     ...Object.values(t.skills).map((s) => s.name),
     ...Object.values(t.items).map((i) => i.name),
+    ...t.level.names,
   ]
 }
 
