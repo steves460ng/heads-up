@@ -204,9 +204,9 @@ function foeActionText(b: Battle, text: Strings): string {
 }
 
 /** 새로 받은 카드는 놓이고, 스킬로 바뀐 카드는 뒤집히며 나타난다. */
-function HandCard({ card, changed, target, mark }: { card: Card; changed: boolean; target: boolean; mark?: string | undefined }) {
+function HandCard({ card, changed, target, mark, unused }: { card: Card; changed: boolean; target: boolean; mark?: string | undefined; unused: boolean }) {
   const enter = useFirst(changed ? 'morph' : 'deal')
-  return <CardFace card={card} className={target ? 'target' : enter} mark={mark} />
+  return <CardFace card={card} className={target ? 'target' : enter} mark={mark} unused={unused} />
 }
 
 function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null; mark: (i: number) => string | undefined }) {
@@ -222,6 +222,7 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
       changed={b.usedSkill !== null}
       target={use !== null && ('index' in use ? use.index === i : use.skill === 'addCard' && i === 2)}
       mark={mark(i)}
+      unused={i === 2 && !added}
     />
   )
   const third: Card | null = added ?? b.hidden
