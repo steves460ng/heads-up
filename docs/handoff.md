@@ -49,6 +49,7 @@
 | [10](https://github.com/steves460ng/heads-up/pull/10) | 스킬 3개 제한과 교체 화면, 테마별 결말 |
 | [11](https://github.com/steves460ng/heads-up/pull/11) | 이야기 결말을 폭죽과 축하 메시지로 바꿈 |
 | [12](https://github.com/steves460ng/heads-up/pull/12) | 한 런의 상대를 5명으로 늘림 |
+| [13](https://github.com/steves460ng/heads-up/pull/13) | 새 스킬 4개, 이긴 뒤 쉬기, 문양 변경 마나 1 |
 
 확인한 것:
 
