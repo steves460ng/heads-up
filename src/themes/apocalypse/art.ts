@@ -2,6 +2,7 @@ import type { Pix, Theme } from '../types.ts'
 import { DARK, GOLD, GRAY, K, paint, RED, W, type Brush } from '../common/paint.ts'
 import { ranks } from '../common/ranks.ts'
 import { apocalypseCards } from './cards.ts'
+import { ending } from './ending.ts'
 import { opponents } from './faces.ts'
 
 const RUST = '#b85820'
@@ -71,4 +72,4 @@ const items: Theme['art']['items'] = {
   }),
 }
 
-export const art: Theme['art'] = { suits: apocalypseCards.suits, ranks, opponents, skills, items, heat, heatLarge }
+export const art: Theme['art'] = { suits: apocalypseCards.suits, ranks, opponents, skills, items, heat, heatLarge, ending }

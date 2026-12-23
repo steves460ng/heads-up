@@ -164,6 +164,7 @@ export function koStrings(own: Own): Strings {
       yes: `${revive}한다`,
       no: '여기서 끝낸다',
     },
+    ending: { ...own.ending, next: '결과 보기' },
     result: {
       won: '런 성공!',
       wonAll: '모든 난이도를 이겼다!',

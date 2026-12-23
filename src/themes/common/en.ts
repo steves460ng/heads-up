@@ -161,6 +161,7 @@ export function enStrings(own: Own): Strings {
       yes: revive,
       no: 'End the run',
     },
+    ending: { ...own.ending, next: 'See results' },
     result: {
       won: 'Run cleared!',
       wonAll: 'Every level beaten!',

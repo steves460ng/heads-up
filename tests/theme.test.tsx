@@ -12,7 +12,7 @@ import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
 import { BattleScreen, type Scene, type Stage } from '../src/ui/BattleScreen.tsx'
-import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
+import { Ending, Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
 
@@ -80,6 +80,8 @@ function allScreens(theme: Theme, lang: Lang): string {
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
     <Revive run={run()} leftInRun={1} leftToday={2} allowed onYes={noop} onNo={noop} />,
     <Revive run={run()} leftInRun={null} leftToday={null} allowed onYes={noop} onNo={noop} />,
+    <Ending run={run({ won: true, level: 4 })} onNext={noop} />,
+    <Ending run={run({ won: true, level: 5 })} onNext={noop} />,
     <Result records={played} run={run({ won: true, skills: [...skills] })} onNext={noop} onAgain={noop} onHome={noop} />,
     <RecordsScreen records={newRecords()} onBack={noop} />,
     <RecordsScreen records={played} onBack={noop} />,
@@ -208,6 +210,18 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
 
   it('도트 그림은 반듯한 사각형이고 정해진 색만 쓴다', () => {
     checkPix(theme.art, 'art')
+  })
+
+  it('결말 그림은 네 장면이 모두 다르고 폭이 배치에 맞으며, 문구에 빈 곳이 없다', () => {
+    const scenes = Object.values(theme.art.ending).flat()
+    expect(new Set(scenes.map((pix) => pix.rows.join(''))).size).toBe(4)
+    for (const pix of scenes) expect([pix.rows[0]!.length, pix.rows.length]).toEqual([160, 84])
+    for (const lang of LANGS) {
+      const { normal, final } = theme.text[lang].ending
+      const words = [normal.title, ...normal.lines, final.title, ...final.lines]
+      expect(new Set(words).size).toBe(6)
+      expect(words.every((w) => w.length > 3)).toBe(true)
+    }
   })
 
   it('투지 칸과 스킬 그림의 크기가 배치에 맞는다', () => {

@@ -1,5 +1,5 @@
 /** 전투를 뺀 나머지 화면 */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SUITS } from '../core/cards.ts'
 import {
   ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, OPPONENTS, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
@@ -380,6 +380,34 @@ export function Revive(props: {
         </Button>
         <Button surface={theme.colors.panel} onClick={props.onNo}>
           {text.revive.no}
+        </Button>
+      </div>
+    </main>
+  )
+}
+
+/** 런을 이긴 뒤의 결말. 가장 높은 난이도에는 다른 결말이 있다. */
+export function Ending({ run, onNext }: { run: Run; onNext: () => void }) {
+  const { theme, text } = useLook()
+  const id = run.level === MAX_LEVEL ? 'final' : 'normal'
+  const { title, lines } = text.ending[id]
+  return (
+    <main className="screen ending">
+      <Stripes />
+      <div className="scene" style={{ borderColor: theme.colors.panel.base }}>
+        {theme.art.ending[id].map((pix, i) => (
+          <Pixels key={i} pix={pix} />
+        ))}
+      </div>
+      <h2 style={{ color: theme.colors.accent }}>{title}</h2>
+      {lines.map((line, i) => (
+        <p key={i} className="line" style={{ '--i': i } as CSSProperties}>
+          {line}
+        </p>
+      ))}
+      <div className="menu">
+        <Button surface={theme.colors.primary} onClick={onNext}>
+          {text.ending.next}
         </Button>
       </div>
     </main>
