@@ -149,6 +149,13 @@ describe('네 문양', () => {
   })
 })
 
+it('카드를 더한 손도 승부와 승률 계산에서 2장까지만 쓴다', () => {
+  const hands = { player: cards('4d Ar 4h'), ai: cards('Kd Kr') }
+  const board = cards('Ah 4r 5d Kx 9h')
+  expect(resolve(battle({ street: 3, board, hands }), { player: burn(0), ai: burn(0) }).result).toMatchObject({ kind: 'showdown', winner: 'ai' })
+  expect(estimate(hands.player, board, 50, makeRng(1), hands.ai).win).toBe(0)
+})
+
 describe('스킬', () => {
   const withSkills = (over: Partial<Battle> = {}) =>
     battle({ street: 1, energy: 5, board: BOARD, hands: { player: cards('Qh 3x'), ai: cards('9d 9r') }, hidden: cards('7r')[0]!, ...over },

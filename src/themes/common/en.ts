@@ -30,7 +30,7 @@ export function enStrings(own: Own): Strings {
       addCard: {
         name: own.skills.addCard,
         short: 'Card +1',
-        description: (n) => `While up to ${n} table cards are out, add your hidden card to your hand. It changes every round. Each use raises the chance of getting caught.`,
+        description: (n) => `While up to ${n} table cards are out, add your hidden card to your hand. Only 2 cards from your hand count toward the final hand. The hidden card changes every round. Each use raises the chance of getting caught.`,
       },
       raiseRank: { name: own.skills.raiseRank, short: 'Rank +1', description: (n) => `While up to ${n} table cards are out, raise the rank of one card in your hand by 1.` },
       changeSuit: { name: own.skills.changeSuit, short: 'New suit', description: (n) => `While up to ${n} table cards are out, change the suit of one card in your hand.` },

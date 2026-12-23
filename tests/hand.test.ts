@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DECK, shuffleFront, type Card } from '../src/core/cards.ts'
 import { CONFIG } from '../src/core/config.ts'
-import { bestFive, CATEGORIES, handScore, madeCards, scoreCategory, scorePower, scoreTopRank } from '../src/core/hand.ts'
+import { bestFive, CATEGORIES, handScore, madeCards, playMarks, playScore, scoreCategory, scorePower, scoreTopRank } from '../src/core/hand.ts'
 import { makeRng } from '../src/core/rng.ts'
 import { cards } from './helpers.ts'
 
@@ -170,4 +170,43 @@ describe('족보를 만든 카드', () => {
     ['2d 3r 4h 5x 9d Ar 9h', '2d 3r 4h 5x Ar'],
     ['Ad Kd 9r 5d 2d 3d 4h', 'Ad Kd 5d 2d 3d'],
   ])('%s → %s', (hand, expected) => expect(made(hand)).toBe(expected))
+})
+
+describe('손에서는 2장까지만 쓴다', () => {
+  const play = (hand: string, board: string) => scoreCategory(playScore(cards(hand), cards(board)))
+  const marks = (hand: string, board: string) => {
+    const all = [...board.split(' '), ...hand.split(' ')]
+    return playMarks(cards(hand), cards(board)).map((i) => all[i]).join(' ')
+  }
+  it('손 4 A 4와 가운데 A 4 5는 풀하우스가 아니라 트리플이고, 쓴 카드만 짚는다', () => {
+    expect(play('4d Ar 4h', 'Ah 4r 5d')).toBe('threeOfAKind')
+    expect(marks('4d Ar 4h', 'Ah 4r 5d')).toBe('4r 4d 4h')
+  })
+  it.each([
+    ['4d 4r 4h', 'Ah 9r 5d 2x Kd', 'onePair'],
+    ['Ad Kd Qd', '2d 3d 9r 9h Tx', 'onePair'],
+    ['Ad Kd Qd', '2d 3d 4d 9h Tx', 'flush'],
+    ['9d Tr Jh', 'Qx Kd 2r 3h 4x', 'highCard'],
+    ['9d Tr Jh', '8x Qd 7r 2h 2x', 'onePair'],
+    ['9d Tr Jh', '8x Qd Jr 2h 3x', 'straight'],
+    ['3d 2r 4h', '9d 9r 9h 9x Kd', 'fourOfAKind'],
+    ['Ad 2r 3h', 'Kd Qd Jd 9d 4r', 'flush'],
+  ])('%s + %s → %s', (hand, board, expected) => expect(play(hand, board)).toBe(expected))
+  it('손이 2장이면 전과 같고, 3장이면 손을 2장까지 쓰는 조합 중 최고다. 카드를 더해 나빠지지 않는다', () => {
+    const rng = makeRng(11)
+    for (let n = 0; n < 2000; n++) {
+      const deck = DECK.map((c) => (n % 2 ? c : { ...c, rank: (10 + (c.rank % 5)) as Card['rank'] }))
+      shuffleFront(deck, 8, rng)
+      const [hand, board] = [deck.slice(0, 3), deck.slice(3, 8)]
+      const two = playScore(hand.slice(0, 2), board)
+      expect(two).toBe(handScore(deck.slice(0, 2).concat(board)))
+      const best = Math.max(...fives([...hand, ...board]).filter((five) => five.filter((c) => hand.includes(c)).length <= 2).map(slowScore))
+      const score = playScore(hand, board)
+      expect(score).toBe(best)
+      expect(score).toBeGreaterThanOrEqual(two)
+      const five = playMarks(hand, board, true)
+      expect(five.filter((i) => i >= 5).length).toBeLessThanOrEqual(2)
+      expect(handScore(five.map((i) => [...board, ...hand][i]!))).toBe(score)
+    }
+  })
 })

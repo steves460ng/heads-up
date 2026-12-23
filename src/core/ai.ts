@@ -1,6 +1,6 @@
 import { cardIndex, DECK, shuffleFront, type Card } from './cards.ts'
 import { BASE_LEVEL, CONFIG, levelOf, NEVER_RETREAT, PERSONALITIES, STREETS, type Personality, type Style } from './config.ts'
-import { codeOf, codesScore, scorePower } from './hand.ts'
+import { codeOf, codesScore, handPicks, scorePower } from './hand.ts'
 import { makeRng, type Rng } from './rng.ts'
 import { foldDamage, matchedSuit } from './rules.ts'
 
@@ -48,11 +48,21 @@ export function estimate(hand: readonly Card[], board: readonly Card[], samples:
   const known = new Set([...hand, ...board, ...seen].map(cardIndex))
   const deck = Int32Array.from(DECK.filter((_, i) => !known.has(i)).map(codeOf))
   const missing = 5 - board.length
-  const mineBase = hand.length + board.length
   const theirBase = board.length
-  const mineCards = new Int32Array(mineBase + missing)
+  /** 족보에 쓸 손 카드의 조합마다 한 벌. 손이 2장이면 하나뿐이다. */
+  const mineSets = handPicks(hand.length).map((pick) => Int32Array.from([...pick.map((i) => hand[i]!), ...board].map(codeOf)))
+  const mineBase = mineSets[0]!.length
+  const mineCards = mineSets.map((base) => {
+    const all = new Int32Array(mineBase + missing)
+    all.set(base)
+    return all
+  })
+  const mineScore = () => {
+    let best = 0
+    for (const codes of mineCards) best = Math.max(best, codesScore(codes, mineBase + missing))
+    return best
+  }
   const theirCards = new Int32Array(7)
-  mineCards.set([...hand, ...board].map(codeOf))
   theirCards.set([...board, ...seen].map(codeOf))
   /** 아직 모르는 상대 카드 수 */
   const unseen = 2 - seen.length
@@ -62,16 +72,16 @@ export function estimate(hand: readonly Card[], board: readonly Card[], samples:
   let winPower = 0
   let losePower = 0
   /** 다섯 장이 모두 공개됐으면 내 점수는 하나뿐이다. */
-  const fixed = missing === 0 ? codesScore(mineCards, mineBase) : null
+  const fixed = missing === 0 ? mineScore() : null
   for (let i = 0; i < samples; i++) {
     shuffleFront(deck, unseen + missing, rng)
     // 표본마다 배열을 새로 만들지 않고 뒤쪽만 갈아 끼운다.
     for (let k = 0; k < missing; k++) {
-      mineCards[mineBase + k] = deck[unseen + k]!
+      for (const codes of mineCards) codes[mineBase + k] = deck[unseen + k]!
       theirCards[theirBase + 2 + k] = deck[unseen + k]!
     }
     for (let k = 0; k < unseen; k++) theirCards[theirBase + seen.length + k] = deck[k]!
-    const mine = fixed ?? codesScore(mineCards, mineBase + missing)
+    const mine = fixed ?? mineScore()
     const theirs = codesScore(theirCards, 7)
     if (mine > theirs) {
       points += 2

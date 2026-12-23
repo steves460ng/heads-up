@@ -34,7 +34,7 @@
 
 | 스&NoBreak;킬&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 비&NoBreak;용&nbsp;&nbsp;&nbsp;&nbsp; | 효과 |
 | --- | --- | --- |
-| <img src="docs/art/readme/skill-fantasy-addCard.png" width="48" alt=""><br>**그림자손** | 마나 3 | 가운데 카드가 4장일 때까지, 숨긴 카드 1장을 손에 더한다. 숨긴 카드는 라운드마다 바뀐다. 쓸 때마다 들킬 확률이 오른다. |
+| <img src="docs/art/readme/skill-fantasy-addCard.png" width="48" alt=""><br>**그림자손** | 마나 3 | 가운데 카드가 4장일 때까지, 숨긴 카드 1장을 손에 더한다. 족보에는 손에서 2장까지만 쓴다. 숨긴 카드는 라운드마다 바뀐다. 쓸 때마다 들킬 확률이 오른다. |
 | <img src="docs/art/readme/skill-fantasy-raiseRank.png" width="48" alt=""><br>**랭크업** | 마나 1 | 가운데 카드가 3장일 때까지, 손 카드 1장의 숫자를 1 올린다. |
 | <img src="docs/art/readme/skill-fantasy-changeSuit.png" width="48" alt=""><br>**문양 변경** | 마나 1 | 가운데 카드가 4장일 때까지, 손 카드 1장의 문양을 바꾼다. |
 | <img src="docs/art/readme/skill-fantasy-swapCard.png" width="48" alt=""><br>**운명 교환** | 마나 2 | 가운데 카드가 4장일 때까지, 손 카드 1장을 버리고 새로 1장 뽑는다. |

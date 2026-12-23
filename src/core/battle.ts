@@ -3,7 +3,7 @@ import { ACE, DECK, deckWithout, sameCard, shuffleFront, SUITS, type Card, type 
 import {
   CONFIG, isActive, LAST_STREET, levelOf, PERSONALITIES, STREETS, type ActiveSkillId, type OpponentId, type Personality, type SkillId,
 } from './config.ts'
-import { handScore, scorePower } from './hand.ts'
+import { playScore, scorePower } from './hand.ts'
 import { makeRng } from './rng.ts'
 import { caughtDamage, damageParts, foldDamage, matchedSuit, totalDamage, type DamageParts } from './rules.ts'
 
@@ -151,7 +151,7 @@ export const maxBurn = (b: Battle, side: Side) =>
 /** 지금 패를 공개해서 이기면 줄 피해 */
 export function damageIfWin(b: Battle, side: Side): number {
   const hand = b.hands[side]
-  const power = scorePower(handScore([...hand, ...revealedBoard(b)]))
+  const power = scorePower(playScore(hand, revealedBoard(b)))
   return totalDamage(damageParts(power, hand, b.heat[side], b.heat[otherSide(side)], extraDamage(b, side)))
 }
 
@@ -310,8 +310,8 @@ function hurt(b: Battle, side: Side, result: Exclude<RoundResult, { kind: 'tie' 
 
 function showdown(b: Battle): Battle {
   const scores = {
-    player: handScore([...b.hands.player, ...b.board]),
-    ai: handScore([...b.hands.ai, ...b.board]),
+    player: playScore(b.hands.player, b.board),
+    ai: playScore(b.hands.ai, b.board),
   }
   if (scores.player === scores.ai) return { ...b, result: { kind: 'tie' } }
 

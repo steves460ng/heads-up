@@ -63,6 +63,31 @@ export function madeCards(cards: readonly Card[]): number[] {
   return five.filter((i) => five.some((k) => k !== i && cards[k]!.rank === cards[i]!.rank))
 }
 
+/** 손 카드 수마다, 족보에 쓸 수 있는 손 카드의 조합. 손이 3장이어도 2장까지만 쓴다. */
+export const handPicks = (size: number): readonly (readonly number[])[] => (size === 3 ? THREE_PICKS : [Array.from({ length: size }, (_, i) => i)])
+const THREE_PICKS = [[0, 1], [0, 2], [1, 2]]
+
+/** 족보에 쓰는 손 카드의 위치. 점수가 같으면 앞의 카드를 고른다. */
+function playedOf(hand: readonly Card[], board: readonly Card[]): { played: readonly number[]; score: number } {
+  let best = { played: [] as readonly number[], score: -1 }
+  for (const played of handPicks(hand.length)) {
+    const score = handScore([...board, ...played.map((i) => hand[i]!)])
+    if (score > best.score) best = { played, score }
+  }
+  return best
+}
+
+/** 손과 가운데 카드로 만든 족보의 점수 */
+export const playScore = (hand: readonly Card[], board: readonly Card[]): number => playedOf(hand, board).score
+
+/** 족보를 만든 카드의 위치. 가운데, 손 순서로 센다. kickers면 키커까지 다섯 장을 모두 짚는다. */
+export function playMarks(hand: readonly Card[], board: readonly Card[], kickers = false): number[] {
+  const { played } = playedOf(hand, board)
+  const at = [...board.map((_, i) => i), ...played.map((i) => board.length + i)]
+  const cards = [...board, ...played.map((i) => hand[i]!)]
+  return (kickers ? bestFive(cards) : madeCards(cards)).map((i) => at[i]!)
+}
+
 /** 카드 하나를 숫자의 비트와 문양(16번째 비트부터)을 합친 정수로 바꾼다. */
 export const codeOf = (card: Card): number => (1 << card.rank) | (SUIT_INDEX[card.suit] << 16)
 
