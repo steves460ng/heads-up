@@ -163,7 +163,7 @@ describe('테마', () => {
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
       .filter((f) => /\.(tsx?|css)$/.test(f) && !/^themes[\\/](.+[\\/]|index)/.test(f))
     expect(files.length).toBeGreaterThan(10)
-    const words = /dragon|tiger|phoenix|kraken|드래곤|타이거|피닉스|크라켄|신수|밑장빼기|랭크업|기사회생|고블린|가고일|흡혈귀|goblin|gargoyle|vampire|bottom ?deal|misdirection/i
+    const words = /dragon|tiger|phoenix|kraken|드래곤|타이거|피닉스|크라켄|신수|그림자손|밑장빼기|랭크업|기사회생|고블린|가고일|흡혈귀|goblin|gargoyle|vampire|shadow ?hand|bottom ?deal|misdirection/i
     const ids = new RegExp(`\\b(${THEMES.map((theme) => theme.id).join('|')})\\b`, 'i')
     const suits = others.flatMap(([, theme]) => LANGS.flatMap((lang) => suitNames(theme, lang)))
     const symbols = new RegExp(suits.map((name) => (/[a-z]/i.test(name) ? `\\b${name}\\b` : name)).join('|'), 'i')
