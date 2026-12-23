@@ -1,7 +1,7 @@
 import { decide, type Action, type AiView, type Memory } from './ai.ts'
 import { ACE, DECK, deckWithout, sameCard, shuffleFront, SUITS, type Card, type Rank, type Suit } from './cards.ts'
 import {
-  CONFIG, isActive, PERSONALITIES, type ActiveSkillId, type OpponentId, type Personality, type SkillId,
+  CONFIG, isActive, levelOf, PERSONALITIES, type ActiveSkillId, type OpponentId, type Personality, type SkillId,
 } from './config.ts'
 import { handScore, scorePower } from './hand.ts'
 import { makeRng } from './rng.ts'
@@ -25,6 +25,8 @@ export type RoundResult =
 
 export interface Battle {
   opponent: OpponentId
+  /** 난이도 1~5. 상대의 판단력을 정한다 */
+  level: number
   round: number
   /** 0, 1, 2 = 첫 번째, 두 번째, 세 번째 공개 */
   street: number
@@ -59,6 +61,7 @@ export interface Battle {
 
 export interface BattleSetup {
   opponent: OpponentId
+  level: number
   skills: readonly SkillId[]
   hp: Record<Side, number>
   maxHp: Record<Side, number>
@@ -256,7 +259,7 @@ export function act(
   personality: Personality = PERSONALITIES[b.opponent],
 ): Battle {
   if (!isLegal(b, 'player', action)) return b
-  return resolve(b, { player: action, ai: decide(aiView(b), personality, b.aiSeed, b.moodSeed) })
+  return resolve(b, { player: action, ai: decide(aiView(b), personality, b.aiSeed, b.moodSeed, levelOf(b.level).sense) })
 }
 
 /** 두 행동을 동시에 적용한다. */

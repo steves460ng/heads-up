@@ -16,6 +16,8 @@
 | `sf-cast.png` | SF 10명 |
 | `apocalypse-cast.png` | 아포칼립스 10명 |
 
+파비콘(`public/favicon.svg`, `favicon.png`, `apple-touch-icon.png`)은 `source/favicon.py`가 만든다. pillow만 있으면 된다.
+
 `source/`는 이미지를 그린 Python 코드다. 얼굴의 도트 좌표와 색을 옮길 때 참고한다.
 
 실행하려면 `source/`에서 `pip install pillow`, `npm pack galmuri`를 한 뒤 압축을 `font/`에 풀어 `font/package/dist/Galmuri11.ttf`가 있게 한다. `python draw2.py`, `python mon.py`, `python cast.py`, `python suits.py`가 이미지를 만든다. 결과 파일 이름은 위 표와 다르다. `draw.py`는 이전 포커판 그림이지만 다른 코드가 앞부분을 가져다 쓰므로 필요하다.

@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { catchPercent, skillOptions, type Battle } from '../src/core/battle.ts'
-import { ACTIVE_SKILLS, COMMON_SKILLS, CONFIG, RARE_SKILL, STAGES, type SkillId } from '../src/core/config.ts'
+import {
+  ACTIVE_SKILLS, BASE_LEVEL, COMMON_SKILLS, CONFIG, foeHpAt, LEVELS, MAX_LEVEL, RARE_SKILL, STAGES, type SkillId,
+} from '../src/core/config.ts'
 import { makeRng } from '../src/core/rng.ts'
 import {
-  canBuy, itemsOnShelf, localDate, newDaily, revivesLeftToday, step, type Game, type GameAction, type Run,
+  canBuy, itemsOnShelf, localDate, newGame, revivesLeftToday, step, type Game, type GameAction, type Run,
 } from '../src/core/run.ts'
 import { emptySave, loadSave, parseSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
 
 const TODAY = '2026-05-01'
-const start = (seed = 1): Game => step({ run: null, daily: newDaily(TODAY) }, { type: 'newRun', seed }, TODAY)
+const start = (seed = 1): Game => step({ ...newGame(TODAY), cleared: BASE_LEVEL - 1 }, { type: 'newRun', seed, level: BASE_LEVEL }, TODAY)
 const go = (game: Game, ...actions: GameAction[]) => actions.reduce((g, a) => step(g, a, TODAY), game)
 const patch = (game: Game, over: Partial<Run>): Game => ({ ...game, run: { ...game.run!, ...over } })
 const patchBattle = (game: Game, over: Partial<Battle>) => patch(game, { battle: { ...game.run!.battle!, ...over } })
@@ -93,6 +95,42 @@ describe('런', () => {
   })
 })
 
+describe('난이도', () => {
+  const at = (cleared: number, level: number) =>
+    step({ ...newGame(TODAY), cleared }, { type: 'newRun', seed: 1, level }, TODAY)
+  /** 마지막 상대를 이기거나 진다 */
+  const end = (g: Game, won: boolean) => {
+    const fighting = go(g, { type: 'pickSkill', skill: g.run!.offer[0]! }, { type: 'fight' })
+    return finish(patch(fighting, { stage: STAGES.length - 1, revivesUsed: 1 }), won ? 5 : 0, won ? 0 : 5)
+  }
+
+  it('이긴 난이도의 다음 단계까지만 고를 수 있다', () => {
+    for (let cleared = 0; cleared <= MAX_LEVEL; cleared++) {
+      for (let level = 0; level <= MAX_LEVEL + 1; level++) {
+        const ok = level >= 1 && level <= Math.min(MAX_LEVEL, cleared + 1)
+        expect(at(cleared, level).run?.level).toBe(ok ? level : undefined)
+      }
+    }
+  })
+  it('이기면 다음 난이도가 열리고, 지거나 낮은 난이도를 이기면 그대로다', () => {
+    expect(end(at(0, 1), true)).toMatchObject({ cleared: 1, run: { phase: 'result', won: true } })
+    expect(end(at(0, 1), false)).toMatchObject({ cleared: 0, run: { phase: 'result', won: false } })
+    expect(end(at(3, 2), true).cleared).toBe(3)
+    expect(end(at(4, 5), true).cleared).toBe(MAX_LEVEL)
+  })
+  it('난이도가 오르면 상대 체력과 판단력이 오른다', () => {
+    LEVELS.forEach((now, i) => {
+      const g = at(MAX_LEVEL, i + 1)
+      const { battle } = go(g, { type: 'pickSkill', skill: g.run!.offer[0]! }, { type: 'fight' }).run!
+      expect(battle).toMatchObject({ level: i + 1, hp: { ai: foeHpAt(i + 1, 0) }, maxHp: { ai: foeHpAt(i + 1, 0) } })
+      if (i === 0) return
+      expect(now.foeHp).toBeGreaterThan(LEVELS[i - 1]!.foeHp)
+      expect(now.sense).toBeGreaterThan(LEVELS[i - 1]!.sense)
+    })
+    expect(LEVELS[BASE_LEVEL - 1]).toEqual({ foeHp: 0, sense: 0 })
+  })
+})
+
 describe('거래소', () => {
   it('거래 뒤 체력이 15보다 적으면 살 수 없다', () => {
     expect(canBuy(atExchange(25).run!, 'skill')).toBe(true)
@@ -173,7 +211,7 @@ describe('부활', () => {
     expect(finish({ ...used, daily: { date: '2026-04-30', used: 3 } }, 0, 5).run!.phase).toBe('revive')
   })
   it('새 런을 시작해도 하루 횟수는 남는다', () => {
-    const g = go(finish(inBattle(), 0, 5), { type: 'revive' }, { type: 'newRun', seed: 9 })
+    const g = go(finish(inBattle(), 0, 5), { type: 'revive' }, { type: 'newRun', seed: 9, level: 1 })
     expect(revivesLeftToday(g.daily, TODAY)).toBe(2)
   })
   it('쓰지 않으면 실패', () => {
@@ -187,7 +225,7 @@ describe('저장', () => {
   const reload = (g: Game): Game => {
     const data = parseSave(serialize({ ...g, settings }))
     expect(data.settings).toEqual(settings)
-    return { run: data.run, daily: data.daily! }
+    return { run: data.run, daily: data.daily!, cleared: data.cleared }
   }
 
   it('행동할 때마다 새로고침해도 끝까지 결과가 같다', () => {
@@ -215,11 +253,30 @@ describe('저장', () => {
       expect(parseSave(bad)).toEqual(emptySave())
     }
   })
+  it('난이도가 없던 버전 2의 저장은 하던 런까지 옮긴다', () => {
+    const now = inBattle()
+    const old = JSON.parse(serialize({ ...now, settings }))
+    old.version = 2
+    delete old.cleared
+    delete old.run.level
+    delete old.run.battle.level
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, cleared: 0, settings })
+    old.run = { ...old.run, phase: 'result', won: true }
+    expect(parseSave(JSON.stringify(old)).cleared).toBe(BASE_LEVEL)
+    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, settings })
+    expect(parseSave(JSON.stringify({ ...old, version: 1 }))).toEqual(emptySave())
+  })
+  it('이긴 난이도가 이상한 값이면 0으로 본다', () => {
+    for (const cleared of [-1, 6, 1.5, 'x', null]) {
+      const data = parseSave(JSON.stringify({ version: SAVE_VERSION, ...emptySave(), cleared }))
+      expect(data.cleared).toBe(0)
+    }
+  })
   it('런만 망가졌으면 런만 버린다', () => {
     const good = JSON.parse(serialize({ ...inBattle(), settings }))
     expect(parseSave(JSON.stringify(good)).run).not.toBeNull()
     const breaks: ((run: Record<string, any>) => void)[] = [
-      (r) => (r.battle = null), (r) => (r.battle.hp.player = 'x'), (r) => (r.battle.heat.ai = 99),
+      (r) => (r.battle = null), (r) => (r.level = 6), (r) => delete r.battle.level, (r) => (r.battle.hp.player = 'x'), (r) => (r.battle.heat.ai = 99),
       (r) => r.battle.board.pop(), (r) => (r.battle.hands.player[0].suit = 'spade'), (r) => (r.phase = 'shop'),
       (r) => (r.battle.result = { kind: 'toString' }), (r) => delete r.stats, (r) => (r.foes[0] = 'ruler'), (r) => (r.battle.memory.rounds = -1), (r) => (r.battle.hp.ai = 0),
     ]

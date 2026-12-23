@@ -156,7 +156,7 @@ button:disabled { cursor: default; }
 .stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
 .stripes i { display: block; height: calc(var(--u) * 6); }
 .menu { display: flex; flex-direction: column; gap: calc(var(--u) * 10); width: 100%; margin-top: calc(var(--u) * 16); }
-.intro, .pick, .meet, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.intro, .levels, .pick, .meet, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .intro h1 { margin-top: calc(var(--u) * 20); }
 .story { margin-top: calc(var(--u) * 16); }
 .meet { gap: calc(var(--u) * 8); }
@@ -164,11 +164,15 @@ button:disabled { cursor: default; }
 .meet .menu { margin-top: 0; }
 .intro-faces { display: flex; gap: calc(var(--u) * 20); margin: calc(var(--u) * 28) 0; }
 .suit-row { display: flex; gap: calc(var(--u) * 24); }
-.pick .stripes, .meet .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
+.levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
 .icon { display: flex; flex: none; justify-content: center; width: calc(var(--u) * 48); }
 .row-text { display: flex; flex: 1; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; text-align: left; }
 .row-head { display: flex; justify-content: space-between; }
 .button.row { flex-direction: row; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding-inline: calc(var(--u) * 12); }
+
+.levels .menu { gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 10); }
+.levels .row { min-height: calc(var(--u) * 72); }
+.levels .big { flex: none; width: calc(var(--u) * 24); }
 
 .exchange-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: calc(var(--u) * 12); text-align: left; }
 .next-foe { text-align: right; }

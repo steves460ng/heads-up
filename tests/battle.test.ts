@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { decide, styleOf, type Memory } from '../src/core/ai.ts'
+import { decide, styleOf, withSense, type Memory } from '../src/core/ai.ts'
 import {
   act, aiView, canFold, canUseSkill, catchPercent, damageIfWin, isLegal, nextRound, resolve, revealedBoard,
   skillOptions, startBattle, useSkill, type Battle,
 } from '../src/core/battle.ts'
 import { cardIndex, sameCard } from '../src/core/cards.ts'
-import { CONFIG, OPPONENTS, PERSONALITIES, SKILLS } from '../src/core/config.ts'
+import { CONFIG, LEVELS, MAX_LEVEL, NEVER_RETREAT, OPPONENTS, PERSONALITIES, SKILLS } from '../src/core/config.ts'
 import { makeRng } from '../src/core/rng.ts'
 import { caughtDamage, damageParts, foldDamage, totalDamage } from '../src/core/rules.ts'
 import { battle, burn, cards, FOLD } from './helpers.ts'
@@ -373,7 +373,7 @@ it('무작위 행동으로 1만 번 싸워도 끝나고 값이 범위를 지킨�
     const opponent = OPPONENTS[n % 10]!
     const max = { player: 50, ai: 30 + (n % 3) * 10 }
     let b = startBattle({
-      opponent, skills: SKILLS.filter(() => rng.chance(60)), hp: max, maxHp: max,
+      opponent, level: 1 + (n % MAX_LEVEL), skills: SKILLS.filter(() => rng.chance(60)), hp: max, maxHp: max,
       energy: rng.chance(50) ? 2 : 5, firstAddSafe: rng.chance(50), canSurvive: rng.chance(50), seed: rng.seed(),
     })
     let steps = 0
@@ -401,3 +401,22 @@ it('무작위 행동으로 1만 번 싸워도 끝나고 값이 범위를 지킨�
     expect(Math.min(b.hp.player, b.hp.ai)).toBe(0)
   }
 }, 120_000)
+
+describe('난이도와 판단력', () => {
+  it('판단력 0이면 성격 그대로, 오를수록 노련한 쪽으로, 내릴수록 서툰 쪽으로 간다', () => {
+    const { bluffer } = PERSONALITIES
+    expect(withSense(bluffer, 0)).toEqual(bluffer)
+    expect(withSense(bluffer, 100)).toEqual({ bluff: bluffer.bluff, ...CONFIG.ai.seasoned })
+    expect(withSense(bluffer, -100)).toEqual({ bluff: bluffer.bluff, ...CONFIG.ai.clumsy })
+  })
+  it('가장 높은 난이도에서도 바위형은 물러나지 않고, 겁쟁이는 돌격형보다 잘 물러난다', () => {
+    const at = (who: keyof typeof PERSONALITIES) => withSense(PERSONALITIES[who], LEVELS[MAX_LEVEL - 1]!.sense)
+    expect(at('rock').retreatAt).toBe(NEVER_RETREAT)
+    expect(at('coward').retreatAt).toBeLessThan(at('charger').retreatAt)
+    expect(at('coward').fear).toBeGreaterThan(at('charger').fear + 10)
+  })
+  it('난이도가 달라도 AI가 보는 정보는 같다', () => {
+    const views = LEVELS.map((_, i) => aiView(battle({}, { level: i + 1 })))
+    for (const view of views) expect(view).toEqual(views[0])
+  })
+})

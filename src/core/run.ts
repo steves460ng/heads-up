@@ -2,7 +2,7 @@ import type { Action } from './ai.ts'
 import { act, isBattleOver, nextRound, startBattle, useSkill, type Battle, type SkillUse } from './battle.ts'
 import { shuffleFront } from './cards.ts'
 import {
-  COMMON_SKILLS, CONFIG, ITEMS, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
+  COMMON_SKILLS, CONFIG, foeHpAt, ITEMS, MAX_LEVEL, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
 } from './config.ts'
 import { makeRng } from './rng.ts'
 
@@ -10,6 +10,8 @@ export type Phase = 'pickSkill' | 'exchange' | 'meet' | 'battle' | 'revive' | 'r
 
 export interface Run {
   phase: Phase
+  /** 난이도 1~5 */
+  level: number
   /** STAGES에서의 위치 */
   stage: number
   /** 단계마다 만날 상대. 런을 시작할 때 정한다. */
@@ -41,10 +43,12 @@ export interface Daily {
 export interface Game {
   run: Run | null
   daily: Daily
+  /** 이긴 난이도 중 가장 높은 것. 아직 없으면 0 */
+  cleared: number
 }
 
 export type GameAction =
-  | { type: 'newRun'; seed: number }
+  | { type: 'newRun'; seed: number; level: number }
   | { type: 'pickSkill'; skill: SkillId }
   | { type: 'useSkill'; use: SkillUse }
   | { type: 'act'; action: Action }
@@ -57,6 +61,10 @@ export type GameAction =
   | { type: 'revive' }
   | { type: 'giveUp' }
 
+/** 고를 수 있는 가장 높은 난이도. 이기면 다음이 열린다. */
+export const topLevel = (cleared: number) => Math.min(MAX_LEVEL, cleared + 1)
+
+export const newGame = (today: string): Game => ({ run: null, daily: newDaily(today), cleared: 0 })
 export const newDaily = (date: string): Daily => ({ date, used: 0 })
 
 /** 기기의 현지 날짜 */
@@ -115,10 +123,11 @@ function openExchange(run: Run): Run {
   return { ...run, phase: 'exchange', offer: [], bought: [], stock: { skill: drawn[0] ?? null, rare }, rng: rng.state }
 }
 
-function newRun(seed: number): Run {
+function newRun(seed: number, level: number): Run {
   const rng = makeRng(seed)
   return offerSkills({
     phase: 'pickSkill',
+    level,
     stage: 0,
     foes: STAGES.map(({ pool }) => pool[rng.int(pool.length)]!),
     hp: CONFIG.player.maxHp,
@@ -136,9 +145,10 @@ function newRun(seed: number): Run {
 }
 
 function enterBattle(run: Run): Run {
-  const foeHp = STAGES[run.stage]!.hp
+  const foeHp = foeHpAt(run.level, run.stage)
   const battle = startBattle({
     opponent: currentFoe(run),
+    level: run.level,
     skills: run.skills,
     hp: { player: run.hp, ai: foeHp },
     maxHp: { player: CONFIG.player.maxHp, ai: foeHp },
@@ -180,7 +190,10 @@ function withBattle(run: Run, before: Battle, after: Battle): Run {
 
 /** 게임의 유일한 진입점. 지금 할 수 없는 행동이면 받은 상태를 그대로 돌려준다. */
 export function step(game: Game, action: GameAction, today: string): Game {
-  if (action.type === 'newRun') return { ...game, run: newRun(action.seed) }
+  if (action.type === 'newRun') {
+    const { seed, level } = action
+    return level >= 1 && level <= topLevel(game.cleared) ? { ...game, run: newRun(seed, level) } : game
+  }
   const { run, daily } = game
   if (!run) return game
   const set = (next: Run): Game => (next === run ? game : { ...game, run: next })
@@ -203,13 +216,12 @@ export function step(game: Game, action: GameAction, today: string): Game {
     case 'act':
       if (run.phase !== 'battle' || !battle) return game
       return set(withBattle(run, battle, act(battle, action.action)))
-    case 'continue':
+    case 'continue': {
       if (run.phase !== 'battle' || !battle?.result) return game
-      return set(
-        isBattleOver(battle)
-          ? leaveBattle(run, battle, canRevive(run, daily, today))
-          : { ...run, battle: nextRound(battle) },
-      )
+      if (!isBattleOver(battle)) return set({ ...run, battle: nextRound(battle) })
+      const next = leaveBattle(run, battle, canRevive(run, daily, today))
+      return { ...game, run: next, cleared: next.won ? Math.max(game.cleared, run.level) : game.cleared }
+    }
     case 'buy': {
       if (!canBuy(run, action.item)) return game
       const skill = skillOfItem(run, action.item)
@@ -228,7 +240,7 @@ export function step(game: Game, action: GameAction, today: string): Game {
       if (run.phase !== 'revive' || !canRevive(run, daily, today)) return game
       const revived = enterBattle({ ...run, hp: CONFIG.revive.hp, revivesUsed: run.revivesUsed + 1 })
       const used = daily.date === today ? daily.used + 1 : 1
-      return { run: revived, daily: { date: today, used } }
+      return { ...game, run: revived, daily: { date: today, used } }
     }
     case 'giveUp':
       return run.phase === 'revive' ? set({ ...run, phase: 'result' }) : game

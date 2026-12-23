@@ -1,3 +1,6 @@
+/** 절대 물러나지 않는 성격의 retreatAt */
+export const NEVER_RETREAT = 9999
+
 /**
  * 조정할 수 있는 모든 수치. 확률은 %, 승률은 천분율(‰)이며 모두 정수다.
  */
@@ -53,6 +56,19 @@ export const CONFIG = {
     { hp: 50, pool: ['ruler'] },
   ],
 
+  /**
+   * 난이도 1~5. 2가 기준이다. 상대 체력과 판단력만 바꾸고, AI가 보는 정보는 모두 같다.
+   * - foeHp: 단계별 상대 체력에 더하는 값
+   * - sense: 판단력(%). 양수면 성격 값을 ai.seasoned로, 음수면 ai.clumsy로 그만큼 당긴다
+   */
+  levels: [
+    { foeHp: -5, sense: -50 },
+    { foeHp: 0, sense: 0 },
+    { foeHp: 5, sense: 20 },
+    { foeHp: 10, sense: 40 },
+    { foeHp: 15, sense: 60 },
+  ],
+
   run: { healAfterWin: 15, skillChoices: 3 },
   exchange: {
     minHpAfter: 15,
@@ -76,7 +92,7 @@ export const CONFIG = {
     bluffer: { bluff: 65, aggression: 58, retreatAt: 75, fear: 60 },
     charger: { bluff: 25, aggression: 78, retreatAt: 210, fear: 0 },
     honest: { bluff: 0, aggression: 52, retreatAt: 75, fear: 55 },
-    rock: { bluff: 0, aggression: 52, retreatAt: 9999, fear: 0 },
+    rock: { bluff: 0, aggression: 52, retreatAt: NEVER_RETREAT, fear: 0 },
     ambusher: { bluff: 15, aggression: 58, retreatAt: 110, fear: 12, trait: 'ambush' },
     fickle: { bluff: 20, aggression: 50, retreatAt: 100, fear: 18, trait: 'fickle' },
     avenger: { bluff: 10, aggression: 48, retreatAt: 95, fear: 20, trait: 'revenge' },
@@ -98,6 +114,10 @@ export const CONFIG = {
        */
       adapt: { usualFolds: 1, usualRounds: 5, minBluff: 5, maxBluff: 70 },
     },
+    /** 판단력이 낮은 쪽. 질 패로 버티고, 좋은 패도 아낀다 */
+    clumsy: { aggression: 30, retreatAt: 180, fear: 0 },
+    /** 판단력이 높은 쪽. 질 것 같으면 일찍 물러나고, 좋은 패로 세게 몰아붙인다 */
+    seasoned: { aggression: 75, retreatAt: 60, fear: 35 },
     samples: 300,
     /** 승률 판단에 섞는 흔들림(±). */
     noise: 50,
@@ -153,3 +173,9 @@ export const ITEMS = Object.keys(CONFIG.exchange.prices) as ItemId[]
 export const OPPONENTS = Object.keys(CONFIG.personalities) as OpponentId[]
 export const PERSONALITIES: Record<OpponentId, Personality> = CONFIG.personalities
 export const STAGES: readonly { hp: number; pool: readonly OpponentId[] }[] = CONFIG.stages
+export const LEVELS: readonly { foeHp: number; sense: number }[] = CONFIG.levels
+export const MAX_LEVEL = LEVELS.length
+/** 수치의 기준이 되는 난이도 */
+export const BASE_LEVEL = 2
+export const levelOf = (level: number) => LEVELS[level - 1]!
+export const foeHpAt = (level: number, stage: number) => STAGES[stage]!.hp + levelOf(level).foeHp
