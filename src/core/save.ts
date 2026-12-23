@@ -1,0 +1,172 @@
+import type { Battle } from './battle.ts'
+import { RANKS, SUITS } from './cards.ts'
+import { CONFIG, ITEMS, OPPONENTS, SKILLS, SPEEDS, type Speed } from './config.ts'
+import type { Daily, Run } from './run.ts'
+
+export const SAVE_KEY = 'heads-up'
+/** 저장 형식이 바뀌면 올린다. 버전이 다르면 새로 시작한다. */
+export const SAVE_VERSION = 1
+
+export const LANGS = ['ko', 'en'] as const
+export type Lang = (typeof LANGS)[number]
+
+export interface Settings {
+  /** null이면 브라우저 언어를 따른다 */
+  lang: Lang | null
+  speed: Speed
+}
+
+export interface SaveData {
+  run: Run | null
+  daily: Daily | null
+  settings: Settings
+}
+
+export const emptySave = (): SaveData => ({ run: null, daily: null, settings: { lang: null, speed: 'normal' } })
+
+export const serialize = (data: SaveData) => JSON.stringify({ version: SAVE_VERSION, ...data })
+
+/** 읽을 수 없으면 새로 시작한다. 진행 중인 런만 망가졌으면 런만 버린다. */
+export function parseSave(text: string | null): SaveData {
+  const fresh = emptySave()
+  if (!text) return fresh
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return fresh
+  }
+  if (!isObject(raw) || raw.version !== SAVE_VERSION) return fresh
+  return {
+    run: isRun(raw.run) ? raw.run : null,
+    daily: isDaily(raw.daily) ? raw.daily : null,
+    settings: isSettings(raw.settings) ? raw.settings : fresh.settings,
+  }
+}
+
+type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** 저장소를 쓸 수 없는 브라우저에서도 게임은 계속된다. */
+export function loadSave(getStorage: () => Storage): SaveData {
+  try {
+    return parseSave(getStorage().getItem(SAVE_KEY))
+  } catch {
+    return emptySave()
+  }
+}
+
+export function writeSave(getStorage: () => Storage, data: SaveData): void {
+  try {
+    getStorage().setItem(SAVE_KEY, serialize(data))
+  } catch {
+    // 저장 공간이 없거나 막혀 있으면 이번 접속 동안만 진행한다.
+  }
+}
+
+// --- 저장된 값이 게임이 만든 모양인지 확인 ---
+
+type Obj = Record<string, unknown>
+type Check = (v: unknown) => boolean
+
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isBool: Check = (v) => typeof v === 'boolean'
+const int =
+  (min: number, max = Number.MAX_SAFE_INTEGER): Check =>
+  (v) =>
+    Number.isInteger(v) && (v as number) >= min && (v as number) <= max
+const oneOf =
+  (values: readonly unknown[]): Check =>
+  (v) =>
+    values.includes(v)
+const nullable =
+  (check: Check): Check =>
+  (v) =>
+    v === null || check(v)
+const listOf =
+  (check: Check, min: number, max: number): Check =>
+  (v) =>
+    Array.isArray(v) && v.length >= min && v.length <= max && v.every(check)
+const uniqueListOf =
+  (values: readonly unknown[]): Check =>
+  (v) =>
+    listOf(oneOf(values), 0, values.length)(v) && new Set(v as unknown[]).size === (v as unknown[]).length
+const shape =
+  (fields: Record<string, Check>): Check =>
+  (v) =>
+    isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]))
+
+const uint32 = int(0, 0xffffffff)
+const heat = int(0, CONFIG.heat.max)
+const side = oneOf(['player', 'ai'])
+const suit = oneOf(SUITS)
+const card = shape({ rank: oneOf(RANKS), suit })
+const both = (check: Check) => shape({ player: check, ai: check })
+
+const isAction: Check = (v) =>
+  isObject(v) && (v.type === 'fold' || (v.type === 'burn' && int(0, CONFIG.heat.maxBurn)(v.amount)))
+
+const RESULT_CHECKS: Record<string, Check> = {
+  tie: () => true,
+  bothFold: () => true,
+  caught: shape({ damage: int(0) }),
+  fold: shape({ loser: side, damage: int(0) }),
+  showdown: shape({
+    winner: side,
+    damage: int(0),
+    suit: nullable(suit),
+    parts: shape({ power: int(0), winnerHeat: int(0), loserHeatHalf: int(0), suitDamage: int(0) }),
+  }),
+}
+const isResult: Check = (v) =>
+  isObject(v) && typeof v.kind === 'string' && Object.hasOwn(RESULT_CHECKS, v.kind) && RESULT_CHECKS[v.kind]!(v)
+
+const battleShape: Record<keyof Battle, Check> = {
+  opponent: oneOf(OPPONENTS),
+  round: int(1),
+  street: int(0, 2),
+  board: listOf(card, 5, 5),
+  hands: shape({ player: listOf(card, 2, 3), ai: listOf(card, 2, 2) }),
+  hidden: nullable(card),
+  skills: uniqueListOf(SKILLS),
+  usedSkill: nullable(oneOf(SKILLS)),
+  addCardUses: int(0),
+  firstAddSafe: isBool,
+  hp: both(int(0)),
+  maxHp: both(int(1)),
+  energy: int(0, CONFIG.energy.max),
+  heat: both(heat),
+  held: nullable(side),
+  next: shape({ held: nullable(side), aiHeat: heat }),
+  lastActions: nullable(both(isAction)),
+  result: nullable(isResult),
+  aiSeed: uint32,
+  moodSeed: uint32,
+  rng: uint32,
+}
+const isBattle: Check = (v) => {
+  if (!shape(battleShape)(v)) return false
+  const { hp, maxHp, result } = v as Battle
+  // 누군가 쓰러졌다면 그 라운드의 결과가 있어야 한다.
+  return hp.player <= maxHp.player && hp.ai <= maxHp.ai && (result !== null || (hp.player > 0 && hp.ai > 0))
+}
+
+const runShape: Record<keyof Run, Check> = {
+  phase: oneOf(['pickSkill', 'battle', 'exchange', 'revive', 'result']),
+  opponentIndex: int(0, OPPONENTS.length - 1),
+  hp: int(0, CONFIG.player.maxHp),
+  skills: uniqueListOf(SKILLS),
+  bought: uniqueListOf(ITEMS),
+  battle: nullable(isBattle),
+  revivesUsed: int(0, CONFIG.revive.perRun),
+  won: isBool,
+  stats: shape({ rounds: int(0), caught: int(0), uses: shape(Object.fromEntries(SKILLS.map((s) => [s, int(0)]))) }),
+  rng: uint32,
+}
+function isRun(v: unknown): v is Run {
+  if (!shape(runShape)(v)) return false
+  const run = v as Run
+  return run.phase !== 'battle' || run.battle !== null
+}
+
+const isDaily = (v: unknown): v is Daily => shape({ date: (d) => typeof d === 'string', used: int(0) })(v)
+const isSettings = (v: unknown): v is Settings => shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS) })(v)

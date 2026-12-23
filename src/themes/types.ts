@@ -1,0 +1,201 @@
+/**
+ * 테마 팩의 계약. 새 테마는 Theme 하나를 채우면 된다. 빠진 항목은 타입 오류가 난다.
+ * 규칙, 수치, AI, 화면 배치는 여기 없으므로 테마가 바꿀 수 없다.
+ */
+import type { Suit } from '../core/cards.ts'
+import type { HandCategory, ItemId, OpponentId, SkillId, Speed } from '../core/config.ts'
+import type { Lang } from '../core/save.ts'
+
+/** 도트 배열. 한 글자가 도트 한 개이고 '.'은 빈칸이다. */
+export interface Pix {
+  rows: readonly string[]
+  /** 글자 → 색 */
+  colors: Readonly<Record<string, string>>
+}
+
+/** 이름과 표시를 테마가 정하는 숫자: 11, 12, 13, 14 */
+export type FaceRank = 11 | 12 | 13 | 14
+/** 상대 표정. 패의 세기와는 무관하다. */
+export type Mood = 'idle' | 'thinking' | 'caught' | 'hit'
+export type ResourceId = 'hp' | 'energy' | 'heat'
+/** 거래소 품목 중 스킬을 뺀 것. 스킬 품목은 스킬의 이름과 그림을 쓴다. */
+export type GoodsId = Exclude<ItemId, 'skill'>
+
+interface Surface {
+  base: string
+  shade: string
+  text: string
+}
+
+export interface Theme {
+  id: string
+  colors: {
+    background: string
+    text: string
+    muted: string
+    accent: string
+    /** 피해 숫자 등 */
+    danger: string
+    table: string
+    tableEdge: string
+    panel: Surface
+    primary: Surface
+    fold: Surface
+    price: Surface
+    disabled: Surface
+    skills: Record<SkillId, Surface>
+    items: Record<GoodsId, string>
+    /** 투지 1, 2, 3 버튼 */
+    burn: readonly [Surface, Surface, Surface]
+    bar: { player: string; ai: string; empty: string; frame: string; gloss: string }
+    energy: { on: string; off: string }
+    heat: string
+    card: { base: string; edge: string }
+    cardBack: { base: string; edge: string; dot: string }
+    /** 카드 숫자 색 */
+    rank: Record<Suit, string>
+    /** 화면 위쪽 줄무늬 */
+    stripes: readonly string[]
+  }
+  art: {
+    suits: Record<Suit, Pix>
+    ranks: Record<FaceRank, Pix>
+    opponents: Record<OpponentId, Record<Mood, Pix>>
+    skills: Record<SkillId, Pix>
+    items: Record<GoodsId, Pix>
+    /** 투지 칸 하나. on은 두 장면을 번갈아 보여 준다. */
+    heat: { on: readonly [Pix, Pix]; off: Pix }
+    /** 투지 버튼에 쓰는 큰 그림 */
+    heatLarge: Pix
+  }
+  text: Record<Lang, Strings>
+}
+
+/** 화면에 나오는 모든 문구. 두 언어가 같은 모양이어야 한다. */
+export interface Strings {
+  title: string
+  tagline: string
+  /** 수치는 설정 파일에서 받아 끼운다. */
+  suits: Record<Suit, { name: string; effect: (n: number, foeHeat: number) => string }>
+  ranks: Record<FaceRank, string>
+  hands: Record<HandCategory, string>
+  resources: Record<ResourceId, string>
+  opponents: Record<OpponentId, string>
+  skills: Record<SkillId, { name: string; short: string; description: string }>
+  items: Record<GoodsId, { name: string; description: (n: number) => string }>
+  common: {
+    back: string
+    cancel: string
+    settings: string
+    outOf: (now: number, max: number) => string
+    hiddenCard: string
+    emptySlot: string
+  }
+  intro: {
+    newRun: string
+    resume: string
+    revivesLeft: (n: number, max: number) => string
+    replaceRun: string
+    replaceYes: string
+  }
+  pick: {
+    first: string
+    second: string
+    healed: (n: number) => string
+    cost: (n: number) => string
+  }
+  battle: {
+    round: (n: number) => string
+    myHand: string
+    hiddenSlot: string
+    addedSlot: string
+    noThirdSlot: string
+    handName: (name: string, rank: string) => string
+    damageIfWin: (n: number) => string
+    cost: (n: number) => string
+    catchChance: (percent: number) => string
+    used: string
+    askBurn: string
+    askBurnHeld: string
+    hold: string
+    burn: (n: number) => string
+    fold: string
+    foldDetail: (damage: number) => string
+    foldLater: string
+    foeThinking: string
+    foeBurned: (n: number) => string
+    foeHeld: string
+    foeFolded: string
+    chooseRank: string
+    chooseSuit: string
+    confirmAdd: (percent: number) => string
+    useIt: string
+    noOption: string
+  }
+  round: {
+    wonWith: (hand: string) => string
+    lostTo: (hand: string) => string
+    tie: string
+    youFolded: string
+    foeFolded: string
+    bothFolded: string
+    caught: string
+    power: string
+    myHeat: string
+    foeHeat: string
+    myHeatHalf: string
+    foeHeatHalf: string
+    foldBase: string
+    caughtBase: string
+    suitPower: (suit: string) => string
+    foeTakes: string
+    youTake: string
+    noDamage: string
+    /** 이긴 쪽에 생긴 문양 효과 */
+    suitForYou: Record<Exclude<Suit, 'damage'>, (n: number) => string>
+    suitForFoe: Record<Exclude<Suit, 'damage'>, (n: number) => string>
+    next: string
+    finish: string
+  }
+  exchange: {
+    title: string
+    myHp: string
+    nextFoe: string
+    price: (n: number) => string
+    bought: string
+    rule: (min: number) => string
+    leave: string
+  }
+  revive: {
+    title: string
+    body: (hp: number) => string
+    left: (n: number, perRun: number) => string
+    yes: string
+    no: string
+  }
+  result: {
+    won: string
+    lost: string
+    rounds: string
+    skillUses: string
+    caught: string
+    times: (n: number) => string
+    again: string
+    home: string
+  }
+  settings: {
+    title: string
+    language: string
+    speed: string
+    speeds: Record<Speed, string>
+    handGuide: string
+    suitGuide: string
+    suitRule: string
+    howTo: string
+    howToLines: (maxBurn: number) => readonly string[]
+    reset: string
+    resetAsk: string
+    resetYes: string
+    home: string
+  }
+}

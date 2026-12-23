@@ -1,0 +1,30 @@
+import { SUITS, type Card, type Suit } from './cards.ts'
+import { CONFIG } from './config.ts'
+
+export interface DamageParts {
+  power: number
+  winnerHeat: number
+  loserHeatHalf: number
+  suitDamage: number
+}
+
+export const totalDamage = (p: DamageParts) => p.power + p.winnerHeat + p.loserHeatHalf + p.suitDamage
+
+/** 손에서 두 장 이상 모인 문양. 손은 최대 3장이라 많아야 하나다. */
+export function matchedSuit(hand: readonly Card[]): Suit | null {
+  return SUITS.find((suit) => hand.filter((c) => c.suit === suit).length >= CONFIG.suitEffect.cardsNeeded) ?? null
+}
+
+export function damageParts(power: number, winnerHand: readonly Card[], winnerHeat: number, loserHeat: number): DamageParts {
+  return {
+    power,
+    winnerHeat,
+    loserHeatHalf: Math.ceil(loserHeat / CONFIG.heat.loserDivisor),
+    suitDamage: matchedSuit(winnerHand) === 'damage' ? CONFIG.suitEffect.damage : 0,
+  }
+}
+
+export const foldDamage = (foeHeat: number) =>
+  CONFIG.retreat.base + Math.ceil(foeHeat / CONFIG.retreat.heatDivisor)
+
+export const caughtDamage = (foeHeat: number) => CONFIG.caught.damage + foeHeat

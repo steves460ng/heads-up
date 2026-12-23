@@ -1,0 +1,297 @@
+import { decide, type Action, type AiView } from './ai.ts'
+import { ACE, DECK, deckWithout, sameCard, shuffleFront, SUITS, type Card, type Rank, type Suit } from './cards.ts'
+import { CONFIG, type OpponentId, type Personality, type SkillId } from './config.ts'
+import { handScore, scorePower } from './hand.ts'
+import { makeRng } from './rng.ts'
+import { caughtDamage, damageParts, foldDamage, matchedSuit, totalDamage, type DamageParts } from './rules.ts'
+
+export type Side = 'player' | 'ai'
+export const otherSide = (side: Side): Side => (side === 'player' ? 'ai' : 'player')
+
+export type SkillUse =
+  | { skill: 'addCard' }
+  | { skill: 'raiseRank'; index: number }
+  | { skill: 'changeSuit'; index: number; suit: Suit }
+
+export type RoundResult =
+  | { kind: 'showdown'; winner: Side; parts: DamageParts; damage: number; suit: Suit | null }
+  | { kind: 'tie' }
+  | { kind: 'fold'; loser: Side; damage: number }
+  | { kind: 'bothFold' }
+  | { kind: 'caught'; damage: number }
+
+export interface Battle {
+  opponent: OpponentId
+  round: number
+  /** 0, 1, 2 = 첫 번째, 두 번째, 세 번째 공개 */
+  street: number
+  /** 다섯 장 모두. 공개된 것은 revealedBoard로 본다. */
+  board: Card[]
+  hands: Record<Side, Card[]>
+  hidden: Card | null
+  skills: SkillId[]
+  /** 이번 라운드에 쓴 스킬 */
+  usedSkill: SkillId | null
+  addCardUses: number
+  firstAddSafe: boolean
+  hp: Record<Side, number>
+  maxHp: Record<Side, number>
+  energy: number
+  heat: Record<Side, number>
+  /** 이번 라운드 첫 공개에서 참기만 할 수 있는 쪽 */
+  held: Side | null
+  /** 다음 라운드로 넘어가는 효과 */
+  next: { held: Side | null; aiHeat: number }
+  /** 직전에 함께 공개한 행동 */
+  lastActions: Record<Side, Action> | null
+  result: RoundResult | null
+  aiSeed: number
+  moodSeed: number
+  rng: number
+}
+
+export interface BattleSetup {
+  opponent: OpponentId
+  skills: readonly SkillId[]
+  hp: Record<Side, number>
+  maxHp: Record<Side, number>
+  energy: number
+  firstAddSafe: boolean
+  seed: number
+}
+
+export function startBattle(setup: BattleSetup): Battle {
+  return dealRound({
+    ...setup,
+    skills: [...setup.skills],
+    round: 0,
+    street: 0,
+    board: [],
+    hands: { player: [], ai: [] },
+    hidden: null,
+    usedSkill: null,
+    addCardUses: 0,
+    heat: { player: 0, ai: 0 },
+    held: null,
+    next: { held: null, aiHeat: 0 },
+    lastActions: null,
+    result: null,
+    aiSeed: 0,
+    moodSeed: 0,
+    rng: setup.seed,
+  })
+}
+
+function dealRound(b: Battle): Battle {
+  const rng = makeRng(b.rng)
+  const hidden = b.hidden ?? (b.skills.includes('addCard') ? DECK[rng.int(DECK.length)]! : null)
+  const deck = deckWithout(hidden ? [hidden] : [])
+  shuffleFront(deck, 9, rng)
+  const moodSeed = rng.seed()
+  const aiSeed = rng.seed()
+  return {
+    ...b,
+    round: b.round + 1,
+    street: 0,
+    hands: { player: deck.slice(0, 2), ai: deck.slice(2, 4) },
+    board: deck.slice(4, 9),
+    hidden,
+    usedSkill: null,
+    energy: Math.min(CONFIG.energy.max, b.energy + CONFIG.energy.perRound),
+    heat: { player: 0, ai: b.next.aiHeat },
+    held: b.next.held,
+    next: { held: null, aiHeat: 0 },
+    lastActions: null,
+    result: null,
+    moodSeed,
+    aiSeed,
+    rng: rng.state,
+  }
+}
+
+export const revealedBoard = (b: Battle) => b.board.slice(0, 3 + b.street)
+export const isBattleOver = (b: Battle) => b.result !== null && (b.hp.player === 0 || b.hp.ai === 0)
+export const canFold = (b: Battle) => b.result === null && b.street >= CONFIG.retreat.fromStreet
+export const isHeld = (b: Battle, side: Side) => b.held === side && b.street === 0
+export const maxBurn = (b: Battle, side: Side) => (isHeld(b, side) ? 0 : CONFIG.heat.maxBurn)
+
+/** 지금 패를 공개해서 이기면 줄 피해 */
+export function damageIfWin(b: Battle, side: Side): number {
+  const hand = b.hands[side]
+  const power = scorePower(handScore([...hand, ...revealedBoard(b)]))
+  return totalDamage(damageParts(power, hand, b.heat[side], b.heat[otherSide(side)]))
+}
+
+export function catchPercent(b: Pick<Battle, 'addCardUses' | 'firstAddSafe'>): number {
+  if (b.firstAddSafe && b.addCardUses === 0) return 0
+  return Math.min(100, CONFIG.caught.basePercent + CONFIG.caught.stepPercent * b.addCardUses)
+}
+
+// --- 스킬 ---
+
+/** 카드를 고르기 전에 판단할 수 있는 조건: 보유, 마나, 시점, 라운드당 1번 */
+export function isSkillReady(b: Battle, skill: SkillId): boolean {
+  const rule = CONFIG.skills[skill]
+  return (
+    b.result === null &&
+    b.skills.includes(skill) &&
+    b.usedSkill === null &&
+    b.energy >= rule.cost &&
+    b.street <= rule.lastStreet &&
+    (skill !== 'addCard' || b.hidden !== null)
+  )
+}
+
+/** 바뀐 뒤의 카드. 바꿀 수 없으면 null. */
+export function changedCard(b: Battle, use: Exclude<SkillUse, { skill: 'addCard' }>): Card | null {
+  const card = b.hands.player[use.index]
+  if (!card) return null
+  if (use.skill === 'raiseRank') {
+    return card.rank === ACE ? null : { rank: (card.rank + 1) as Rank, suit: card.suit }
+  }
+  return card.suit === use.suit ? null : { rank: card.rank, suit: use.suit }
+}
+
+/** 플레이어가 볼 수 있는 카드와 겹치는지만 본다. 상대 패나 덱과 겹치는 것은 허용한다. */
+export function canUseSkill(b: Battle, use: SkillUse): boolean {
+  if (!isSkillReady(b, use.skill)) return false
+  if (use.skill === 'addCard') return true
+  const card = changedCard(b, use)
+  if (!card) return false
+  const visible = [...b.hands.player, ...revealedBoard(b), ...(b.hidden ? [b.hidden] : [])]
+  return !visible.some((c) => sameCard(c, card))
+}
+
+/** 지금 쓸 수 있는 모든 스킬 사용 */
+export function skillOptions(b: Battle, skill: SkillId): SkillUse[] {
+  const indexes = b.hands.player.map((_, index) => index)
+  const all: SkillUse[] =
+    skill === 'addCard'
+      ? [{ skill }]
+      : skill === 'raiseRank'
+        ? indexes.map((index) => ({ skill, index }))
+        : indexes.flatMap((index) => SUITS.map((suit) => ({ skill, index, suit })))
+  return all.filter((use) => canUseSkill(b, use))
+}
+
+export function useSkill(b: Battle, use: SkillUse): Battle {
+  if (!canUseSkill(b, use)) return b
+  const spent: Battle = { ...b, usedSkill: use.skill, energy: b.energy - CONFIG.skills[use.skill].cost }
+  if (use.skill !== 'addCard') {
+    const card = changedCard(b, use)!
+    const player = b.hands.player.map((c, i) => (i === use.index ? card : c))
+    return { ...spent, hands: { ...b.hands, player } }
+  }
+
+  const rng = makeRng(b.rng)
+  const caught = rng.chance(catchPercent(b))
+  const after: Battle = {
+    ...spent,
+    addCardUses: b.addCardUses + 1,
+    hands: { ...b.hands, player: [...b.hands.player, b.hidden!] },
+    hidden: null,
+    rng: rng.state,
+  }
+  if (!caught) return after
+  const damage = caughtDamage(b.heat.ai)
+  return hurt({ ...after, result: { kind: 'caught', damage } }, 'player', damage)
+}
+
+// --- 행동 ---
+
+/** AI에게 넘길 정보만 골라 담는다. */
+export function aiView(b: Battle): AiView {
+  return {
+    hand: b.hands.ai,
+    board: revealedBoard(b),
+    canFold: canFold(b),
+    mustHold: isHeld(b, 'ai'),
+    myHeat: b.heat.ai,
+    foeHeat: b.heat.player,
+    myHp: b.hp.ai,
+    foeHp: b.hp.player,
+  }
+}
+
+export function isLegal(b: Battle, side: Side, action: Action): boolean {
+  if (b.result) return false
+  if (action.type === 'fold') return canFold(b)
+  return Number.isInteger(action.amount) && action.amount >= 0 && action.amount <= maxBurn(b, side)
+}
+
+/** 플레이어의 선택을 받아 AI의 선택과 함께 공개한다. */
+export function act(
+  b: Battle,
+  action: Action,
+  personality: Personality = CONFIG.opponents[b.opponent].personality,
+): Battle {
+  if (!isLegal(b, 'player', action)) return b
+  return resolve(b, { player: action, ai: decide(aiView(b), personality, b.aiSeed, b.moodSeed) })
+}
+
+/** 두 행동을 동시에 적용한다. */
+export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
+  if (!isLegal(b, 'player', actions.player) || !isLegal(b, 'ai', actions.ai)) return b
+  const acted: Battle = { ...b, lastActions: actions }
+  const folded = (['player', 'ai'] as const).filter((side) => actions[side].type === 'fold')
+  if (folded.length === 2) return { ...acted, result: { kind: 'bothFold' } }
+
+  const loser = folded[0]
+  if (loser) {
+    const damage = foldDamage(b.heat[otherSide(loser)])
+    return hurt({ ...acted, result: { kind: 'fold', loser, damage } }, loser, damage)
+  }
+
+  const burned: Battle = {
+    ...acted,
+    heat: { player: addHeat(b.heat.player, actions.player), ai: addHeat(b.heat.ai, actions.ai) },
+  }
+  if (b.street === 2) return showdown(burned)
+  const rng = makeRng(b.rng)
+  const aiSeed = rng.seed()
+  return { ...burned, street: b.street + 1, aiSeed, rng: rng.state }
+}
+
+const addHeat = (heat: number, action: Action) =>
+  Math.min(CONFIG.heat.max, heat + (action.type === 'burn' ? action.amount : 0))
+
+const hurt = (b: Battle, side: Side, damage: number): Battle => ({
+  ...b,
+  hp: { ...b.hp, [side]: Math.max(0, b.hp[side] - damage) },
+})
+
+function showdown(b: Battle): Battle {
+  const scores = {
+    player: handScore([...b.hands.player, ...b.board]),
+    ai: handScore([...b.hands.ai, ...b.board]),
+  }
+  if (scores.player === scores.ai) return { ...b, result: { kind: 'tie' } }
+
+  const winner: Side = scores.player > scores.ai ? 'player' : 'ai'
+  const loser = otherSide(winner)
+  const suit = matchedSuit(b.hands[winner])
+  const parts = damageParts(scorePower(scores[winner]), b.hands[winner], b.heat[winner], b.heat[loser])
+  const damage = totalDamage(parts)
+  const after = hurt({ ...b, result: { kind: 'showdown', winner, parts, damage, suit } }, loser, damage)
+  return applySuit(after, winner, suit)
+}
+
+function applySuit(b: Battle, winner: Side, suit: Suit | null): Battle {
+  const effect = CONFIG.suitEffect
+  switch (suit) {
+    case 'heal':
+      return { ...b, hp: { ...b.hp, [winner]: Math.min(b.maxHp[winner], b.hp[winner] + effect.heal) } }
+    case 'resource':
+      return winner === 'player'
+        ? { ...b, energy: Math.min(CONFIG.energy.max, b.energy + effect.playerEnergy) }
+        : { ...b, next: { ...b.next, aiHeat: effect.aiStartHeat } }
+    case 'disrupt':
+      return { ...b, next: { ...b.next, held: otherSide(winner) } }
+    default:
+      return b // 피해 문양은 피해 계산에 이미 들어 있다.
+  }
+}
+
+export function nextRound(b: Battle): Battle {
+  return b.result && !isBattleOver(b) ? dealRound(b) : b
+}

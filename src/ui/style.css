@@ -1,0 +1,200 @@
+@font-face {
+  font-family: 'Galmuri11';
+  src: url('/fonts/Galmuri11.woff2') format('woff2');
+  font-display: block;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* --u는 폭 360 기준 1px, --dot은 도트 하나. 모든 크기를 이 둘의 정수배로 쓴다. */
+html {
+  background: #000;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.app {
+  --dot: calc(var(--u) * 2);
+  width: calc(var(--u) * 360);
+  min-height: 100dvh;
+  font-family: 'Galmuri11', monospace;
+  font-size: calc(var(--u) * 12);
+  line-height: calc(var(--u) * 16);
+  font-synthesis: none;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, b, strong { font-weight: 400; }
+h1 { font-size: calc(var(--u) * 48); line-height: calc(var(--u) * 56); }
+h2, .big { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 30); }
+h3 { font-size: inherit; margin-bottom: calc(var(--u) * 6); }
+svg { display: block; flex: none; }
+.muted { color: var(--muted); }
+
+/* 모서리 도트 한 칸만 깎는다 */
+.button, .card, .receipt, .goods {
+  clip-path: polygon(
+    var(--dot) 0, calc(100% - var(--dot)) 0, calc(100% - var(--dot)) var(--dot), 100% var(--dot),
+    100% calc(100% - var(--dot)), calc(100% - var(--dot)) calc(100% - var(--dot)), calc(100% - var(--dot)) 100%, var(--dot) 100%,
+    var(--dot) calc(100% - var(--dot)), 0 calc(100% - var(--dot)), 0 var(--dot), var(--dot) var(--dot)
+  );
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: var(--dot) solid var(--focus); outline-offset: calc(var(--dot) * -2); }
+button:disabled { cursor: default; }
+
+.button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: calc(var(--u) * 46);
+  padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 6);
+  background: var(--base);
+  box-shadow: inset 0 calc(var(--dot) * -2) 0 var(--shade);
+  text-align: center;
+}
+.button:active:enabled { box-shadow: none; padding-top: calc(var(--u) * 6); padding-bottom: calc(var(--u) * 2); }
+.button.wide { width: 100%; }
+
+.screen { padding: 0 calc(var(--u) * 16) calc(var(--u) * 8); }
+.line { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 16); }
+
+.card {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--u) * 56);
+  height: calc(var(--u) * 76);
+  padding-top: calc(var(--u) * 6);
+  gap: calc(var(--u) * 4);
+  box-shadow: inset 0 calc(var(--dot) * -1) 0 var(--edge);
+}
+.card.back { padding: 0; box-shadow: none; }
+.card.slot { box-shadow: none; clip-path: none; border: var(--dot) solid currentColor; }
+
+/* --- 전투: 줄마다 높이를 고정해 결과가 나와도 자리가 움직이지 않는다 --- */
+.top { display: flex; align-items: center; height: calc(var(--u) * 40); gap: calc(var(--u) * 12); }
+.top > :first-child { flex: 1; }
+.link { background: none; min-width: calc(var(--u) * 44); height: calc(var(--u) * 44); text-align: right; }
+
+.foe { display: flex; gap: calc(var(--u) * 8); height: calc(var(--u) * 112); }
+.foe-info { width: calc(var(--u) * 232); }
+.foe-row { display: flex; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 4); }
+.foe-heat { flex: 1; min-width: 0; }
+.foe-act { display: block; height: calc(var(--u) * 32); padding-top: calc(var(--u) * 6); white-space: nowrap; }
+
+.heat-row { display: flex; gap: calc(var(--u) * 2); height: calc(var(--u) * 14); }
+.flame { position: relative; width: calc(var(--u) * 10); }
+.flame svg + svg { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+
+.table {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  height: calc(var(--u) * 92);
+  margin: 0 calc(var(--u) * -16);
+  border: solid;
+  border-width: var(--dot) 0;
+}
+
+.mine { display: flex; justify-content: space-between; height: calc(var(--u) * 100); padding-top: calc(var(--u) * 4); }
+.mine-cards { display: flex; flex-wrap: wrap; align-content: start; gap: calc(var(--u) * 2) calc(var(--u) * 4); width: calc(var(--u) * 176); }
+.slots { width: 100%; }
+.slots span:last-child { width: calc(var(--u) * 56); text-align: center; white-space: nowrap; }
+.third { outline: var(--dot) solid; outline-offset: 0; height: calc(var(--u) * 76); }
+.mine-info { width: calc(var(--u) * 144); }
+.mine-info .energy { height: calc(var(--u) * 22); }
+.energy-row { display: flex; gap: calc(var(--u) * 4); }
+.energy-row span { width: calc(var(--u) * 14); height: calc(var(--u) * 10); }
+
+.lower { display: flex; flex-direction: column; gap: calc(var(--u) * 4); height: calc(var(--u) * 232); }
+.lower > .wide { margin-top: auto; }
+.hand-line { white-space: nowrap; margin-top: calc(var(--u) * 2); }
+.skills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 8); }
+.skills .button { height: calc(var(--u) * 58); }
+.burns { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 8); }
+.burns .button { height: calc(var(--u) * 54); }
+.flames { display: flex; gap: calc(var(--u) * 2); }
+
+.picker-title { min-height: calc(var(--u) * 24); }
+.options { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
+.options.raiseRank { grid-template-columns: repeat(2, 1fr); }
+.options.addCard { grid-template-columns: 1fr; }
+.options .button { height: calc(var(--u) * 54); }
+.mini-card { display: flex; align-items: center; gap: calc(var(--u) * 8); }
+
+.round-title { text-align: center; white-space: nowrap; }
+.receipt { padding: calc(var(--u) * 6) calc(var(--u) * 12); }
+.total { margin-top: calc(var(--u) * 4); padding-top: calc(var(--u) * 4); border-top: var(--dot) solid; }
+.total strong { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 26); }
+.note { text-align: center; }
+
+/* --- 나머지 화면 --- */
+.stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
+.stripes i { display: block; height: calc(var(--u) * 6); }
+.menu { display: flex; flex-direction: column; gap: calc(var(--u) * 10); width: 100%; margin-top: calc(var(--u) * 16); }
+.intro, .pick, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.intro h1 { margin-top: calc(var(--u) * 20); }
+.intro-faces { display: flex; gap: calc(var(--u) * 40); margin: calc(var(--u) * 28) 0; }
+.suit-row { display: flex; gap: calc(var(--u) * 24); }
+.pick .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
+.icon { display: flex; flex: none; justify-content: center; width: calc(var(--u) * 48); }
+.row-text { display: flex; flex: 1; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; text-align: left; }
+.row-head { display: flex; justify-content: space-between; }
+.button.row { flex-direction: row; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding-inline: calc(var(--u) * 12); }
+
+.exchange-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: calc(var(--u) * 12); text-align: left; }
+.next-foe { text-align: right; }
+.goods { display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: calc(var(--u) * 80); padding: calc(var(--u) * 8); border-left: calc(var(--dot) * 2) solid; }
+.price { width: calc(var(--u) * 60); min-height: calc(var(--u) * 52); }
+
+.revive { gap: calc(var(--u) * 20); padding-top: calc(var(--u) * 60); }
+.result { gap: calc(var(--u) * 16); }
+.result .receipt { width: 100%; padding-block: calc(var(--u) * 12); }
+.settings { display: flex; flex-direction: column; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 24); }
+.settings .receipt { display: flex; flex-direction: column; gap: calc(var(--u) * 6); padding-block: calc(var(--u) * 10); }
+.choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 6); }
+.suit-guide { display: flex; align-items: center; gap: calc(var(--u) * 12); }
+
+/* --- 움직임: 2~3장면으로 끊는다 --- */
+@media (prefers-reduced-motion: no-preference) {
+  .deal { animation: deal 240ms step-end; }
+  .face.hit, .face.caught { animation: jolt 360ms step-end; }
+  .flame.lit svg:first-child { animation: blink 900ms step-end infinite; }
+  .flame.lit svg + svg { animation: blink 900ms step-end infinite -450ms; }
+}
+@keyframes deal {
+  0% { transform: translateY(calc(var(--dot) * -4)); }
+  50% { transform: translateY(calc(var(--dot) * -2)); }
+  100% { transform: none; }
+}
+@keyframes jolt {
+  0% { transform: translateX(calc(var(--dot) * 3)); }
+  33% { transform: translateX(calc(var(--dot) * -2)); }
+  66% { transform: translateX(var(--dot)); }
+  100% { transform: none; }
+}
+@keyframes blink {
+  0% { visibility: visible; }
+  50% { visibility: hidden; }
+  100% { visibility: visible; }
+}

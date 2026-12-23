@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest'
+import { catchPercent, skillOptions, type Battle } from '../src/core/battle.ts'
+import { makeRng } from '../src/core/rng.ts'
+import {
+  canBuy, itemsOnShelf, localDate, newDaily, revivesLeftToday, step, type Game, type GameAction, type Run,
+} from '../src/core/run.ts'
+import { emptySave, loadSave, parseSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
+
+const TODAY = '2026-05-01'
+const start = (seed = 1): Game => step({ run: null, daily: newDaily(TODAY) }, { type: 'newRun', seed }, TODAY)
+const go = (game: Game, ...actions: GameAction[]) => actions.reduce((g, a) => step(g, a, TODAY), game)
+const patch = (game: Game, over: Partial<Run>): Game => ({ ...game, run: { ...game.run!, ...over } })
+const patchBattle = (game: Game, over: Partial<Battle>) => patch(game, { battle: { ...game.run!.battle!, ...over } })
+/** 전투를 바로 끝낸다 */
+const finish = (game: Game, player: number, ai: number) =>
+  go(patchBattle(game, { hp: { player, ai }, result: { kind: 'tie' } }), { type: 'continue' })
+
+const inBattle = (skill: 'addCard' | 'raiseRank' | 'changeSuit' = 'addCard') => go(start(), { type: 'pickSkill', skill })
+const atExchange = (hp = 30, second: 'addCard' | 'raiseRank' | 'changeSuit' = 'raiseRank') =>
+  go(finish(inBattle('changeSuit'), hp - 15, 0), { type: 'pickSkill', skill: second })
+
+describe('런', () => {
+  it('스킬 1개를 고르고 체력 30인 상대 1과 싸운다', () => {
+    const { run } = inBattle()
+    expect(run).toMatchObject({ phase: 'battle', skills: ['addCard'], opponentIndex: 0 })
+    expect(run!.battle).toMatchObject({ opponent: 'opponent1', hp: { player: 50, ai: 30 }, energy: 3 })
+  })
+  it('이기면 15 회복(최대 50)하고 남은 스킬을 고른 뒤 거래소로 간다', () => {
+    const won = finish(inBattle(), 20, 0)
+    expect(won.run).toMatchObject({ phase: 'pickSkill', hp: 35, opponentIndex: 1 })
+    expect(finish(inBattle(), 40, 0).run!.hp).toBe(50)
+    expect(go(won, { type: 'pickSkill', skill: 'addCard' })).toBe(won)
+    expect(go(won, { type: 'pickSkill', skill: 'changeSuit' }).run).toMatchObject({
+      phase: 'exchange', skills: ['addCard', 'changeSuit'] })
+  })
+  it('체력은 이어지고 상대 2는 체력 40, 마나와 발각 확률은 초기화', () => {
+    const { run } = go(atExchange(33), { type: 'leaveExchange' })
+    expect(run!.battle).toMatchObject({
+      opponent: 'opponent2', hp: { player: 33, ai: 40 }, energy: 3, addCardUses: 0, round: 1 })
+  })
+  it('상대 2를 이기면 성공', () => {
+    expect(finish(go(atExchange(), { type: 'leaveExchange' }), 5, 0).run).toMatchObject({ phase: 'result', won: true })
+  })
+  it('지금 할 수 없는 행동은 상태를 바꾸지 않는다', () => {
+    const g = inBattle()
+    const actions: GameAction[] = [
+      { type: 'continue' }, { type: 'revive' }, { type: 'giveUp' }, { type: 'leaveExchange' },
+      { type: 'buy', item: 'fullEnergy' }, { type: 'pickSkill', skill: 'raiseRank' }, { type: 'act', action: { type: 'fold' } },
+    ]
+    for (const a of actions) expect(go(g, a)).toBe(g)
+  })
+  it('라운드 수, 스킬 사용, 발각을 기록한다', () => {
+    const g = go(patchBattle(inBattle(), { addCardUses: 9 }), { type: 'useSkill', use: { skill: 'addCard' } })
+    expect(g.run!.stats).toEqual({ rounds: 1, uses: { addCard: 1, raiseRank: 0, changeSuit: 0 }, caught: 1 })
+  })
+})
+
+describe('거래소', () => {
+  it('거래 뒤 체력이 15보다 적으면 살 수 없다', () => {
+    expect(canBuy(atExchange(25).run!, 'skill')).toBe(true)
+    expect(canBuy(atExchange(24).run!, 'skill')).toBe(false)
+    expect(canBuy(atExchange(20).run!, 'fullEnergy')).toBe(true)
+    expect(canBuy(atExchange(19).run!, 'fullEnergy')).toBe(false)
+  })
+  it('품목마다 1번만 산다', () => {
+    const g = go(atExchange(50), { type: 'buy', item: 'fullEnergy' })
+    expect(g.run!.hp).toBe(45)
+    expect(go(g, { type: 'buy', item: 'fullEnergy' })).toBe(g)
+  })
+  it('첫 발각 0% 품목은 카드 추가 스킬이 있어야 진열된다', () => {
+    const g = atExchange(50)
+    expect(itemsOnShelf(g.run!)).not.toContain('safeFirstAdd')
+    expect(go(g, { type: 'buy', item: 'safeFirstAdd' })).toBe(g)
+    const bought = go(g, { type: 'buy', item: 'skill' })
+    expect(bought.run).toMatchObject({ hp: 40, skills: ['changeSuit', 'raiseRank', 'addCard'] })
+    expect(itemsOnShelf(bought.run!)).toContain('safeFirstAdd')
+  })
+  it('효과: 첫 발각 0% 뒤 20%, 마나 5로 시작', () => {
+    const g = go(atExchange(50, 'addCard'), { type: 'buy', item: 'safeFirstAdd' }, { type: 'buy', item: 'fullEnergy' },
+      { type: 'leaveExchange' })
+    expect(g.run!.battle!.energy).toBe(5)
+    expect(catchPercent(g.run!.battle!)).toBe(0)
+    expect(catchPercent(go(g, { type: 'useSkill', use: { skill: 'addCard' } }).run!.battle!)).toBe(20)
+  })
+})
+
+describe('부활', () => {
+  it('체력 50으로 같은 상대와 처음부터. 스킬과 거래소 효과는 유지한다', () => {
+    let g = go(atExchange(50, 'addCard'), { type: 'buy', item: 'safeFirstAdd' }, { type: 'buy', item: 'fullEnergy' },
+      { type: 'leaveExchange' })
+    g = finish(patchBattle(g, { addCardUses: 3, energy: 0, round: 6 }), 0, 12)
+    expect(g.run!.phase).toBe('revive')
+    g = go(g, { type: 'revive' })
+    expect(g.run!.skills).toEqual(['changeSuit', 'addCard'])
+    expect(g.run!.battle).toMatchObject({
+      opponent: 'opponent2', hp: { player: 50, ai: 40 }, energy: 5, addCardUses: 0, firstAddSafe: true, round: 1 })
+    expect(g.daily).toEqual({ date: TODAY, used: 1 })
+  })
+  it('한 런에 1회', () => {
+    const g = go(finish(inBattle(), 0, 5), { type: 'revive' })
+    expect(finish(g, 0, 5).run).toMatchObject({ phase: 'result', won: false })
+  })
+  it('하루 3회, 날짜가 바뀌면 다시 3회', () => {
+    const used: Game = { ...inBattle(), daily: { date: TODAY, used: 3 } }
+    expect(finish(used, 0, 5).run!.phase).toBe('result')
+    expect(finish({ ...used, daily: { date: TODAY, used: 2 } }, 0, 5).run!.phase).toBe('revive')
+    expect(revivesLeftToday(used.daily, '2026-05-02')).toBe(3)
+    expect(finish({ ...used, daily: { date: '2026-04-30', used: 3 } }, 0, 5).run!.phase).toBe('revive')
+  })
+  it('새 런을 시작해도 하루 횟수는 남는다', () => {
+    const g = go(finish(inBattle(), 0, 5), { type: 'revive' }, { type: 'newRun', seed: 9 })
+    expect(revivesLeftToday(g.daily, TODAY)).toBe(2)
+  })
+  it('쓰지 않으면 실패', () => {
+    expect(go(finish(inBattle(), 0, 5), { type: 'giveUp' }).run).toMatchObject({ phase: 'result', won: false })
+  })
+  it('기기의 현지 날짜를 쓴다', () => expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05'))
+})
+
+describe('저장', () => {
+  const settings = { lang: 'en', speed: 'fast' } as const
+  const reload = (g: Game): Game => {
+    const data = parseSave(serialize({ ...g, settings }))
+    expect(data.settings).toEqual(settings)
+    return { run: data.run, daily: data.daily! }
+  }
+
+  it('행동할 때마다 새로고침해도 끝까지 결과가 같다', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      let kept = start(seed)
+      let reloaded = kept
+      const rng = makeRng(seed)
+      for (let i = 0; kept.run!.phase !== 'result'; i++) {
+        expect(i).toBeLessThan(3000)
+        const a = randomAction(kept.run!, rng.int.bind(rng))
+        kept = step(kept, a, TODAY)
+        reloaded = step(reload(reloaded), a, TODAY)
+        expect(reloaded).toEqual(kept)
+      }
+    }
+  })
+  it('같은 행동을 다시 해도 난수가 바뀌지 않는다', () => {
+    const g = inBattle()
+    const a: GameAction = { type: 'useSkill', use: { skill: 'addCard' } }
+    expect(go(reload(g), a)).toEqual(go(g, a))
+  })
+  it('읽을 수 없는 데이터면 새로 시작한다', () => {
+    const good = JSON.parse(serialize({ ...inBattle(), settings }))
+    for (const bad of [null, '', '{', 'null', '[]', '5', JSON.stringify({ ...good, version: SAVE_VERSION + 1 })]) {
+      expect(parseSave(bad)).toEqual(emptySave())
+    }
+  })
+  it('런만 망가졌으면 런만 버린다', () => {
+    const good = JSON.parse(serialize({ ...inBattle(), settings }))
+    expect(parseSave(JSON.stringify(good)).run).not.toBeNull()
+    const breaks: ((run: Record<string, any>) => void)[] = [
+      (r) => (r.battle = null), (r) => (r.battle.hp.player = 'x'), (r) => (r.battle.heat.ai = 99),
+      (r) => r.battle.board.pop(), (r) => (r.battle.hands.player[0].suit = 'spade'), (r) => (r.phase = 'shop'),
+      (r) => (r.battle.result = { kind: 'toString' }), (r) => delete r.stats, (r) => (r.battle.hp.ai = 0),
+    ]
+    for (const breakIt of breaks) {
+      const copy = structuredClone(good)
+      breakIt(copy.run)
+      const data = parseSave(JSON.stringify(copy))
+      expect(data.run).toBeNull()
+      expect(data.settings).toEqual(settings)
+    }
+  })
+  it('저장소가 막혀 있어도 오류가 나지 않는다', () => {
+    const blocked = () => { throw new Error('denied') }
+    expect(loadSave(blocked)).toEqual(emptySave())
+    expect(() => writeSave(blocked, emptySave())).not.toThrow()
+  })
+})
+
+function randomAction(run: Run, int: (n: number) => number): GameAction {
+  switch (run.phase) {
+    case 'pickSkill': {
+      const left = (['addCard', 'raiseRank', 'changeSuit'] as const).filter((s) => !run.skills.includes(s))
+      return { type: 'pickSkill', skill: left[int(left.length)]! }
+    }
+    case 'exchange': {
+      const items = itemsOnShelf(run).filter((i) => canBuy(run, i))
+      return items.length && int(2) ? { type: 'buy', item: items[int(items.length)]! } : { type: 'leaveExchange' }
+    }
+    case 'revive':
+      return { type: 'revive' }
+    default: {
+      const b = run.battle!
+      if (b.result) return { type: 'continue' }
+      const uses = b.skills.flatMap((s) => skillOptions(b, s))
+      if (uses.length && int(2)) return { type: 'useSkill', use: uses[int(uses.length)]! }
+      if (b.street > 0 && int(6) === 0) return { type: 'act', action: { type: 'fold' } }
+      return { type: 'act', action: { type: 'burn', amount: b.held === 'player' && b.street === 0 ? 0 : int(4) } }
+    }
+  }
+}
