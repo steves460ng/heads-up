@@ -1,7 +1,6 @@
 import type { Suit } from '../../core/cards.ts'
 import type { Pix, Theme } from '../types.ts'
 import { ranks } from '../common/ranks.ts'
-import { ending } from './ending.ts'
 import { opponents } from './faces.ts'
 
 /** 왼쪽 절반만 그리고 좌우로 뒤집어 붙인다. */
@@ -274,4 +273,4 @@ const items: Theme['art']['items'] = {
   },
 }
 
-export const art: Theme['art'] = { suits, ranks, opponents, skills, items, heat, heatLarge, ending: ending(suits) }
+export const art: Theme['art'] = { suits, ranks, opponents, skills, items, heat, heatLarge }

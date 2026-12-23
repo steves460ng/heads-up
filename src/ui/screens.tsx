@@ -1,5 +1,5 @@
 /** 전투를 뺀 나머지 화면 */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SUITS } from '../core/cards.ts'
 import {
   ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, OPPONENTS, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
@@ -9,7 +9,7 @@ import { canBuy, currentFoe, isFull, itemsOnShelf, skillOfItem, topLevel, type R
 import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Strings, Theme } from '../themes/types.ts'
-import { Confetti } from './effects.tsx'
+import { Fireworks } from './effects.tsx'
 import { Button, Face, HpBar, Pixels, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
@@ -386,34 +386,6 @@ export function Revive(props: {
   )
 }
 
-/** 런을 이긴 뒤의 결말. 가장 높은 난이도에는 다른 결말이 있다. */
-export function Ending({ run, onNext }: { run: Run; onNext: () => void }) {
-  const { theme, text } = useLook()
-  const id = run.level === MAX_LEVEL ? 'final' : 'normal'
-  const { title, lines } = text.ending[id]
-  return (
-    <main className="screen ending">
-      <Stripes />
-      <div className="scene" style={{ borderColor: theme.colors.panel.base }}>
-        {theme.art.ending[id].map((pix, i) => (
-          <Pixels key={i} pix={pix} />
-        ))}
-      </div>
-      <h2 style={{ color: theme.colors.accent }}>{title}</h2>
-      {lines.map((line, i) => (
-        <p key={i} className="line" style={{ '--i': i } as CSSProperties}>
-          {line}
-        </p>
-      ))}
-      <div className="menu">
-        <Button surface={theme.colors.primary} onClick={onNext}>
-          {text.ending.next}
-        </Button>
-      </div>
-    </main>
-  )
-}
-
 export function Result(props: { run: Run; records: Records; onNext: () => void; onAgain: () => void; onHome: () => void }) {
   const { theme, text } = useLook()
   const { run } = props
@@ -425,8 +397,9 @@ export function Result(props: { run: Run; records: Records; onNext: () => void; 
   return (
     <main className="screen result">
       <Stripes />
-      {run.won && <Confetti />}
-      <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{!run.won ? t.lost : run.level === MAX_LEVEL ? t.wonAll : t.won}</h2>
+      {run.won && <Fireworks />}
+      <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{run.won ? t.won : t.lost}</h2>
+      {run.won && <p>{run.level === MAX_LEVEL ? t.beatAll : t.beat(STAGES.length)}</p>}
       <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(run)][run.won ? 'defeat' : 'victory'])}</p>
       <div className="receipt" style={{ background: colors.panel.base }}>

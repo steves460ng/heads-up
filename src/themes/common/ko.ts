@@ -164,10 +164,10 @@ export function koStrings(own: Own): Strings {
       yes: `${revive}한다`,
       no: '여기서 끝낸다',
     },
-    ending: { ...own.ending, next: '결과 보기' },
     result: {
-      won: '런 성공!',
-      wonAll: '모든 난이도를 이겼다!',
+      won: '축하합니다!',
+      beat: (foes) => `상대 ${foes}명을 모두 꺾었다`,
+      beatAll: '모든 난이도를 이겼다. 이제 당신이 전설이다!',
       lost: '런 실패',
       rounds: '라운드',
       skillUses: '스킬 사용',
