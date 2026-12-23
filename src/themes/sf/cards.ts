@@ -1,0 +1,137 @@
+import type { CardPack } from '../types.ts'
+
+/** SF 테마의 카드. 테마의 나머지가 채워질 때까지 게임에는 나오지 않는다. */
+export const sfCards: CardPack = {
+  colors: {
+    card: { base: '#dce8ec', edge: '#90a8b0' },
+    rank: { damage: '#187828', resource: '#000000', heal: '#d02828', disrupt: '#2850d0' },
+  },
+  suits: {
+    damage: {
+      colors: { '#': '#187838', o: '#0c4418', w: '#ececec', y: '#30c850' },
+      rows: [
+        '..................',
+        '.######...........',
+        '########...y...y..',
+        '###########.y.y...',
+        '##ww#######oyyyyyy',
+        '##ww#######oyyyyyy',
+        '###########.y.y...',
+        '########...y...y..',
+        '.######...........',
+        '..####oo..........',
+        '..####.o..........',
+        '.#####oo..........',
+        '.####.............',
+        '#####.............',
+        '#####.............',
+        '..................',
+      ],
+    },
+    resource: {
+      colors: { '#': '#f09020', k: '#000000' },
+      rows: [
+        '......######......',
+        '....###kkkk###....',
+        '...##kkkkkkkk##...',
+        '..####kkkkkk####..',
+        '.######kkkk######.',
+        '.################.',
+        '.#######kk#######.',
+        '.######kkkk######.',
+        '.#kkkk#kkkk#kkkk#.',
+        '.#kkkk##kk##kkkk#.',
+        '.#kkkkk####kkkkk#.',
+        '.##kkkk####kkkk##.',
+        '..#kkk######kkk#..',
+        '...##k######k##...',
+        '....##########....',
+        '......######......',
+      ],
+    },
+    heal: {
+      colors: { '#': '#d02828', o: '#701018', w: '#ececec', k: '#000000' },
+      rows: [
+        '...##........##...',
+        '...##........##...',
+        '....##......##....',
+        '....##########....',
+        '...##www##www##...',
+        '...##wkw##wkw##...',
+        'ooo##wkw##wkw##ooo',
+        'o..############..o',
+        'o..###ww##ww###..o',
+        'ooo###wwwwww###ooo',
+        'o..###wwwwww###..o',
+        'o..####wwww####..o',
+        'ooo#####ww#####ooo',
+        'o..############..o',
+        'o...##########...o',
+        '..................',
+      ],
+    },
+    disrupt: {
+      colors: { '#': '#2850c8', n: '#081840', c: '#50e0f0', w: '#ececec' },
+      rows: [
+        '..................',
+        '##################',
+        '#ww#ww############',
+        '##################',
+        '#nnnnnnnnnnnnnnnn#',
+        '#nnccnnnnnnnnnnnn#',
+        '#nnccccnnnnnnnnnn#',
+        '#nnnnccnnnnnnnnnn#',
+        '#nnccnnnnnnnnnnnn#',
+        '#nnccnnncccccnnnn#',
+        '#nnnnnnncccccnnnn#',
+        '#nnnnnnnnnnnnnnnn#',
+        '##################',
+        '.......####.......',
+        '.......####.......',
+        '....##########....',
+      ],
+    },
+  },
+  text: {
+    ko: {
+      suits: {
+        damage: { name: '레이저', effect: (n) => `피해 +${n}` },
+        resource: { name: '원자로', effect: (n, heat) => `나는 전력 +${n}. 상대는 다음 라운드를 출력 ${heat}로 시작` },
+        heal: { name: '나노봇', effect: (n) => `선체 ${n} 회복` },
+        disrupt: { name: '해킹', effect: () => '진 쪽은 다음 라운드 첫 공개 때 참기만 가능' },
+      },
+      round: {
+        suitForYou: {
+          resource: (n) => `원자로의 힘: 전력 +${n}`,
+          heal: (n) => `나노봇의 힘: 선체 ${n} 회복`,
+          disrupt: () => '해킹의 힘: 상대는 다음 첫 공개에 참기만',
+        },
+        suitForFoe: {
+          resource: (n) => `상대 원자로의 힘: 출력 ${n}로 시작`,
+          heal: (n) => `상대 나노봇의 힘: 선체 ${n} 회복`,
+          disrupt: () => '상대 해킹의 힘: 나는 다음 첫 공개에 참기만',
+        },
+      },
+    },
+    en: {
+      suits: {
+        damage: { name: 'Laser', effect: (n) => `Damage +${n}` },
+        resource: { name: 'Reactor', effect: (n, heat) => `You gain ${n} energy. A foe starts the next round with ${heat} output` },
+        heal: { name: 'Nanobot', effect: (n) => `Repair ${n} hull` },
+        disrupt: { name: 'Hack', effect: () => 'The loser can only hold at the first reveal next round' },
+      },
+      round: {
+        suitForYou: {
+          resource: (n) => `Reactor power: energy +${n}`,
+          heal: (n) => `Nanobot power: repair ${n} hull`,
+          disrupt: () => 'Hack power: foe must hold first',
+        },
+        suitForFoe: {
+          resource: (n) => `Foe's Reactor: starts with ${n} output`,
+          heal: (n) => `Foe's Nanobot: repairs ${n} hull`,
+          disrupt: () => "Foe's Hack: you must hold first",
+        },
+      },
+    },
+  },
+}

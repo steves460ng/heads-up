@@ -1,0 +1,137 @@
+import type { CardPack } from '../types.ts'
+
+/** 아포칼립스 테마의 카드. 테마의 나머지가 채워질 때까지 게임에는 나오지 않는다. */
+export const apocalypseCards: CardPack = {
+  colors: {
+    card: { base: '#d8c8a0', edge: '#988460' },
+    rank: { damage: '#187828', resource: '#000000', heal: '#d02828', disrupt: '#2850d0' },
+  },
+  suits: {
+    damage: {
+      colors: { '#': '#209038', o: '#0c5020', l: '#80d890', f: '#f07020', y: '#f8d040', w: '#ececec', k: '#000000' },
+      rows: [
+        '........ff........',
+        '.......ffff.......',
+        '......ffyyff......',
+        '......ffyy........',
+        '........ww........',
+        '.......####.......',
+        '.......####.......',
+        '.......####.......',
+        '......#####o......',
+        '.....#######o.....',
+        '.....#l#####o.....',
+        '.....#lwwww#o.....',
+        '.....#lwkkw#o.....',
+        '.....#lwwww#o.....',
+        '.....#######o.....',
+        '.....#######o.....',
+      ],
+    },
+    resource: {
+      colors: { '#': '#e08020', o: '#a05010', l: '#f8c070', k: '#000000' },
+      rows: [
+        '............kkkk..',
+        '...#######..kkkk..',
+        '...#######.####...',
+        '...##...##.####...',
+        '..############oo..',
+        '..#l##########oo..',
+        '..#l#kk#####kkoo..',
+        '..#l##kk###kk#oo..',
+        '..#l###kk#kk##oo..',
+        '..#l####kkk###oo..',
+        '..#l####kkk###oo..',
+        '..#l###kk#kk##oo..',
+        '..#l##kk###kk#oo..',
+        '..###kk#####kkoo..',
+        '..############oo..',
+        '..############oo..',
+      ],
+    },
+    heal: {
+      colors: { '#': '#d02828', o: '#801018', l: '#f09090', w: '#ececec' },
+      rows: [
+        '......oooooo......',
+        '.....oo....oo.....',
+        '.....oo....oo.....',
+        '.....oo....oo.....',
+        '##################',
+        '#ll###############',
+        '#####www##www#####',
+        '#####wwwwwwww#####',
+        '#####wwwwwwww#####',
+        '#####wwwwwwww#####',
+        '######wwwwww######',
+        '#######wwww#######',
+        '########ww########',
+        '##################',
+        'oooooooooooooooooo',
+        'oooooooooooooooooo',
+      ],
+    },
+    disrupt: {
+      colors: { '#': '#2850b8', o: '#102860', l: '#90b0f0' },
+      rows: [
+        '......######......',
+        '....##########....',
+        '...###oo..oo###...',
+        '..##..oo..oo..##..',
+        '.##o...o..o...o##.',
+        '.##oo........oo##.',
+        'ooooo..####..ooooo',
+        'oo.....#ll#.....oo',
+        'oo.....#ll#.....oo',
+        'ooooo..####..ooooo',
+        '.##oo........oo##.',
+        '.##o...o..o...o##.',
+        '..##..oo..oo..##..',
+        '...###oo..oo###...',
+        '....##########....',
+        '......######......',
+      ],
+    },
+  },
+  text: {
+    ko: {
+      suits: {
+        damage: { name: '화염병', effect: (n) => `피해 +${n}` },
+        resource: { name: '연료통', effect: (n, heat) => `나는 물자 +${n}. 상대는 다음 라운드를 광기 ${heat}로 시작` },
+        heal: { name: '구급상자', effect: (n) => `체력 ${n} 회복` },
+        disrupt: { name: '덫', effect: () => '진 쪽은 다음 라운드 첫 공개 때 참기만 가능' },
+      },
+      round: {
+        suitForYou: {
+          resource: (n) => `연료통의 힘: 물자 +${n}`,
+          heal: (n) => `구급상자의 힘: 체력 ${n} 회복`,
+          disrupt: () => '덫의 힘: 상대는 다음 첫 공개에 참기만',
+        },
+        suitForFoe: {
+          resource: (n) => `상대 연료통의 힘: 광기 ${n}로 시작`,
+          heal: (n) => `상대 구급상자의 힘: 체력 ${n} 회복`,
+          disrupt: () => '상대 덫의 힘: 나는 다음 첫 공개에 참기만',
+        },
+      },
+    },
+    en: {
+      suits: {
+        damage: { name: 'Molotov', effect: (n) => `Damage +${n}` },
+        resource: { name: 'Fuel Can', effect: (n, heat) => `You gain ${n} supplies. A foe starts the next round with ${heat} madness` },
+        heal: { name: 'Med Kit', effect: (n) => `Heal ${n} HP` },
+        disrupt: { name: 'Trap', effect: () => 'The loser can only hold at the first reveal next round' },
+      },
+      round: {
+        suitForYou: {
+          resource: (n) => `Fuel Can power: supplies +${n}`,
+          heal: (n) => `Med Kit power: heal ${n} HP`,
+          disrupt: () => 'Trap power: foe must hold first',
+        },
+        suitForFoe: {
+          resource: (n) => `Foe's Fuel Can: starts with ${n} madness`,
+          heal: (n) => `Foe's Med Kit: heals ${n} HP`,
+          disrupt: () => "Foe's Trap: you must hold first",
+        },
+      },
+    },
+  },
+}

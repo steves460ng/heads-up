@@ -160,4 +160,6 @@ AI 상대와 카드 조합으로 싸우는 1:1 전투 로그라이크. 서로 �
 
 숫자 색은 테마가 달라도 역할마다 같다: 피해 초록, 자원 검정, 회복 빨강, 방해 파랑. 테마를 바꿔도 효과를 다시 외우지 않게 하려는 것이다. 카드 바탕은 판타지 양피지, SF 푸른 금속, 아포칼립스 낡은 종이 색으로 구분한다. J, Q, K, A는 세 테마 모두 그대로 쓴다. 높낮이를 바로 알아봐야 하기 때문이다.
 
-새 심볼 8개의 도트와 카드 바탕색은 [art/theme-suits.json](art/theme-suits.json)에 있다.
+영어 이름은 SF가 Laser, Reactor, Nanobot, Hack이고 아포칼립스가 Molotov, Fuel Can, Med Kit, Trap이다.
+
+두 테마의 카드는 `src/themes/sf/cards.ts`와 `src/themes/apocalypse/cards.ts`에 있고, 테마가 완성되기 전이라 아직 게임에는 나오지 않는다. 도트 원본은 [art/theme-suits.json](art/theme-suits.json)이다.
