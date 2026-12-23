@@ -161,10 +161,10 @@ export function enStrings(own: Own): Strings {
       yes: revive,
       no: 'End the run',
     },
-    ending: { ...own.ending, next: 'See results' },
     result: {
-      won: 'Run cleared!',
-      wonAll: 'Every level beaten!',
+      won: 'Congratulations!',
+      beat: (foes) => `You beat all ${foes} foes`,
+      beatAll: 'Every level beaten. You are the legend now!',
       lost: 'Run failed',
       rounds: 'Rounds',
       skillUses: 'Skill uses',

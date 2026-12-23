@@ -3,7 +3,6 @@
  * 평소에는 숨어 있고 움직이는 동안에만 보인다. 움직임을 줄인 기기에서는 나오지 않는다.
  */
 import { useState, type CSSProperties } from 'react'
-import { SUITS } from '../core/cards.ts'
 import type { SkillId } from '../core/config.ts'
 import type { Pix } from '../themes/types.ts'
 import { Pixels } from './parts.tsx'
@@ -90,17 +89,42 @@ function Banner({ color, pix, label }: { color: string; pix: Pix; label: string 
   )
 }
 
-/** 런에 성공하면 네 문양이 흩날린다. */
-export function Confetti() {
-  const { suits } = useLook().theme.art
-  const all = SUITS.flatMap((suit) => [suit, suit, suit])
+const SPARK_SIZE = 29
+/** 가운데에서 퍼지는 불꽃 한 장면. 반지름마다 열두 갈래로 도트를 찍는다. */
+function sparks(radii: readonly number[], drop = 0): Pix {
+  const rows = Array.from({ length: SPARK_SIZE }, () => Array<string>(SPARK_SIZE).fill('.'))
+  const mid = SPARK_SIZE >> 1
+  radii.forEach((r, i) => {
+    for (let k = 0; k < 12; k++) {
+      const angle = (k * Math.PI) / 6
+      const row = rows[mid + Math.round(Math.sin(angle) * r) + drop]
+      if (row) row[mid + Math.round(Math.cos(angle) * r)] = i === radii.length - 1 ? 'w' : 'o'
+    }
+  })
+  return { rows: rows.map((row) => row.join('')), colors: {} }
+}
+const SPARKS = [sparks([0, 1, 2]), sparks([2, 4, 5, 6]), sparks([5, 7, 9, 10]), sparks([9, 11, 13]), sparks([12], 2)]
+const ROCKET: Pix = { rows: ['w', 'o', 'o'], colors: {} }
+/** 터지는 자리. 화면 너비에 대한 가로 위치(%)와 위에서의 거리 */
+const SHOTS = [[15, 130], [86, 96], [20, 220], [82, 200], [10, 84], [90, 150], [17, 170]] as const
+
+/** 런에 성공하면 글 뒤에서 터지는 폭죽. 세 번 되풀이하고 멈춘다. */
+export function Fireworks() {
+  const { colors } = useLook().theme
+  const paints = [colors.accent, colors.danger, colors.energy.on, colors.bar.player, colors.heat]
   return (
-    <div className="confetti" aria-hidden="true">
-      {all.map((suit, i) => (
-        <span key={i} style={{ '--i': (i * 5) % all.length, '--k': i } as CSSProperties}>
-          <Pixels pix={suits[suit]} />
-        </span>
-      ))}
+    <div className="fireworks" aria-hidden="true">
+      {SHOTS.map(([x, y], i) => {
+        const paint = { o: paints[i % paints.length]!, w: colors.text }
+        return (
+          <div key={i} style={{ left: `${x}%`, top: `calc(var(--u) * ${y})`, '--k': i } as CSSProperties}>
+            <span className="rocket"><Pixels pix={{ ...ROCKET, colors: paint }} scale={2} /></span>
+            {SPARKS.map((pix, f) => (
+              <span key={f} className="spark" style={order(f)}><Pixels pix={{ ...pix, colors: paint }} scale={2} /></span>
+            ))}
+          </div>
+        )
+      })}
     </div>
   )
 }

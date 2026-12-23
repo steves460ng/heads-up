@@ -21,9 +21,6 @@ export type ResourceId = 'hp' | 'energy' | 'heat'
 /** 거래소 품목 중 스킬을 뺀 것. 스킬 품목은 스킬의 이름과 그림을 쓴다. */
 export type GoodsId = Exclude<ItemId, 'skill' | 'rareSkill'>
 
-/** 가장 높은 난이도를 이기면 final, 그 밖에는 normal */
-export type EndingId = 'normal' | 'final'
-
 interface Surface {
   base: string
   shade: string
@@ -70,8 +67,6 @@ export interface Theme {
     heat: { on: readonly [Pix, Pix]; off: Pix }
     /** 투지 버튼에 쓰는 큰 그림 */
     heatLarge: Pix
-    /** 런을 이겼을 때의 그림 160×84. 두 장면을 번갈아 보여 준다. */
-    ending: Record<EndingId, readonly [Pix, Pix]>
   }
   text: Record<Lang, Strings>
 }
@@ -227,14 +222,11 @@ export interface Strings {
     yes: string
     no: string
   }
-  ending: Record<EndingId, { title: string; lines: readonly [string, string] }> & {
-    /** 결과 화면으로 넘어간다 */
-    next: string
-  }
   result: {
     won: string
-    /** 가장 높은 난이도를 이겼을 때 */
-    wonAll: string
+    /** 이겼을 때 제목 아래의 한 줄. beatAll은 가장 높은 난이도를 이겼을 때 */
+    beat: (foes: number) => string
+    beatAll: string
     lost: string
     rounds: string
     skillUses: string

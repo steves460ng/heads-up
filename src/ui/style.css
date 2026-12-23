@@ -200,7 +200,7 @@ button:disabled { cursor: default; }
 .stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
 .stripes i { display: block; height: calc(var(--u) * 6); }
 .menu { display: flex; flex-direction: column; gap: calc(var(--u) * 10); width: 100%; margin-top: calc(var(--u) * 16); }
-.intro, .levels, .pick, .meet, .exchange, .revive, .ending, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.intro, .levels, .pick, .meet, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
 .intro h1 { margin-top: calc(var(--u) * 20); }
 .story { margin-top: calc(var(--u) * 16); }
@@ -209,7 +209,7 @@ button:disabled { cursor: default; }
 .meet .menu { margin-top: 0; }
 .intro-faces { display: flex; gap: calc(var(--u) * 20); margin: calc(var(--u) * 28) 0; }
 .suit-row { display: flex; gap: calc(var(--u) * 24); }
-.levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .ending .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
+.levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
 .icon { display: flex; flex: none; justify-content: center; width: calc(var(--u) * 48); }
 .row-text { display: flex; flex: 1; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; text-align: left; }
 .row-head { display: flex; justify-content: space-between; }
@@ -230,12 +230,10 @@ button:disabled { cursor: default; }
 .result { gap: calc(var(--u) * 16); }
 .result .receipt { width: 100%; padding-block: calc(var(--u) * 12); }
 .result { position: relative; overflow: hidden; }
-.ending { gap: calc(var(--u) * 16); }
-.ending .scene { position: relative; margin-top: calc(var(--u) * 16); border: calc(var(--dot) * 2) solid; }
-.ending .scene svg { display: block; }
-.ending .scene svg + svg { position: absolute; top: 0; left: 0; visibility: hidden; }
-.confetti { position: absolute; inset: 0; pointer-events: none; }
-.confetti span { position: absolute; top: 0; left: calc(3% + var(--k) * 7.6%); visibility: hidden; }
+.result { isolation: isolate; }
+.fireworks { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.fireworks > div, .fireworks span { position: absolute; }
+.fireworks span { visibility: hidden; transform: translate(-50%, -50%); }
 .settings { display: flex; flex-direction: column; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 24); }
 .settings .receipt { display: flex; flex-direction: column; gap: calc(var(--u) * 6); padding-block: calc(var(--u) * 10); }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 6); }
@@ -260,7 +258,8 @@ button:disabled { cursor: default; }
   .strike.ai { --far: calc(var(--u) * -100); }
   .big-hit .hurt { animation-duration: calc(1400ms * var(--pace)); }
   .face.down { animation: down calc(900ms * var(--pace)) step-end; }
-  .confetti span { animation: rain 1600ms step-end calc(var(--i) * 130ms) 2; }
+  .rocket { animation: rocket 2800ms step-end calc(var(--k) * 400ms) 3; }
+  .spark { animation: spark 2800ms step-end calc(var(--k) * 400ms + 420ms + var(--i) * 140ms) 3; }
   .burst { animation: show calc(300ms * var(--pace)) step-end; }
   .hurt { animation: hurt calc(1000ms * var(--pace)) step-end; }
   .alarm > * { animation: hurt calc(900ms * var(--pace)) step-end; }
@@ -269,8 +268,6 @@ button:disabled { cursor: default; }
   .item { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) + 1) * 90ms * var(--pace)); }
   .flame.lit { animation: ignite calc(240ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
   .flame.lit svg:first-child { animation: blink 900ms step-end infinite; }
-  .ending .scene svg + svg { visibility: visible; animation: blink 1200ms step-end infinite; }
-  .ending .line { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) * 1200ms + 500ms) * var(--pace)); }
   .flame.lit svg + svg { animation: blink 900ms step-end infinite -450ms; }
 }
 @keyframes deal {
@@ -310,13 +307,15 @@ button:disabled { cursor: default; }
   75% { clip-path: inset(0 0 calc(var(--u) * 16) 0); transform: translateY(calc(var(--u) * 16)); }
   100% { clip-path: inset(0 0 calc(var(--u) * 24) 0); transform: translateY(calc(var(--u) * 24)); }
 }
-@keyframes rain {
-  0% { visibility: visible; transform: translateY(0); }
-  20% { visibility: visible; transform: translateY(calc(var(--u) * 110)); }
-  40% { visibility: visible; transform: translateY(calc(var(--u) * 230)); }
-  60% { visibility: visible; transform: translateY(calc(var(--u) * 360)); }
-  80% { visibility: visible; transform: translateY(calc(var(--u) * 500)); }
-  100% { visibility: hidden; }
+@keyframes rocket {
+  0% { visibility: visible; transform: translate(-50%, calc(var(--u) * 90)); }
+  5% { visibility: visible; transform: translate(-50%, calc(var(--u) * 50)); }
+  10% { visibility: visible; transform: translate(-50%, calc(var(--u) * 18)); }
+  15%, 100% { visibility: hidden; }
+}
+@keyframes spark {
+  0% { visibility: visible; }
+  5%, 100% { visibility: hidden; }
 }
 @keyframes fly {
   0% { visibility: visible; transform: translateY(calc(var(--far) * 2)); }
