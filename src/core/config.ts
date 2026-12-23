@@ -41,7 +41,7 @@ export const CONFIG = {
   /** 마나를 내고 직접 쓰는 스킬 */
   skills: {
     addCard: { cost: 3, lastStreet: 2 },
-    raiseRank: { cost: 3, lastStreet: 1 },
+    raiseRank: { cost: 1, lastStreet: 1 },
     changeSuit: { cost: 1, lastStreet: 2 },
     /** 손 카드 1장을 버리고 덱에서 새로 뽑는다 */
     swapCard: { cost: 2, lastStreet: 2 },

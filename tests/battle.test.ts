@@ -161,7 +161,7 @@ describe('스킬', () => {
   })
   it('마나가 모자라거나 없는 스킬은 쓸 수 없다', () => {
     expect(canUseSkill(withSkills({ energy: 2 }), { skill: 'addCard' })).toBe(false)
-    expect(canUseSkill(withSkills({ energy: 2 }), { skill: 'raiseRank', index: 0 })).toBe(false)
+    expect(canUseSkill(withSkills({ energy: 0 }), { skill: 'raiseRank', index: 0 })).toBe(false)
     expect(canUseSkill(withSkills({ energy: 0 }), { skill: 'changeSuit', index: 0, suit: 'damage' })).toBe(false)
     expect(canUseSkill(withSkills({ skills: ['addCard'] }), { skill: 'raiseRank', index: 0 })).toBe(false)
   })
