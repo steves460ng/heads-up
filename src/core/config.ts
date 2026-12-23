@@ -1,6 +1,10 @@
 /** 절대 물러나지 않는 성격의 retreatAt */
 export const NEVER_RETREAT = 9999
 
+/** 앞의 두 상대와 뒤의 두 상대가 나오는 무리 */
+const EARLY = ['coward', 'bluffer', 'charger', 'honest'] as const
+const LATE = ['rock', 'ambusher', 'fickle', 'avenger', 'mimic'] as const
+
 /**
  * 조정할 수 있는 모든 수치. 확률은 %, 승률은 천분율(‰)이며 모두 정수다.
  */
@@ -51,10 +55,12 @@ export const CONFIG = {
   },
   caught: { basePercent: 10, stepPercent: 10, damage: 5 },
 
-  /** 만나는 순서. 단계마다 pool에서 한 명이 나온다. */
+  /** 만나는 순서. 단계마다 pool에서 한 명이 나오고, 한 런에 같은 상대가 두 번 나오지 않는다. */
   stages: [
-    { hp: 30, pool: ['coward', 'bluffer', 'charger', 'honest'] },
-    { hp: 40, pool: ['rock', 'ambusher', 'fickle', 'avenger', 'mimic'] },
+    { hp: 20, pool: EARLY },
+    { hp: 25, pool: EARLY },
+    { hp: 30, pool: LATE },
+    { hp: 40, pool: LATE },
     { hp: 50, pool: ['ruler'] },
   ],
 
@@ -64,14 +70,14 @@ export const CONFIG = {
    * - sense: 판단력(%). 양수면 성격 값을 ai.seasoned로, 음수면 ai.clumsy로 그만큼 당긴다
    */
   levels: [
-    { foeHp: -10, sense: -50 },
+    { foeHp: -8, sense: -50 },
     { foeHp: 0, sense: 0 },
     { foeHp: 3, sense: 20 },
-    { foeHp: 6, sense: 40 },
-    { foeHp: 15, sense: 60 },
+    { foeHp: 5, sense: 40 },
+    { foeHp: 12, sense: 60 },
   ],
 
-  run: { healAfterWin: 20, skillChoices: 3, maxSkills: 3 },
+  run: { healAfterWin: 30, skillChoices: 3, maxSkills: 3 },
   exchange: {
     minHpAfter: 15,
     prices: { skill: 10, rareSkill: 20, safeFirstAdd: 5, fullEnergy: 5 },

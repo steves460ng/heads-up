@@ -265,7 +265,7 @@ if (import.meta.main && isMainThread) {
       `| ${pct(n.foeFolds, n.rounds).padStart(6)}`, heat(n.weak), heat(n.strong))
   }
 
-  console.log(`\n[런, 난이도 ${BASE_LEVEL}, 상대 3명, 스킬은 무작위로 고름, 오차 약 ${error(RUNS)}]`)
+  console.log(`\n[런, 난이도 ${BASE_LEVEL}, 상대 ${STAGES.length}명, 스킬은 무작위로 고름, 오차 약 ${error(RUNS)}]`)
   for (const [name, label] of [['run', '부활 없이'], ['revive', '부활 1회']] as const) {
     const t = runs(name)
     row(label, `성공 ${pct(t.won, t.count)}`, `런당 라운드 ${(t.rounds / t.count).toFixed(1)}`,

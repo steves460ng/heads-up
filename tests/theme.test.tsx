@@ -75,7 +75,7 @@ function allScreens(theme: Theme, lang: Lang): string {
     <PickSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'extraDamage'], offer: ['changeSuit', 'reduceDamage'] })} onPick={noop} onSkip={noop} />,
     <SwapSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'surviveOnce'], survived: true })} incoming="changeSuit" price={10} onDrop={noop} onBack={noop} />,
     <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} onSkip={noop} />,
-    ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: [who, who, who] })} onFight={noop} />),
+    ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: OPPONENTS.slice(0, 5).map(() => who) })} onFight={noop} />),
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: ['addCard', 'raiseRank'], stock: { skill: 'changeSuit', rare: true } })} onBuy={noop} onLeave={noop} />,
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
     <Revive run={run()} leftInRun={1} leftToday={2} allowed onYes={noop} onNo={noop} />,

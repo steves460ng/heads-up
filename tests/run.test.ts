@@ -29,18 +29,22 @@ const atExchange = (hp = 30, second: SkillId = 'raiseRank', stock: Run['stock'] 
   patch(go(offer(finish(inBattle('changeSuit'), 1, 0), second), { type: 'pickSkill', skill: second }), { hp, stock })
 
 describe('런', () => {
-  it('일반 스킬 3개 중 1개를 고르고, 소개를 본 뒤 체력 30인 상대와 싸운다', () => {
+  it('일반 스킬 3개 중 1개를 고르고, 소개를 본 뒤 체력 20인 상대와 싸운다', () => {
     const fresh = start()
     expect(new Set(fresh.run!.offer).size).toBe(3)
     const { run } = inBattle()
     expect(run).toMatchObject({ phase: 'battle', skills: ['addCard'], stage: 0 })
-    expect(run!.battle).toMatchObject({ opponent: run!.foes[0], hp: { player: 50, ai: 30 }, energy: 3 })
+    expect(run!.battle).toMatchObject({ opponent: run!.foes[0], hp: { player: 50, ai: 20 }, energy: 3 })
   })
-  it('상대는 단계마다 정해진 무리에서 고루 나오고 세 번째는 항상 지배자다', () => {
+  it('상대는 단계마다 정해진 무리에서 고루 나오고, 겹치지 않으며, 마지막은 항상 지배자다', () => {
     const met = STAGES.map(() => new Set<string>())
-    for (let seed = 0; seed < 300; seed++) start(seed).run!.foes.forEach((foe, i) => met[i]!.add(foe))
+    for (let seed = 0; seed < 300; seed++) {
+      const { foes } = start(seed).run!
+      expect(new Set(foes).size).toBe(5)
+      foes.forEach((foe, i) => met[i]!.add(foe))
+    }
     expect(met.map((s) => [...s].sort())).toEqual(STAGES.map((s) => [...s.pool].sort()))
-    expect(STAGES[2]!.pool).toEqual(['ruler'])
+    expect(STAGES[4]!.pool).toEqual(['ruler'])
   })
   it('제시한 스킬만 고를 수 있고, 가진 스킬과 희귀 스킬은 제시하지 않는다', () => {
     for (let seed = 0; seed < 200; seed++) {
@@ -52,25 +56,31 @@ describe('런', () => {
       expect(finish(picked, 20, 0).run!.offer).not.toContain(g.run!.offer[0])
     }
   })
-  it('이기면 20 회복(최대 50)하고 스킬을 고른 뒤 거래소로 간다', () => {
-    const won = finish(inBattle(), 20, 0)
+  it('이기면 30 회복(최대 50)하고 스킬을 고른 뒤 거래소로 간다', () => {
+    const won = finish(inBattle(), 10, 0)
     expect(won.run).toMatchObject({ phase: 'pickSkill', hp: 40, stage: 1 })
     expect(finish(inBattle(), 40, 0).run!.hp).toBe(50)
     expect(go(offer(won, 'changeSuit'), { type: 'pickSkill', skill: 'changeSuit' }).run).toMatchObject({
       phase: 'exchange', skills: ['addCard', 'changeSuit'] })
   })
-  it('체력은 이어지고 다음 상대는 체력 40, 마나와 발각 확률은 초기화', () => {
+  it('체력은 이어지고 다음 상대는 체력 25, 마나와 발각 확률은 초기화', () => {
     const { run } = go(atExchange(33), { type: 'leaveExchange' }, { type: 'fight' })
     expect(run!.battle).toMatchObject({
-      opponent: run!.foes[1], hp: { player: 33, ai: 40 }, energy: 3, addCardUses: 0, round: 1 })
+      opponent: run!.foes[1], hp: { player: 33, ai: 25 }, energy: 3, addCardUses: 0, round: 1 })
   })
-  it('두 번째 상대 뒤에도 거래소에 들르고, 체력 50인 세 번째를 이기면 성공', () => {
-    let g = finish(go(atExchange(), { type: 'leaveExchange' }, { type: 'fight' }), 5, 0)
-    expect(g.run).toMatchObject({ phase: 'pickSkill', stage: 2, hp: 25 })
-    g = go(g, { type: 'pickSkill', skill: g.run!.offer[0]! })
-    expect(g.run!.phase).toBe('exchange')
-    g = go(g, { type: 'leaveExchange' }, { type: 'fight' })
-    expect(g.run!.battle).toMatchObject({ opponent: 'ruler', hp: { player: 25, ai: 50 } })
+  it('이길 때마다 거래소에 들르고, 체력이 점점 많아지는 다섯 명을 모두 이기면 성공', () => {
+    let g = go(atExchange(), { type: 'leaveExchange' }, { type: 'fight' })
+    const met = [20, 25]
+    for (let stage = 2; stage < 5; stage++) {
+      g = finish(g, 5, 0)
+      expect(g.run).toMatchObject({ phase: 'pickSkill', stage, hp: 35 })
+      g = go(g, isFull(g.run!) ? { type: 'skipSkill' } : { type: 'pickSkill', skill: g.run!.offer[0]! })
+      expect(g.run!.phase).toBe('exchange')
+      g = go(g, { type: 'leaveExchange' }, { type: 'fight' })
+      met.push(g.run!.battle!.hp.ai)
+    }
+    expect(met).toEqual([20, 25, 30, 40, 50])
+    expect(g.run!.battle!.opponent).toBe('ruler')
     expect(finish(g, 5, 0).run).toMatchObject({ phase: 'result', won: true })
   })
   it('버티는 스킬은 한 런에 한 번뿐이고 부활해도 돌아오지 않는다', () => {
@@ -249,7 +259,7 @@ describe('부활', () => {
     g = go(g, { type: 'revive' })
     expect(g.run!.skills).toEqual(['changeSuit', 'addCard'])
     expect(g.run!.battle).toMatchObject({
-      opponent: g.run!.foes[1], hp: { player: CONFIG.revive.hp, ai: 40 }, energy: 5, addCardUses: 0, firstAddSafe: true, round: 1 })
+      opponent: g.run!.foes[1], hp: { player: CONFIG.revive.hp, ai: 25 }, energy: 5, addCardUses: 0, firstAddSafe: true, round: 1 })
     expect(g.daily).toEqual({ date: TODAY, used: 1 })
   })
   it('한 런에 1회', () => {
@@ -304,7 +314,7 @@ describe('기록', () => {
   it('런이 끝날 때 한 번만 세고, 부활하면 따로 센다', () => {
     const last = (over: Partial<Run> = {}) => {
       const g = go(atExchange(50), { type: 'leaveExchange' }, { type: 'fight' })
-      return patch(g, { stage: 2, stats: { ...g.run!.stats, rounds: 12 }, ...over })
+      return patch(g, { stage: STAGES.length - 1, stats: { ...g.run!.stats, rounds: 12 }, ...over })
     }
     const won = finish(last(), 10, 0)
     expect(won.records.levels[BASE_LEVEL - 1]).toEqual({ runs: 1, wins: 1, pureWins: 1, fewestRounds: 12 })
@@ -408,6 +418,25 @@ describe('저장', () => {
     old.version = 5
     delete old.revives
     expect(parseSave(JSON.stringify(old))).toEqual(now)
+  })
+  it('상대가 3명이던 버전 6의 저장은 지금 상대와 남은 순서를 지키고, 견줄 수 없는 최소 라운드만 비운다', () => {
+    const data = { ...inBattle(), settings }
+    const levels = newRecords().levels.map((l) => ({ ...l, runs: 3, wins: 2, fewestRounds: 9 }))
+    const old = (run: object) => {
+      const raw = JSON.parse(serialize({ ...data, records: { ...newRecords(), levels } }))
+      return parseSave(JSON.stringify({ ...raw, version: 6, run: { ...raw.run, foes: ['coward', 'rock', 'ruler'], ...run } }))
+    }
+    const stats = { ...data.run!.stats, rounds: 6 }
+    for (const [stage, opponent, now, rounds] of [[0, 'coward', 0, 6], [1, 'rock', 2, 10], [2, 'ruler', 4, 10]] as const) {
+      const battle = { ...data.run!.battle!, opponent }
+      const { run, records } = old({ stage, stats, battle })
+      expect(run).toMatchObject({ phase: 'battle', stage: now, stats: { rounds }, battle })
+      expect([0, 2, 4].map((i) => run!.foes[i])).toEqual(['coward', 'rock', 'ruler'])
+      expect(new Set(run!.foes).size).toBe(5)
+      expect(records.levels[0]).toMatchObject({ runs: 3, wins: 2, fewestRounds: null })
+    }
+    expect(old({ phase: 'result', won: true, stage: 2 })).toMatchObject({ run: null, records: { levels: [{ wins: 2 }, {}, {}, {}, {}] } })
+    expect(old({ foes: ['coward', 'ruler', 'rock'] }).run).toBeNull()
   })
   it('부활 횟수는 고른 대로 남고, 고를 수 없는 값이면 기본값으로 돌린다', () => {
     const save = (revives: unknown) => parseSave(JSON.stringify({ ...JSON.parse(serialize({ ...inBattle(), settings })), revives }))
