@@ -21,6 +21,10 @@ html {
 #root { overflow-x: clip; }
 
 .app {
+  /* 버튼을 오래 눌러도 글자가 선택되거나 복사 메뉴가 뜨지 않게 한다. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   --dot: calc(var(--u) * 2);
   width: calc(var(--u) * 360);
   min-height: 100dvh;
@@ -135,7 +139,7 @@ button:disabled { cursor: default; }
 .lower { display: flex; flex-direction: column; gap: calc(var(--u) * 4); height: calc(var(--u) * 252); }
 .lower > .wide { margin-top: auto; }
 .hand-line { white-space: nowrap; margin-top: calc(var(--u) * 2); }
-.skills { position: relative; display: grid; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
+.skills { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
 .skills .empty { display: flex; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; }
 .skills .auto { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; text-align: center; }
 .skills .button { width: 100%; height: calc(var(--u) * 58); }
