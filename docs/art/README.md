@@ -10,6 +10,7 @@
 | `fantasy-four-expressions.png` | 쿠르그(오크), 알든 경(기사), 삐끗(고블린), 이끼눈(가고일)의 표정 4가지 |
 | `fantasy-cast.png` | 판타지 10명 |
 | `theme-suits.png` | 세 테마의 카드 심볼 12개 |
+| `theme-suits.json` | SF와 아포칼립스 심볼의 도트와 색 데이터 |
 | `sf-cast.png` | SF 10명 |
 | `apocalypse-cast.png` | 아포칼립스 10명 |
 

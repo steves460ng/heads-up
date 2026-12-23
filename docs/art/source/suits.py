@@ -76,3 +76,9 @@ if __name__=='__main__':
         for i,su in enumerate('dtpk'):
             tcard(s,148+i*104,y,'AKQJ'[i],su,pk,ba,ed); s.t(176+i*104,y+82,nm[i],W,'c')
     s.i.resize((1680,1200),0).save('theme_suits.png')
+    # 코드로 옮길 때 쓰는 도트 데이터. Pix 형식(rows, colors)과 같다.
+    import json
+    role=dict(d='damage',t='resource',p='heal',k='disrupt')
+    def pix(p): used=set(''.join(p[0])); return dict(colors={c:v.lower() for c,v in p[1].items() if c in used},rows=list(p[0]))
+    out={n:dict(card=dict(base=ba.lower(),edge=ed.lower()),suits={role[k]:pix(pk[k]) for k in 'dtpk'}) for n,pk,ba,ed in [('sf',SF,T[1][3],T[1][4]),('apocalypse',AP,T[2][3],T[2][4])]}
+    open('../theme-suits.json','w').write(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
