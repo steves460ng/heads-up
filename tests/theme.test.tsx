@@ -4,13 +4,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Battle, RoundResult } from '../src/core/battle.ts'
 import { SUITS } from '../src/core/cards.ts'
-import { OPPONENTS, SKILLS } from '../src/core/config.ts'
+import { OPPONENTS, SKILLS, type SkillId } from '../src/core/config.ts'
 import { newGame, step, type Run } from '../src/core/run.ts'
 import { LANGS, type Lang } from '../src/core/save.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
-import { BattleScreen, type Stage } from '../src/ui/BattleScreen.tsx'
+import { BattleScreen, type Scene, type Stage } from '../src/ui/BattleScreen.tsx'
 import { Exchange, Intro, Meet, NewRun, PickSkill, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
@@ -54,8 +54,8 @@ const skills = SKILLS
 const allSuits = { player: cards('Ad Kr'), ai: cards('Qh Jx') }
 
 function allScreens(theme: Theme, lang: Lang): string {
-  const fight = (b: Battle, stage: Stage = 'choose') => (
-    <BattleScreen battle={b} foeIndex={0} stage={stage} onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
+  const fight = (b: Battle, stage: Stage = 'choose', scene: Scene | null = null) => (
+    <BattleScreen battle={b} foeIndex={0} stage={stage} scene={scene} onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
   )
   const screens = [
     <Intro hasRun revivesLeft={2} onNew={noop} onResume={noop} onSettings={noop} />,
@@ -73,6 +73,9 @@ function allScreens(theme: Theme, lang: Lang): string {
     fight(battle({ hands: allSuits }, { skills })),
     fight(battle({ hands: allSuits, held: 'player' }, { skills }), 'think'),
     fight(battle({}, { opponent: 'ruler' })),
+    fight(battle({ street: 2, hands: allSuits }, { skills }), 'skill', { use: { skill: 'addCard' }, myBurn: 0, winner: null }),
+    fight(battle({ street: 2, hands: allSuits }), 'flip', { use: null, myBurn: 0, winner: null }),
+    fight(battle({ street: 2, hands: allSuits }), 'strike', { use: null, myBurn: 0, winner: 'ai' }),
     fight(battle({ street: 1, lastActions: { player: { type: 'burn', amount: 0 }, ai: { type: 'burn', amount: 2 } } }), 'reveal'),
     ...results.map((result) => fight(battle({ street: 2, result, hands: allSuits }))),
     fight(battle({ street: 2, result: results[3]!, hands: allSuits, hp: { player: 9, ai: 0 } })),
@@ -114,6 +117,25 @@ function checkPix(value: unknown, path: string): void {
   expect(new Set(rows.map((r) => r.length)).size, path).toBe(1)
   for (const dot of new Set(rows.join(''))) expect(dot === '.' || dot === '#' || dot in colors, `${path} ${dot}`).toBe(true)
 }
+
+describe('스킬 칸', () => {
+  /** 칸마다 스킬 이름이나 빈칸 */
+  const slots = (owned: readonly SkillId[]) => {
+    const html = renderToStaticMarkup(
+      <LookProvider theme={fake} lang="en">
+        <BattleScreen battle={battle({}, { skills: [...owned] })} foeIndex={0} stage="choose" onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
+      </LookProvider>,
+    )
+    const row = html.slice(html.indexOf('class="skills"'), html.indexOf('askBurn'))
+    return row.match(/en\.skills\.\w+\.name|en\.common\.emptySlot/g)!.map((name) => name.split('.')[2])
+  }
+  it('스킬마다 칸이 정해져 있고, 얻은 순서나 다른 스킬과 상관없다', () => {
+    expect(slots([])).toEqual(['emptySlot', 'emptySlot', 'emptySlot'])
+    expect(slots(['changeSuit'])).toEqual(['emptySlot', 'emptySlot', 'changeSuit'])
+    expect(slots(['changeSuit', 'extraDamage', 'addCard'])).toEqual(['addCard', 'emptySlot', 'changeSuit'])
+    expect(slots(SKILLS)).toEqual(['addCard', 'raiseRank', 'changeSuit'])
+  })
+})
 
 describe('테마', () => {
   it.each(LANGS)('%s: 테마를 바꾸면 판타지 테마의 문구와 색이 남지 않는다', (lang) => {

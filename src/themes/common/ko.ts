@@ -113,6 +113,7 @@ export function koStrings(own: Own): Strings {
       noOption: '지금 바꿀 수 있는 카드가 없다',
     },
     round: {
+      foeHand: '상대 패',
       wonWith: (hand) => `${hand}!`,
       lostTo: (hand) => `상대의 ${hand}`,
       tie: '비겼다',

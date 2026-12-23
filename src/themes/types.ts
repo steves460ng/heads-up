@@ -161,6 +161,8 @@ export interface Strings {
     noOption: string
   }
   round: {
+    /** 카드를 펼칠 때 상대 패의 이름표 */
+    foeHand: string
     wonWith: (hand: string) => string
     lostTo: (hand: string) => string
     tie: string

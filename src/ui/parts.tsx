@@ -1,5 +1,5 @@
 /** 여러 화면이 함께 쓰는 조각. 크기 단위 u는 화면 폭 360일 때 1px이고, 도트 하나는 2u다. */
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { SUITS, type Card, type Rank, type Suit } from '../core/cards.ts'
 import { CONFIG, isActive, type OpponentId, type SkillId } from '../core/config.ts'
 import type { FaceRank, Mood, Pix, Strings, Theme } from '../themes/types.ts'
@@ -74,13 +74,14 @@ export const rankName = (text: Strings, rank: number) =>
   isFace(rank as Rank) ? text.ranks[rank as FaceRank] : String(rank)
 export const cardName = (text: Strings, card: Card) => `${text.suits[card.suit].name} ${rankName(text, card.rank)}`
 
-export function CardFace({ card, className = '' }: { card: Card; className?: string }) {
+/** mark는 이긴 다섯 장을 두르는 색 */
+export function CardFace({ card, className = '', mark }: { card: Card; className?: string; mark?: string | undefined }) {
   const { theme, text } = useLook()
   const { base, edge } = theme.colors.card
   return (
     <div
-      className={`card ${className}`}
-      style={{ background: base, '--edge': edge } as CSSProperties}
+      className={`card ${mark ? 'marked' : ''} ${className}`}
+      style={{ background: base, '--edge': edge, '--mark': mark } as CSSProperties}
       role="img"
       aria-label={cardName(text, card)}
     >
@@ -112,16 +113,32 @@ export function EmptySlot({ color }: { color: string }) {
   return <div className="card slot" style={{ color }} role="img" aria-label={text.common.emptySlot} />
 }
 
-/** 체력 막대. 도트 단위로 채운다. 조금이라도 남아 있으면 한 칸은 켠다. */
+/** 값이 바뀌기 바로 전의 값. 처음에는 지금 값과 같다. */
+function useBefore(now: number): number {
+  const [seen, setSeen] = useState({ now, before: now })
+  if (seen.now === now) return seen.before
+  setSeen({ now, before: seen.now })
+  return seen.now
+}
+
+/** 체력 막대. 도트 단위로 채운다. 조금이라도 남아 있으면 한 칸은 켠다. 줄어든 만큼은 하얗게 깜빡이다 사라진다. */
 export function HpBar({ now, max, dots, color }: { now: number; max: number; dots: number; color: string }) {
   const { theme } = useLook()
   const { empty, frame, gloss } = theme.colors.bar
   const inner = dots - 2
   const filled = Math.ceil((now * inner) / max)
+  const lost = Math.ceil((useBefore(now) * inner) / max)
   const line = (on: string) =>
     `f${Array.from({ length: inner }, (_, i) => (i >= filled || i % 3 === 2 ? 'e' : on)).join('')}f`
   const edge = 'f'.repeat(dots)
-  return <Pixels pix={{ rows: [edge, line('g'), line('c'), line('c'), edge], colors: { f: frame, e: empty, g: gloss, c: color } }} />
+  const ghost = `.${Array.from({ length: inner }, (_, i) => (i >= filled && i < lost && i % 3 !== 2 ? 'g' : '.')).join('')}.`
+  const none = '.'.repeat(dots)
+  return (
+    <div className="hp-bar">
+      <Pixels pix={{ rows: [edge, line('g'), line('c'), line('c'), edge], colors: { f: frame, e: empty, g: gloss, c: color } }} />
+      {lost > filled && <Pixels key={now} className="drain" pix={{ rows: [none, ghost, ghost, ghost, none], colors: { g: gloss } }} />}
+    </div>
+  )
 }
 
 /** 투지는 항상 9칸. */
@@ -129,11 +146,12 @@ export function HeatRow({ heat }: { heat: number }) {
   const { theme, text } = useLook()
   const { on, off } = theme.art.heat
   const { max } = CONFIG.heat
+  const before = useBefore(heat)
   return (
     <div className="heat-row" role="img" aria-label={`${text.resources.heat} ${text.common.outOf(heat, max)}`}>
       {Array.from({ length: max }, (_, i) =>
         i < heat ? (
-          <span key={i} className="flame lit">
+          <span key={i} className="flame lit" style={{ '--i': Math.max(0, i - before) } as CSSProperties}>
             <Pixels pix={on[0]} />
             <Pixels pix={on[1]} />
           </span>

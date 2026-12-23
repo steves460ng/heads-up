@@ -137,8 +137,8 @@ export const CONFIG = {
 
   /** 화면 연출 시간(ms). */
   speeds: {
-    normal: { think: 650, reveal: 850 },
-    fast: { think: 200, reveal: 350 },
+    normal: { skill: 700, think: 650, reveal: 850, flip: 1000, strike: 400, pace: 1 },
+    fast: { skill: 300, think: 200, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
   },
 } as const
 

@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CONFIG } from '../core/config.ts'
 import { localDate, newDaily, revivesLeftToday, step, type Game, type GameAction } from '../core/run.ts'
+import type { Battle, SkillUse } from '../core/battle.ts'
 import { emptySave, loadSave, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
-import { BattleScreen, type Stage } from './BattleScreen.tsx'
+import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
 import { fitPixels } from './pixels.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
 import { LookProvider } from './theme.tsx'
@@ -19,11 +20,30 @@ const gameOf = (data: SaveData): Game => ({
   cleared: data.cleared,
 })
 
+const SKIPPABLE: readonly Stage[] = ['skill', 'flip', 'strike']
+
+/** 행동 뒤에 차례로 보여 줄 연출 */
+function stagesOf(action: GameAction, result: string | undefined): Exclude<Stage, 'choose'>[] {
+  if (action.type === 'useSkill') return ['skill']
+  if (action.type !== 'act') return []
+  if (result === 'showdown') return ['think', 'reveal', 'flip', 'strike']
+  return result === 'tie' ? ['think', 'reveal', 'flip'] : ['think', 'reveal']
+}
+
+/** 이미 정해진 결과에서 연출에 필요한 것만 꺼낸다. */
+const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene => ({
+  use,
+  myBurn: lastActions?.player.type === 'burn' ? lastActions.player.amount : 0,
+  winner: result?.kind === 'showdown' ? result.winner : null,
+})
+
 export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [data, setData] = useState(() => loadSave(storage))
   /** 연출이 끝날 때까지 보여 줄 행동 전 상태 */
   const [before, setBefore] = useState<Game | null>(null)
   const [stage, setStage] = useState<Stage>('choose')
+  /** 지금 연출하는 스킬 */
+  const [use, setUse] = useState<SkillUse | null>(null)
   const [atHome, setAtHome] = useState(true)
   /** 새 런의 테마와 난이도를 고르는 중. 값은 미리 보는 테마 */
   const [picking, setPicking] = useState<Theme | null>(null)
@@ -57,6 +77,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     timers.current.forEach(clearTimeout)
     timers.current = []
     setBefore(null)
+    setUse(null)
     setStage('choose')
   }
 
@@ -67,14 +88,18 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     if (next === game) return
     // 결과를 먼저 저장하고 나서 연출한다. 중간에 새로고침해도 결과는 그대로다.
     store({ ...latest.current, ...next })
-    if (action.type !== 'act') return
-    const { think, reveal } = CONFIG.speeds[latest.current.settings.speed]
+    const stages = stagesOf(action, next.run?.battle?.result?.kind)
+    if (!stages.length) return
+    const speed = CONFIG.speeds[latest.current.settings.speed]
     setBefore(game)
-    setStage('think')
-    timers.current = [
-      window.setTimeout(() => setStage('reveal'), think),
-      window.setTimeout(clearStage, think + reveal),
-    ]
+    setUse(action.type === 'useSkill' ? action.use : null)
+    setStage(stages[0]!)
+    let at = 0
+    timers.current = stages.map((now, i) => {
+      at += speed[now]
+      const following = stages[i + 1]
+      return window.setTimeout(() => (following ? setStage(following) : clearStage()), at)
+    })
   }
 
   const changeSettings = (settings: Settings) => store({ ...latest.current, settings })
@@ -156,13 +181,16 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
       case 'battle': {
         const now = run.battle!
         const old = before?.run?.battle
-        // 행동을 공개하는 동안에는 투지와 행동만 새 값으로 바꾸고, 카드와 결과는 아직 감춘다.
-        const shown = !old || stage === 'choose' ? now : stage === 'think' ? old : { ...old, heat: now.heat, lastActions: now.lastActions }
+        // 결과를 보여 줄 때까지는 투지와 행동만 새 값으로 바꾸고, 체력과 결과는 아직 감춘다.
+        const shown = !old || stage === 'choose' ? now
+          : stage === 'think' || stage === 'skill' ? old
+          : { ...old, heat: now.heat, lastActions: now.lastActions }
         return (
           <BattleScreen
             battle={shown}
             foeIndex={run.stage}
             stage={stage}
+            scene={old ? sceneOf(now, use) : null}
             onSkill={(use) => send({ type: 'useSkill', use })}
             onAct={(action) => send({ type: 'act', action })}
             onContinue={() => send({ type: 'continue' })}
@@ -178,12 +206,14 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     '--u': `${unit.size}px`,
     '--muted': colors.muted,
     '--focus': colors.text,
+    '--pace': CONFIG.speeds[data.settings.speed].pace,
     marginLeft: `${unit.left}px`,
     color: colors.text,
   } as CSSProperties
   return (
     <LookProvider theme={theme} lang={lang}>
-      <div className="app" style={style}>
+      {/* 스킬과 카드 공개는 아무 데나 눌러 건너뛴다. 상대의 행동은 놓치지 않게 끝까지 보여 준다. */}
+      <div className="app" style={style} onClick={() => SKIPPABLE.includes(stage) && clearStage()}>
         {screen()}
       </div>
     </LookProvider>

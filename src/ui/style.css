@@ -90,6 +90,7 @@ button:disabled { cursor: default; }
   gap: calc(var(--u) * 4);
   box-shadow: inset 0 calc(var(--dot) * -1) 0 var(--edge);
 }
+.card.marked { box-shadow: inset 0 0 0 var(--dot) var(--mark); }
 .card.back { padding: 0; box-shadow: none; }
 .card.slot { box-shadow: none; clip-path: none; border: var(--dot) solid currentColor; }
 
@@ -112,6 +113,7 @@ button:disabled { cursor: default; }
   display: flex;
   justify-content: center;
   align-items: center;
+  position: relative;
   gap: calc(var(--u) * 6);
   height: calc(var(--u) * 92);
   margin: 0 calc(var(--u) * -16);
@@ -133,11 +135,16 @@ button:disabled { cursor: default; }
 .lower { display: flex; flex-direction: column; gap: calc(var(--u) * 4); height: calc(var(--u) * 252); }
 .lower > .wide { margin-top: auto; }
 .hand-line { white-space: nowrap; margin-top: calc(var(--u) * 2); }
-.skills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 8); }
+.skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
+.skills .empty { display: flex; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; }
 .skills .button { height: calc(var(--u) * 58); }
 .burns { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 8); }
 .burns .button { height: calc(var(--u) * 54); }
 .flames { display: flex; gap: calc(var(--u) * 2); }
+
+.absent { visibility: hidden; }
+.versus { display: flex; flex-direction: column; gap: calc(var(--u) * 4); padding-top: calc(var(--u) * 40); text-align: center; }
+.versus p:nth-child(3) { margin-top: calc(var(--u) * 16); }
 
 .picker-title { min-height: calc(var(--u) * 24); }
 .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
@@ -151,6 +158,40 @@ button:disabled { cursor: default; }
 .total { margin-top: calc(var(--u) * 4); padding-top: calc(var(--u) * 4); border-top: var(--dot) solid; }
 .total strong { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 26); }
 .note { text-align: center; }
+
+/* --- 전투 연출: 겹쳐 그리고, 움직이는 동안에만 보인다. effects.tsx 참고 --- */
+.battle { position: relative; }
+.hp-bar { position: relative; }
+.drain { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+.fx { position: absolute; z-index: 1; display: flex; justify-content: center; pointer-events: none; }
+.fx > * { visibility: hidden; }
+.gather, .eruption { inset-inline: 0; gap: calc(var(--u) * 12); }
+.gather { bottom: calc(var(--u) * -12); }
+.eruption.player { bottom: 0; }
+.eruption.ai { top: 0; }
+.strike { left: calc(var(--u) * 16); gap: 0; }
+.strike.player { top: calc(var(--u) * 80); width: calc(var(--u) * 96); }
+.strike.ai { top: calc(var(--u) * 280); width: calc(var(--u) * 176); }
+.impact { left: calc(var(--u) * 16); height: calc(var(--u) * 60); }
+.impact.ai { top: calc(var(--u) * 60); width: calc(var(--u) * 96); }
+.impact.player { top: calc(var(--u) * 276); width: calc(var(--u) * 176); }
+.impact > * { position: absolute; }
+.hurt {
+  top: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 48);
+  line-height: calc(var(--u) * 52);
+  white-space: nowrap;
+  letter-spacing: calc(var(--u) * 2);
+  /* 획을 굵게 한 뒤 어두운 테를 두른다. */
+  --b: calc(var(--dot) * 2);
+  text-shadow: var(--b) 0 currentcolor, 0 var(--b) currentcolor, var(--b) var(--b) currentcolor,
+    calc(var(--b) * -1) calc(var(--b) * -1) var(--ink), calc(var(--b) * -1) 0 var(--ink), calc(var(--b) * -1) var(--b) var(--ink), calc(var(--b) * -1) calc(var(--b) * 2) var(--ink),
+    0 calc(var(--b) * -1) var(--ink), 0 calc(var(--b) * 2) var(--ink), var(--b) calc(var(--b) * -1) var(--ink), var(--b) calc(var(--b) * 2) var(--ink),
+    calc(var(--b) * 2) calc(var(--b) * -1) var(--ink), calc(var(--b) * 2) 0 var(--ink), calc(var(--b) * 2) var(--b) var(--ink), calc(var(--b) * 2) calc(var(--b) * 2) var(--ink);
+}
+.alarm { top: calc(var(--u) * 36); left: calc(var(--u) * 92); }
+.banner { inset: calc(var(--u) * 6) 0; align-items: center; gap: calc(var(--u) * 16); border: solid; border-width: calc(var(--dot) * 2) 0; visibility: hidden; }
+.banner > * { visibility: inherit; }
 
 /* --- 나머지 화면 --- */
 .stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
@@ -192,11 +233,86 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   .deal { animation: deal 240ms step-end; }
   .face.hit, .face.caught { animation: jolt 360ms step-end; }
+  /* --pace는 게임 속도, --i는 여럿 중 몇 번째인지 */
+  .flip { animation: turn calc(300ms * var(--pace)) step-end backwards; }
+  .flip.n1 { animation-delay: calc(350ms * var(--pace)); }
+  .late { animation: appear calc(650ms * var(--pace)) step-end backwards; }
+  .morph { animation: turn calc(300ms * var(--pace)) step-end; }
+  .target { animation: hop calc(350ms * var(--pace)) step-end 2; }
+  .rumble { animation: jolt calc(400ms * var(--pace)) step-end; }
+  .drain { animation: drain calc(700ms * var(--pace)) step-end; }
+  .gather > * { animation: gather calc(320ms * var(--pace)) step-end infinite calc(var(--i) * 80ms * var(--pace)); }
+  .eruption > * { animation: erupt calc(560ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
+  .strike > * { animation: fly calc(400ms * var(--pace)) step-end; }
+  .strike.player { --far: calc(var(--u) * 100); }
+  .strike.ai { --far: calc(var(--u) * -100); }
+  .burst { animation: show calc(300ms * var(--pace)) step-end; }
+  .hurt { animation: hurt calc(1000ms * var(--pace)) step-end; }
+  .alarm > * { animation: hurt calc(900ms * var(--pace)) step-end; }
+  .banner { animation: banner calc(700ms * var(--pace)) step-end; }
+  .fired { animation: blink calc(300ms * var(--pace)) step-end 3; }
+  .item { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) + 1) * 90ms * var(--pace)); }
+  .flame.lit { animation: ignite calc(240ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
   .flame.lit svg:first-child { animation: blink 900ms step-end infinite; }
   .flame.lit svg + svg { animation: blink 900ms step-end infinite -450ms; }
 }
 @keyframes deal {
   0% { transform: translateY(calc(var(--dot) * -4)); }
+  50% { transform: translateY(calc(var(--dot) * -2)); }
+  100% { transform: none; }
+}
+@keyframes turn {
+  0% { clip-path: inset(0 46%); }
+  50% { clip-path: inset(0 24%); }
+  100% { clip-path: none; }
+}
+@keyframes hop {
+  0% { transform: translateY(calc(var(--dot) * -2)); }
+  50% { transform: none; }
+}
+@keyframes drain {
+  0%, 40%, 80% { visibility: visible; }
+  20%, 60%, 100% { visibility: hidden; }
+}
+@keyframes gather {
+  0% { visibility: visible; transform: none; }
+  50% { visibility: visible; transform: translateY(calc(var(--dot) * -2)); }
+  100% { visibility: visible; }
+}
+@keyframes erupt {
+  0% { visibility: visible; transform: translateY(var(--rise, calc(var(--dot) * 6))); }
+  33% { visibility: visible; transform: none; }
+  66% { visibility: visible; transform: translateY(calc(var(--rise, calc(var(--dot) * 6)) * -1)); }
+  100% { visibility: hidden; }
+}
+@keyframes fly {
+  0% { visibility: visible; transform: translateY(calc(var(--far) * 2)); }
+  33% { visibility: visible; transform: translateY(var(--far)); }
+  66% { visibility: visible; transform: none; }
+  100% { visibility: hidden; }
+}
+@keyframes show {
+  0% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+@keyframes hurt {
+  0% { visibility: visible; transform: translateY(calc(var(--dot) * 4)); }
+  10% { visibility: visible; transform: translateY(calc(var(--dot) * -4)); }
+  20% { visibility: visible; transform: none; }
+  100% { visibility: hidden; }
+}
+@keyframes banner {
+  0% { visibility: visible; transform: translateX(-66%); }
+  10% { visibility: visible; transform: translateX(-22%); }
+  20% { visibility: visible; transform: none; }
+  100% { visibility: hidden; }
+}
+@keyframes appear {
+  0% { visibility: hidden; }
+  100% { visibility: visible; }
+}
+@keyframes ignite {
+  0% { transform: scale(2) translateY(calc(var(--dot) * -1)); }
   50% { transform: translateY(calc(var(--dot) * -2)); }
   100% { transform: none; }
 }

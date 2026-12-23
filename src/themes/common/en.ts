@@ -109,6 +109,7 @@ export function enStrings(own: Own): Strings {
       noOption: 'No card can be changed right now',
     },
     round: {
+      foeHand: "Foe's hand",
       wonWith: (hand) => `${hand}!`,
       lostTo: (hand) => `Foe: ${hand}`,
       tie: 'Draw',
