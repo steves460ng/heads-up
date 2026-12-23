@@ -28,7 +28,7 @@ export function koStrings(own: Own): Strings {
       addCard: {
         name: own.skills.addCard,
         short: '카드 +1',
-        description: (n) => `가운데 카드가 ${n}장일 때까지, 숨긴 카드 1장을 손에 더한다. 쓸 때마다 들킬 확률이 오른다.`,
+        description: (n) => `가운데 카드가 ${n}장일 때까지, 숨긴 카드 1장을 손에 더한다. 숨긴 카드는 라운드마다 바뀐다. 쓸 때마다 들킬 확률이 오른다.`,
       },
       raiseRank: { name: own.skills.raiseRank, short: '숫자 +1', description: (n) => `가운데 카드가 ${n}장일 때까지, 손 카드 1장의 숫자를 1 올린다.` },
       changeSuit: { name: own.skills.changeSuit, short: '문양 바꿈', description: (n) => `가운데 카드가 ${n}장일 때까지, 손 카드 1장의 문양을 바꾼다.` },

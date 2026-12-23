@@ -195,15 +195,17 @@ describe('스킬', () => {
   })
 
   describe('카드 추가', () => {
-    it('숨긴 카드는 이 스킬이 있을 때만 받고, 쓰지 않으면 이어진다', () => {
+    it('숨긴 카드는 이 스킬이 있을 때만 받고, 쓰지 않아도 라운드마다 새로 받는다', () => {
       expect(battle().hidden).toBeNull()
       let b = battle({}, { skills: ['addCard'] })
-      const { hidden } = b
+      let kept = 0
       for (let i = 0; i < 50; i++) {
+        const before = b.hidden!
         b = nextRound({ ...b, result: { kind: 'tie' } })
-        expect(b.hidden).toEqual(hidden)
-        expect([...b.hands.player, ...b.hands.ai, ...b.board].some((c) => sameCard(c, hidden!))).toBe(false)
+        if (sameCard(b.hidden!, before)) kept++
+        expect([...b.hands.player, ...b.hands.ai, ...b.board].some((c) => sameCard(c, b.hidden!))).toBe(false)
       }
+      expect(kept).toBeLessThan(5)
     })
     it('쓰면 손에 들어오고 다음 라운드에 새로 받는다', () => {
       const b = useSkill(withSkills({ firstAddSafe: true }), { skill: 'addCard' })
