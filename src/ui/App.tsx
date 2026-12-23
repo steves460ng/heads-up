@@ -4,7 +4,7 @@ import { localDate, newDaily, revivesLeftToday, step, type Game, type GameAction
 import { emptySave, loadSave, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Stage } from './BattleScreen.tsx'
-import { Exchange, Intro, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
+import { Exchange, Intro, Meet, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
 import { LookProvider } from './theme.tsx'
 
 const storage = () => window.localStorage
@@ -117,6 +117,8 @@ export function App({ theme }: { theme: Theme }) {
         return (
           <Exchange run={run} onBuy={(item) => send({ type: 'buy', item })} onLeave={() => send({ type: 'leaveExchange' })} />
         )
+      case 'meet':
+        return <Meet run={run} onFight={() => send({ type: 'fight' })} />
       case 'revive':
         return <Revive run={run} left={left} onYes={() => send({ type: 'revive' })} onNo={() => send({ type: 'giveUp' })} />
       case 'result':
@@ -129,6 +131,7 @@ export function App({ theme }: { theme: Theme }) {
         return (
           <BattleScreen
             battle={shown}
+            foeIndex={run.stage}
             stage={stage}
             onSkill={(use) => send({ type: 'useSkill', use })}
             onAct={(action) => send({ type: 'act', action })}

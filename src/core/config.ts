@@ -29,36 +29,76 @@ export const CONFIG = {
     heal: 4,
   },
 
+  /** 마나를 내고 직접 쓰는 스킬 */
   skills: {
-    addCard: { cost: 2, lastStreet: 1 },
-    raiseRank: { cost: 3, lastStreet: 1 },
-    changeSuit: { cost: 1, lastStreet: 2 },
+    addCard: { cost: 3, lastStreet: 1 },
+    raiseRank: { cost: 3, lastStreet: 0 },
+    changeSuit: { cost: 2, lastStreet: 1 },
+  },
+  /** 조건이 맞으면 저절로 발동하는 스킬. 라운드당 1개 제한에 들지 않는다. */
+  autoSkills: {
+    /** 패를 공개해 이기면 더하는 피해 */
+    extraDamage: { amount: 4 },
+    /** 패를 공개해 졌을 때 줄이는 피해. 쓰러질 공격에는 발동하지 않는다 */
+    reduceDamage: { amount: 3 },
+    /** 쓰러질 때 남는 체력. 한 런에 1회 */
+    surviveOnce: { amount: 10 },
   },
   caught: { basePercent: 10, stepPercent: 10, damage: 5 },
 
-  opponents: {
-    opponent1: { hp: 30, personality: { bluff: 6, aggression: 30, retreatAt: 75 } },
-    opponent2: { hp: 40, personality: { bluff: 40, aggression: 75, retreatAt: 120 } },
-  },
+  /** 만나는 순서. 단계마다 pool에서 한 명이 나온다. */
+  stages: [
+    { hp: 30, pool: ['coward', 'bluffer', 'charger', 'honest'] },
+    { hp: 40, pool: ['rock', 'ambusher', 'fickle', 'avenger', 'mimic'] },
+    { hp: 50, pool: ['ruler'] },
+  ],
 
-  run: { healAfterWin: 15 },
+  run: { healAfterWin: 15, skillChoices: 3 },
   exchange: {
     minHpAfter: 15,
-    prices: { skill: 10, safeFirstAdd: 5, fullEnergy: 5 },
+    prices: { skill: 10, rareSkill: 20, safeFirstAdd: 5, fullEnergy: 5 },
     fullEnergyStart: 5,
+    /** 희귀 스킬이 진열될 확률(%) */
+    rarePercent: 25,
   },
-  revive: { perRun: 1, perDay: 3, hp: 50 },
+  revive: { perRun: 1, perDay: 3, hp: 25 },
 
   /**
    * 성격 값의 뜻
    * - bluff: 라운드마다 '약해도 센 척'하기로 마음먹을 확률(%)
    * - aggression: 투지를 불태우려는 정도. 50이 중립
    * - retreatAt: 계속할 때의 예상 손해가 후퇴 피해의 몇 %를 넘으면 후퇴하는가. 낮을수록 잘 물러난다
+   * - fear: 상대 투지 1마다 내 승률을 이만큼(‰) 낮춰 본다. 높을수록 블러프에 잘 속는다
+   * - trait: 네 값으로 만들 수 없는 버릇. 수치는 ai.traits에 있다
    */
+  personalities: {
+    coward: { bluff: 3, aggression: 45, retreatAt: 60, fear: 70 },
+    bluffer: { bluff: 65, aggression: 58, retreatAt: 75, fear: 60 },
+    charger: { bluff: 25, aggression: 78, retreatAt: 210, fear: 0 },
+    honest: { bluff: 0, aggression: 52, retreatAt: 75, fear: 55 },
+    rock: { bluff: 0, aggression: 52, retreatAt: 9999, fear: 0 },
+    ambusher: { bluff: 15, aggression: 58, retreatAt: 110, fear: 12, trait: 'ambush' },
+    fickle: { bluff: 20, aggression: 50, retreatAt: 100, fear: 18, trait: 'fickle' },
+    avenger: { bluff: 10, aggression: 48, retreatAt: 95, fear: 20, trait: 'revenge' },
+    mimic: { bluff: 10, aggression: 50, retreatAt: 110, fear: 18, trait: 'mimic' },
+    ruler: { bluff: 20, aggression: 60, retreatAt: 110, fear: 15, trait: 'adapt' },
+  },
+
   ai: {
+    traits: {
+      /** 승률이 이보다 높으면 마지막 공개까지 참는다. */
+      ambushFrom: 620,
+      /** 변덕형이 라운드마다 하나를 고른다. */
+      fickle: ['coward', 'bluffer', 'charger', 'honest', 'rock'],
+      /** 진 다음 라운드의 성격 */
+      revenge: { bluff: 60, aggression: 95, retreatAt: 180, fear: 5 },
+      /**
+       * 플레이어가 물러난 비율이 평소(usualFolds / usualRounds)보다 1%p 높으면 블러프도 1%p 늘린다.
+       * 평소 값은 처음 몇 라운드에 섣불리 판단하지 않게 하는 역할도 한다.
+       */
+      adapt: { usualFolds: 1, usualRounds: 5, minBluff: 5, maxBluff: 70 },
+    },
     samples: 300,
-    /** 상대 투지 1마다 내 승률을 이만큼 낮춰 본다. */
-    readPerHeat: 18,
     /** 승률 판단에 섞는 흔들림(±). */
     noise: 50,
     /** aggression이 50에서 1 벗어날 때마다 승률에 더하는 값. */
@@ -83,18 +123,33 @@ export const CONFIG = {
 } as const
 
 export type Speed = keyof typeof CONFIG.speeds
-export type SkillId = keyof typeof CONFIG.skills
+export type ActiveSkillId = keyof typeof CONFIG.skills
+export type AutoSkillId = keyof typeof CONFIG.autoSkills
+export type SkillId = ActiveSkillId | AutoSkillId
 export type ItemId = keyof typeof CONFIG.exchange.prices
-export type OpponentId = keyof typeof CONFIG.opponents
+/** 상대는 성격으로 부른다. 이름과 얼굴은 테마가 정한다. */
+export type OpponentId = keyof typeof CONFIG.personalities
 export type HandCategory = keyof typeof CONFIG.handPower
-export interface Personality {
+export type Trait = 'ambush' | 'fickle' | 'revenge' | 'mimic' | 'adapt'
+export interface Style {
   bluff: number
   aggression: number
   retreatAt: number
+  fear: number
+}
+export interface Personality extends Style {
+  trait?: Trait
 }
 
 export const SPEEDS = Object.keys(CONFIG.speeds) as Speed[]
-export const SKILLS = Object.keys(CONFIG.skills) as SkillId[]
+export const ACTIVE_SKILLS = Object.keys(CONFIG.skills) as ActiveSkillId[]
+export const AUTO_SKILLS = Object.keys(CONFIG.autoSkills) as AutoSkillId[]
+export const SKILLS: SkillId[] = [...ACTIVE_SKILLS, ...AUTO_SKILLS]
+/** 거래소에서만, 낮은 확률로 나온다. */
+export const RARE_SKILL: SkillId = 'surviveOnce'
+export const COMMON_SKILLS = SKILLS.filter((s) => s !== RARE_SKILL)
+export const isActive = (skill: SkillId): skill is ActiveSkillId => skill in CONFIG.skills
 export const ITEMS = Object.keys(CONFIG.exchange.prices) as ItemId[]
-/** 만나는 순서. */
-export const OPPONENTS = Object.keys(CONFIG.opponents) as OpponentId[]
+export const OPPONENTS = Object.keys(CONFIG.personalities) as OpponentId[]
+export const PERSONALITIES: Record<OpponentId, Personality> = CONFIG.personalities
+export const STAGES: readonly { hp: number; pool: readonly OpponentId[] }[] = CONFIG.stages

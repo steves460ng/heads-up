@@ -19,7 +19,7 @@ export type FaceRank = 11 | 12 | 13 | 14
 export type Mood = 'idle' | 'thinking' | 'caught' | 'hit'
 export type ResourceId = 'hp' | 'energy' | 'heat'
 /** 거래소 품목 중 스킬을 뺀 것. 스킬 품목은 스킬의 이름과 그림을 쓴다. */
-export type GoodsId = Exclude<ItemId, 'skill'>
+export type GoodsId = Exclude<ItemId, 'skill' | 'rareSkill'>
 
 interface Surface {
   base: string
@@ -80,8 +80,13 @@ export interface Strings {
   ranks: Record<FaceRank, string>
   hands: Record<HandCategory, string>
   resources: Record<ResourceId, string>
-  opponents: Record<OpponentId, string>
-  skills: Record<SkillId, { name: string; short: string; description: string }>
+  /** 소개는 성격을 직접 말하지 않는다. 대사는 만날 때, 눈치챘을 때, 졌을 때, 이겼을 때 */
+  opponents: Record<
+    OpponentId,
+    { name: string; title: string; intro: string; greet: string; caught: string; defeat: string; victory: string }
+  >
+  /** n은 직접 쓰는 스킬이면 쓸 수 있는 마지막 공개(1~3), 자동 스킬이면 효과의 크기 */
+  skills: Record<SkillId, { name: string; short: string; description: (n: number) => string }>
   items: Record<GoodsId, { name: string; description: (n: number) => string }>
   common: {
     back: string
@@ -92,6 +97,7 @@ export interface Strings {
     emptySlot: string
   }
   intro: {
+    story: string
     newRun: string
     resume: string
     revivesLeft: (n: number, max: number) => string
@@ -100,9 +106,16 @@ export interface Strings {
   }
   pick: {
     first: string
-    second: string
+    more: string
     healed: (n: number) => string
     cost: (n: number) => string
+    auto: string
+    rare: string
+  }
+  meet: {
+    count: (n: number, max: number) => string
+    quote: (line: string) => string
+    fight: string
   }
   battle: {
     round: (n: number) => string
@@ -148,6 +161,7 @@ export interface Strings {
     foldBase: string
     caughtBase: string
     suitPower: (suit: string) => string
+    survived: (skill: string, hp: number) => string
     foeTakes: string
     youTake: string
     noDamage: string

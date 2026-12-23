@@ -1,5 +1,5 @@
 /** 시뮬레이션에서 플레이어 자리를 맡는 AI. 플레이어가 볼 수 있는 정보만 쓴다. */
-import { decide, estimate, type Action } from '../src/core/ai.ts'
+import { decide, estimate, type Action, type Memory } from '../src/core/ai.ts'
 import {
   canFold, catchPercent, changedCard, isHeld, revealedBoard, skillOptions, useSkill, type Battle, type SkillUse,
 } from '../src/core/battle.ts'
@@ -13,6 +13,8 @@ const SAMPLES = 120
 const GAIN_PER_ENERGY = 1
 /** 피해가 아닌 문양 효과를 피해량으로 어림한 값 */
 const SUIT_WORTH = { damage: CONFIG.suitEffect.damage, resource: 2, heal: CONFIG.suitEffect.heal, disrupt: 1 }
+/** 플레이어 역할의 성격에는 기억을 쓰는 버릇이 없다. */
+const NO_MEMORY: Memory = { lostLast: false, foeLastHeat: null, foeFolds: 0, rounds: 0 }
 
 export function playerAction(b: Battle, who: Personality, seed: number): Action {
   return decide(
@@ -25,6 +27,7 @@ export function playerAction(b: Battle, who: Personality, seed: number): Action 
       foeHeat: b.heat.ai,
       myHp: b.hp.player,
       foeHp: b.hp.ai,
+      memory: NO_MEMORY,
     },
     who,
     seed,

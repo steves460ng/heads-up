@@ -1,7 +1,7 @@
 /** 여러 화면이 함께 쓰는 조각. 크기 단위 u는 화면 폭 360일 때 1px이고, 도트 하나는 2u다. */
 import type { CSSProperties, ReactNode } from 'react'
 import { SUITS, type Card, type Rank, type Suit } from '../core/cards.ts'
-import { CONFIG, type OpponentId } from '../core/config.ts'
+import { CONFIG, isActive, type OpponentId, type SkillId } from '../core/config.ts'
 import type { FaceRank, Mood, Pix, Strings, Theme } from '../themes/types.ts'
 import { DIGITS } from './digits.ts'
 import { useLook } from './theme.tsx'
@@ -9,7 +9,7 @@ import { useLook } from './theme.tsx'
 const u = (n: number) => `calc(var(--u) * ${n})`
 
 /** 도트 배열을 색마다 path 하나로 그린다. */
-export function Pixels({ pix, color, className }: { pix: Pix; color?: string; className?: string }) {
+export function Pixels({ pix, color, className, scale = 1 }: { pix: Pix; color?: string; className?: string; scale?: 1 | 2 }) {
   const width = pix.rows[0]!.length
   const height = pix.rows.length
   const paths = new Map<string, string>()
@@ -26,7 +26,7 @@ export function Pixels({ pix, color, className }: { pix: Pix; color?: string; cl
     <svg
       className={className}
       viewBox={`0 0 ${width} ${height}`}
-      style={{ width: u(width * 2), height: u(height * 2) }}
+      style={{ width: u(width * 2 * scale), height: u(height * 2 * scale) }}
       shapeRendering="crispEdges"
       aria-hidden="true"
     >
@@ -160,9 +160,9 @@ export function EnergyRow({ energy }: { energy: number }) {
   )
 }
 
-export function Face({ who, mood }: { who: OpponentId; mood: Mood }) {
+export function Face({ who, mood, scale }: { who: OpponentId; mood: Mood; scale?: 1 | 2 }) {
   const { theme } = useLook()
-  return <Pixels key={mood} pix={theme.art.opponents[who][mood]} className={`face ${mood}`} />
+  return <Pixels key={mood} scale={scale} pix={theme.art.opponents[who][mood]} className={`face ${mood}`} />
 }
 
 export function Stripes() {
@@ -182,6 +182,12 @@ export function suitEffectText(text: Strings, suit: Suit): string {
   const amount = { damage: e.damage, resource: e.playerEnergy, heal: e.heal, disrupt: 0 }[suit]
   return text.suits[suit].effect(amount, e.aiStartHeat)
 }
+
+/** 수치를 채운 스킬 설명 */
+export const skillText = (text: Strings, skill: SkillId): string =>
+  text.skills[skill].description(
+    isActive(skill) ? CONFIG.skills[skill].lastStreet + 1 : CONFIG.autoSkills[skill].amount,
+  )
 
 export function SuitRow() {
   const { theme } = useLook()

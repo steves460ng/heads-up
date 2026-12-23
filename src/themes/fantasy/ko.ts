@@ -1,4 +1,5 @@
 import type { Strings } from '../types.ts'
+import { koCast } from './cast.ts'
 
 export const ko: Strings = {
   title: '신수의 패',
@@ -22,15 +23,18 @@ export const ko: Strings = {
     straightFlush: '스트레이트 플러시',
   },
   resources: { hp: '체력', energy: '마나', heat: '투지' },
-  opponents: { opponent1: '상대 1', opponent2: '상대 2' },
+  opponents: koCast,
   skills: {
     addCard: {
       name: '밑장빼기',
       short: '카드 +1',
-      description: '숨긴 카드 1장을 손에 더한다. 쓸 때마다 들킬 확률이 오른다.',
+      description: () => '숨긴 카드 1장을 손에 더한다. 쓸 때마다 들킬 확률이 오른다.',
     },
-    raiseRank: { name: '랭크업', short: '숫자 +1', description: '손 카드 1장의 숫자를 1 올린다.' },
-    changeSuit: { name: '문양 변경', short: '문양 바꿈', description: '손 카드 1장의 문양을 바꾼다.' },
+    raiseRank: { name: '랭크업', short: '숫자 +1', description: () => '첫 번째 공개에서만, 손 카드 1장의 숫자를 1 올린다.' },
+    changeSuit: { name: '문양 변경', short: '문양 바꿈', description: () => '두 번째 공개까지, 손 카드 1장의 문양을 바꾼다.' },
+    extraDamage: { name: '강타', short: '', description: (n) => `패를 공개해 이기면 피해 +${n}` },
+    reduceDamage: { name: '방패', short: '', description: (n) => `패를 공개해 졌을 때 피해 -${n}. 쓰러질 공격은 막지 못한다.` },
+    surviveOnce: { name: '기사회생', short: '', description: (n) => `쓰러질 때 체력 ${n}${josaRo(n)} 버틴다. 한 런에 1회.` },
   },
   items: {
     safeFirstAdd: { name: '시선 돌리기', description: (n) => `밑장빼기 첫 발각 ${n}%` },
@@ -45,6 +49,7 @@ export const ko: Strings = {
     emptySlot: '빈칸',
   },
   intro: {
+    story: '신수의 카드를 모두 모으면 소원 하나가 이루어진다. 소원을 노리는 자들이 지하 투기장에 모였다.',
     newRun: '새 런',
     resume: '이어 하기',
     revivesLeft: (n, max) => `오늘 남은 부활 ${n} / ${max}`,
@@ -53,9 +58,16 @@ export const ko: Strings = {
   },
   pick: {
     first: '스킬을 하나 고르자',
-    second: '스킬을 하나 더 고르자',
-    healed: (n) => `승리! 체력을 회복해 ${n}이 됐다`,
+    more: '스킬을 하나 더 고르자',
+    healed: (n) => `승리! 체력을 회복해 ${n}${josaI(n)} 됐다`,
     cost: (n) => `마나 ${n}`,
+    auto: '자동',
+    rare: '희귀',
+  },
+  meet: {
+    count: (n, max) => `상대 ${n} / ${max}`,
+    quote: (line) => `“${line}”`,
+    fight: '대결 시작',
   },
   battle: {
     round: (n) => `라운드 ${n}`,
@@ -101,6 +113,7 @@ export const ko: Strings = {
     foldBase: '후퇴',
     caughtBase: '발각',
     suitPower: (suit) => `${suit}의 힘`,
+    survived: (skill, hp) => `${skill}! 체력 ${hp}${josaRo(hp)} 버텼다`,
     foeTakes: '상대가 받는 피해',
     youTake: '내가 받는 피해',
     noDamage: '아무도 다치지 않았다',
@@ -128,7 +141,7 @@ export const ko: Strings = {
   },
   revive: {
     title: '쓰러졌다',
-    body: (hp) => `부활하면 체력 ${hp}으로 같은 상대와 처음부터 다시 싸운다. 스킬과 거래소 효과는 남는다.`,
+    body: (hp) => `부활하면 체력 ${hp}${josaRo(hp)} 같은 상대와 처음부터 다시 싸운다. 스킬과 거래소 효과는 남는다.`,
     left: (n, perRun) => `오늘 남은 부활 ${n}회 · 한 런에 ${perRun}회`,
     yes: '부활한다',
     no: '여기서 끝낸다',
@@ -163,6 +176,16 @@ export const ko: Strings = {
     resetYes: '모두 지운다',
     home: '처음 화면으로',
   },
+}
+
+/** 숫자 뒤의 이/가 */
+function josaI(n: number): string {
+  return [2, 4, 5, 9].includes(n % 10) ? '가' : '이'
+}
+
+/** 숫자 뒤의 로/으로. 받침이 없거나 ㄹ이면 '로'. */
+function josaRo(n: number): string {
+  return [0, 3, 6].includes(n % 10) ? '으로' : '로'
 }
 
 /** 숫자 뒤의 을/를. 끝자리를 읽었을 때 받침이 있으면 '을'. */
