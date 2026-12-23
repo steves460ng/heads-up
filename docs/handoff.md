@@ -56,6 +56,7 @@
 | [14](https://github.com/steves460ng/heads-up/pull/14) | 랭크업 마나 1 |
 | [16](https://github.com/steves460ng/heads-up/pull/16) | 방패, 흡수, 꿰뚫는 눈을 올리고 상대 체력을 조정 |
 | [17](https://github.com/steves460ng/heads-up/pull/17) | 크툴루 테마, 스킬 소개 팝업, 꿰뚫는 눈 마나 2 |
+| [19](https://github.com/steves460ng/heads-up/pull/19) | 마우스로 스킬 소개를 띄우는 시간 1.5초 |
 
 확인한 것:
 
@@ -78,7 +79,7 @@
 
 ## 제안 (정하지 않음)
 
-- 스킬 소개가 뜨는 시간은 `src/ui/parts.tsx`의 `HOVER_MS`(3초)와 `PRESS_MS`(0.6초)로 바꾼다.
+- 스킬 소개가 뜨는 시간은 `src/ui/parts.tsx`의 `HOVER_MS`(1.5초)와 `PRESS_MS`(0.6초)로 바꾼다.
 - 여전히 같은 스킬만 쓰면 한 라운드에 하나만 쓰는 규칙을 본다. 직접 쓰는 스킬끼리 자리를 뺏어 싼 것에 손이 갈 수 있다.
 - 너무 쉬우면 스킬보다 상대 체력(`src/core/config.ts`의 `stages`, `levels`)을 먼저 올린다.
 - 상대 사이가 아니라 전투 도중에 체력이 모자라면 직접 쓰는 회복 스킬을 더한다. 지금 전투 중 회복은 흡수와 회복 문양뿐이다.

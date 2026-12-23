@@ -227,7 +227,7 @@ export function SkillInfo({ skill, note }: { skill: SkillId; note?: string }) {
 }
 
 /** 마우스를 올려 두거나 손가락으로 누르고 있으면 소개가 뜰 때까지의 시간(ms) */
-const HOVER_MS = 3000
+const HOVER_MS = 1500
 const PRESS_MS = 600
 
 /** 올려 두거나 누르고 있는 스킬. 길게 누른 뒤 손을 떼도 스킬은 써지지 않는다. */
