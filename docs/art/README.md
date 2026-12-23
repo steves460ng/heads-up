@@ -9,6 +9,7 @@
 | `fantasy-expressions.png` | 게임에 들어간 판타지 10명의 표정 4가지 |
 | `sf-expressions.png`, `apocalypse-expressions.png` | 게임에 들어간 SF와 아포칼립스 10명씩의 표정 4가지 |
 | `cthulhu-expressions.png` | 게임에 들어간 크툴루 10명의 표정 4가지 |
+| `readme/` | 저장소 `README.md`의 족보와 스킬 일람표에 쓰는 그림 |
 | `themes.png` | SF와 아포칼립스의 실제 화면 |
 | `battle-motion.png` | 프리플롭, 투지, 스킬, 쇼다운, 쓰러뜨리는 순간의 실제 화면 |
 | `battle-screens.png` | 전투, 라운드 결과, 거래소 |
@@ -21,6 +22,8 @@
 | `apocalypse-cast.png` | 아포칼립스 10명의 처음 그림 |
 
 파비콘(`public/favicon.svg`, `favicon.png`, `apple-touch-icon.png`)은 `source/favicon.py`가 만든다. pillow만 있으면 된다.
+
+`readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 도트에서 만든다. 족보 위력, 스킬, 테마를 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
 
 `source/`는 이미지를 그린 Python 코드다. 얼굴의 도트 좌표와 색을 옮길 때 참고한다.
 
