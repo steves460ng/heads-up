@@ -44,7 +44,7 @@
 
 ## 끝난 일
 
-지금 있는 기능은 [roadmap.md](roadmap.md)에 있다. 아래 PR은 모두 main에 병합하고 배포했다.
+지금 있는 기능은 [roadmap.md](roadmap.md)에 있다. 아래 PR은 따로 적은 것 말고는 모두 main에 병합하고 배포했다.
 
 | PR | 내용 |
 | --- | --- |
@@ -60,6 +60,8 @@
 | [17](https://github.com/steves460ng/heads-up/pull/17) | 크툴루 테마, 스킬 소개 팝업, 꿰뚫는 눈 마나 2 |
 | [19](https://github.com/steves460ng/heads-up/pull/19) | 마우스로 스킬 소개를 띄우는 시간 1.5초 |
 | [20](https://github.com/steves460ng/heads-up/pull/20) | 흡수의 회복을 준 피해의 1/3로 |
+| [21](https://github.com/steves460ng/heads-up/pull/21) | README의 족보와 스킬 일람표(문서만) |
+| [22](https://github.com/steves460ng/heads-up/pull/22) | 숨긴 카드를 라운드마다 새로 받음(아직 배포 안 함) |
 
 확인한 것:
 
