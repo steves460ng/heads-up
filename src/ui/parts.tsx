@@ -9,7 +9,7 @@ import { useLook } from './theme.tsx'
 const u = (n: number) => `calc(var(--u) * ${n})`
 
 /** 도트 배열을 색마다 path 하나로 그린다. */
-export function Pixels({ pix, color, className, scale = 1 }: { pix: Pix; color?: string; className?: string; scale?: 1 | 2 }) {
+export function Pixels({ pix, color, className, scale = 1 }: { pix: Pix; color?: string; className?: string; scale?: 1 | 2 | 4 }) {
   const width = pix.rows[0]!.length
   const height = pix.rows.length
   const paths = new Map<string, string>()
@@ -178,9 +178,9 @@ export function EnergyRow({ energy }: { energy: number }) {
   )
 }
 
-export function Face({ who, mood, scale }: { who: OpponentId; mood: Mood; scale?: 1 | 2 }) {
+export function Face({ who, mood, scale, down = false }: { who: OpponentId; mood: Mood; scale?: 1 | 2; down?: boolean }) {
   const { theme } = useLook()
-  return <Pixels key={mood} scale={scale} pix={theme.art.opponents[who][mood]} className={`face ${mood}`} />
+  return <Pixels key={mood} scale={scale} pix={theme.art.opponents[who][mood]} className={`face ${mood} ${down ? 'down' : ''}`} />
 }
 
 export function Stripes() {
@@ -204,7 +204,7 @@ export function suitEffectText(text: Strings, suit: Suit): string {
 /** 수치를 채운 스킬 설명 */
 export const skillText = (text: Strings, skill: SkillId): string =>
   text.skills[skill].description(
-    isActive(skill) ? CONFIG.skills[skill].lastStreet + 1 : CONFIG.autoSkills[skill].amount,
+    isActive(skill) ? CONFIG.streets[CONFIG.skills[skill].lastStreet] : CONFIG.autoSkills[skill].amount,
   )
 
 export function SuitRow() {

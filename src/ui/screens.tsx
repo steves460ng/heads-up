@@ -1,13 +1,15 @@
 /** 전투를 뺀 나머지 화면 */
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { SUITS } from '../core/cards.ts'
 import {
-  ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
+  ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, OPPONENTS, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
 } from '../core/config.ts'
 import { CATEGORIES } from '../core/hand.ts'
 import { canBuy, currentFoe, itemsOnShelf, skillOfItem, topLevel, type Run } from '../core/run.ts'
-import { LANGS, type Lang, type Settings } from '../core/save.ts'
+import type { Records } from '../core/records.ts'
+import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Strings, Theme } from '../themes/types.ts'
+import { Confetti } from './effects.tsx'
 import { Button, Face, HpBar, Pixels, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
@@ -19,6 +21,7 @@ export function Intro(props: {
   revivesLeft: number
   onNew: () => void
   onResume: () => void
+  onRecords: () => void
   onSettings: () => void
 }) {
   const { theme, text } = useLook()
@@ -44,9 +47,14 @@ export function Intro(props: {
         <Button surface={props.hasRun ? colors.panel : colors.primary} onClick={props.onNew}>
           {text.intro.newRun}
         </Button>
-        <Button surface={colors.panel} onClick={props.onSettings}>
-          {text.common.settings}
-        </Button>
+        <div className="pair">
+          <Button surface={colors.panel} onClick={props.onRecords}>
+            {text.intro.records}
+          </Button>
+          <Button surface={colors.panel} onClick={props.onSettings}>
+            {text.common.settings}
+          </Button>
+        </div>
         <p className="muted">{text.intro.revivesLeft(props.revivesLeft, CONFIG.revive.perDay)}</p>
       </div>
     </main>
@@ -288,22 +296,27 @@ export function Revive(props: { run: Run; left: number; onYes: () => void; onNo:
   )
 }
 
-export function Result(props: { run: Run; onNext: () => void; onAgain: () => void; onHome: () => void }) {
+export function Result(props: { run: Run; records: Records; onNext: () => void; onAgain: () => void; onHome: () => void }) {
   const { theme, text } = useLook()
   const { run } = props
   const { colors } = theme
   const t = text.result
   const canGoUp = run.won && run.level < MAX_LEVEL
+  const { fewestRounds } = props.records.levels[run.level - 1]!
   const used = ACTIVE_SKILLS.filter((s) => run.skills.includes(s))
   return (
     <main className="screen result">
       <Stripes />
+      {run.won && <Confetti />}
       <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{!run.won ? t.lost : run.level === MAX_LEVEL ? t.wonAll : t.won}</h2>
       <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(run)][run.won ? 'defeat' : 'victory'])}</p>
       <div className="receipt" style={{ background: colors.panel.base }}>
         <Fact label={text.level.label} value={`${run.level} ${text.level.names[run.level - 1]}`} />
         <Fact label={t.rounds} value={t.times(run.stats.rounds)} />
+        {fewestRounds !== null && (
+          <Fact label={t.fewest} value={run.won && run.stats.rounds === fewestRounds ? t.newBest : t.times(fewestRounds)} dim />
+        )}
         <Fact label={t.skillUses} value={t.times(ACTIVE_SKILLS.reduce((n, s) => n + run.stats.uses[s], 0))} />
         {used.map((s) => (
           <Fact key={s} label={`- ${text.skills[s].name}`} value={t.times(run.stats.uses[s])} dim />
@@ -327,6 +340,47 @@ export function Result(props: { run: Run; onNext: () => void; onAgain: () => voi
   )
 }
 
+export function RecordsScreen({ records, onBack }: { records: Records; onBack: () => void }) {
+  const { theme, text } = useLook()
+  const { colors } = theme
+  const t = text.records
+  const met = OPPONENTS.filter((who) => records.foes[who].won + records.foes[who].lost > 0)
+  const box = (title: string, children: ReactNode) => <Box title={title}>{children}</Box>
+  return (
+    <main className="screen settings">
+      <h2>{t.title}</h2>
+      {box(
+        t.levels,
+        records.levels.map((r, i) => (
+          <div key={i}>
+            <Fact label={`${i + 1} ${text.level.names[i]}`} value={r.runs ? t.score(r.wins, r.runs) : t.none} dim={!r.runs} />
+            {r.fewestRounds !== null && <Fact label={t.pureWins(r.pureWins)} value={t.fewestRounds(r.fewestRounds)} dim />}
+          </div>
+        )),
+      )}
+      {box(
+        t.best,
+        <>
+          <Fact label={t.topDamage} value={records.topDamage ? `${records.topDamage}` : '-'} />
+          <Fact label={t.topHand} value={records.topHand ? text.hands[records.topHand] : '-'} />
+        </>,
+      )}
+      {box(
+        t.foes(met.length, OPPONENTS.length),
+        OPPONENTS.map((who) => {
+          const { won, lost } = records.foes[who]
+          return met.includes(who)
+            ? <Fact key={who} label={text.opponents[who].name} value={t.foeScore(won, lost)} />
+            : <Fact key={who} label={t.unknownFoe} value="-" dim />
+        }),
+      )}
+      <Button surface={colors.primary} onClick={onBack}>
+        {text.common.back}
+      </Button>
+    </main>
+  )
+}
+
 function Fact({ label, value, dim }: { label: string; value: string; dim?: boolean }) {
   return (
     <p className={`line ${dim ? 'muted' : ''}`}>
@@ -342,11 +396,16 @@ export function SettingsScreen(props: {
   inRun: boolean
   onChange: (settings: Settings) => void
   onReset: () => void
+  onExport: () => void
+  onImport: (data: SaveData) => void
   onBack: () => void
   onHome: () => void
 }) {
   const { theme, text } = useLook()
   const [asking, setAsking] = useState(false)
+  /** 불러올지 묻는 중인 데이터. 읽을 수 없는 파일이면 'bad' */
+  const [incoming, setIncoming] = useState<SaveData | 'bad' | null>(null)
+  const file = useRef<HTMLInputElement>(null)
   const { colors } = theme
   const t = text.settings
   return (
@@ -366,6 +425,13 @@ export function SettingsScreen(props: {
         name={(speed) => t.speeds[speed]}
         onChoose={(speed) => props.onChange({ ...props.settings, speed })}
       />
+      <Choice
+        title={t.sound}
+        values={['on', 'off']}
+        chosen={props.settings.sound ? 'on' : 'off'}
+        name={(v) => t[v]}
+        onChoose={(v) => props.onChange({ ...props.settings, sound: v === 'on' })}
+      />
       <Button surface={colors.primary} onClick={props.onBack}>
         {text.common.back}
       </Button>
@@ -375,6 +441,36 @@ export function SettingsScreen(props: {
         </Button>
       )}
       <Guide text={text} />
+      <Button surface={colors.panel} onClick={props.onExport}>
+        {t.exportSave}
+      </Button>
+      <input
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={async ({ target }) => {
+          const chosen = target.files?.[0]
+          target.value = '' // 같은 파일을 다시 골라도 바뀐 것으로 친다.
+          if (chosen) setIncoming(readSave(await chosen.text().catch(() => '')) ?? 'bad')
+        }}
+      />
+      {incoming === 'bad' && <p role="alert" style={{ color: colors.danger }}>{t.importBad}</p>}
+      {incoming && incoming !== 'bad' ? (
+        <>
+          <p role="alert">{t.importAsk}</p>
+          <Button surface={colors.price} onClick={() => props.onImport(incoming)}>
+            {t.importYes}
+          </Button>
+          <Button surface={colors.panel} onClick={() => setIncoming(null)}>
+            {text.common.cancel}
+          </Button>
+        </>
+      ) : (
+        <Button surface={colors.panel} onClick={() => file.current?.click()}>
+          {t.importSave}
+        </Button>
+      )}
       {asking ? (
         <>
           <p role="alert">{t.resetAsk}</p>
@@ -421,11 +517,9 @@ function Choice<T extends string>(props: {
   )
 }
 
-function Guide({ text }: { text: Strings }) {
-  const { theme } = useLook()
-  const { colors } = theme
-  const t = text.settings
-  const box = (title: string, children: ReactNode) => (
+function Box({ title, children }: { title: string; children: ReactNode }) {
+  const { colors } = useLook().theme
+  return (
     <section>
       <h3 style={{ color: colors.accent }}>{title}</h3>
       <div className="receipt" style={{ background: colors.panel.base }}>
@@ -433,6 +527,12 @@ function Guide({ text }: { text: Strings }) {
       </div>
     </section>
   )
+}
+
+function Guide({ text }: { text: Strings }) {
+  const { theme } = useLook()
+  const t = text.settings
+  const box = (title: string, children: ReactNode) => <Box title={title}>{children}</Box>
   return (
     <>
       {box(t.howTo, t.howToLines(CONFIG.heat.maxBurn).map((line) => <p key={line}>{line}</p>))}

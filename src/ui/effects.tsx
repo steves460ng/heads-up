@@ -3,6 +3,7 @@
  * 평소에는 숨어 있고 움직이는 동안에만 보인다. 움직임을 줄인 기기에서는 나오지 않는다.
  */
 import { useState, type CSSProperties } from 'react'
+import { SUITS } from '../core/cards.ts'
 import type { SkillId } from '../core/config.ts'
 import type { Pix } from '../themes/types.ts'
 import { Pixels } from './parts.tsx'
@@ -44,12 +45,12 @@ const BURST_ROWS = [
 ]
 
 /** 맞은 자리의 불꽃과 피해 숫자 */
-export function Impact({ loser, damage }: { loser: Who; damage: number }) {
+export function Impact({ loser, damage, big }: { loser: Who; damage: number; big: boolean }) {
   const { colors } = useLook().theme
   const burst: Pix = { rows: BURST_ROWS, colors: { o: colors.danger, y: colors.skills.addCard.base, w: colors.text } }
   return (
-    <div className={`fx impact ${loser}`} aria-hidden="true">
-      <span className="burst"><Pixels pix={burst} scale={2} /></span>
+    <div className={`fx impact ${loser} ${big ? 'big-hit' : ''}`} aria-hidden="true">
+      <span className="burst"><Pixels pix={burst} scale={big ? 4 : 2} /></span>
       <span className="hurt" style={{ color: colors.text, '--ink': colors.background } as CSSProperties}>-{damage}</span>
     </div>
   )
@@ -70,11 +71,36 @@ export function Alarm() {
 /** 스킬 이름과 그림이 테이블을 가로지르는 띠 */
 export function SkillBanner({ skill }: { skill: SkillId }) {
   const { theme, text } = useLook()
-  const color = theme.colors.skills[skill].base
+  return <Banner color={theme.colors.skills[skill].base} pix={theme.art.skills[skill]} label={text.skills[skill].name} />
+}
+
+/** 상대가 쓰러진 순간의 띠 */
+export function DownBanner() {
+  const { theme, text } = useLook()
+  return <Banner color={theme.colors.accent} pix={theme.art.heatLarge} label={text.round.foeDown} />
+}
+
+function Banner({ color, pix, label }: { color: string; pix: Pix; label: string }) {
+  const { theme } = useLook()
   return (
     <div className="fx banner" style={{ background: theme.colors.background, borderColor: color, color }} aria-hidden="true">
-      <Pixels pix={theme.art.skills[skill]} scale={2} />
-      <span className="big">{text.skills[skill].name}</span>
+      <Pixels pix={pix} scale={2} />
+      <span className="big">{label}</span>
+    </div>
+  )
+}
+
+/** 런에 성공하면 네 문양이 흩날린다. */
+export function Confetti() {
+  const { suits } = useLook().theme.art
+  const all = SUITS.flatMap((suit) => [suit, suit, suit])
+  return (
+    <div className="confetti" aria-hidden="true">
+      {all.map((suit, i) => (
+        <span key={i} style={{ '--i': (i * 5) % all.length, '--k': i } as CSSProperties}>
+          <Pixels pix={suits[suit]} />
+        </span>
+      ))}
     </div>
   )
 }

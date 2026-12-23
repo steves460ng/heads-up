@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CONFIG } from '../core/config.ts'
-import { localDate, newDaily, revivesLeftToday, step, type Game, type GameAction } from '../core/run.ts'
+import { localDate, newDaily, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
-import { emptySave, loadSave, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
+import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
 import { fitPixels } from './pixels.ts'
-import { Exchange, Intro, Meet, NewRun, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
+import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
+import { play, wakeSound, type Cue } from './sound.ts'
 import { LookProvider } from './theme.tsx'
 
 const storage = () => window.localStorage
@@ -18,6 +19,7 @@ const gameOf = (data: SaveData): Game => ({
   run: data.run,
   daily: data.daily ?? newDaily(today()),
   cleared: data.cleared,
+  records: data.records,
 })
 
 const SKIPPABLE: readonly Stage[] = ['skill', 'flip', 'strike']
@@ -37,6 +39,61 @@ const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene =
   winner: result?.kind === 'showdown' ? result.winner : null,
 })
 
+/** 연출의 각 장면에서 나는 소리. 아직 화면에 나오지 않은 결과는 소리로도 알리지 않는다. */
+function stageCue(stage: Stage, { myBurn }: Scene, { lastActions }: Battle): Cue {
+  const burned = (who: 'player' | 'ai') => (lastActions?.[who].type === 'burn' ? lastActions[who].amount : 0)
+  switch (stage) {
+    case 'think':
+      return { cue: 'gather', amount: myBurn }
+    case 'reveal':
+      return { cue: 'burn', amount: Math.max(burned('player'), burned('ai')) }
+    case 'flip':
+      return { cue: 'flip' }
+    case 'strike':
+      return { cue: 'strike' }
+    default:
+      return { cue: 'skill' }
+  }
+}
+
+/** 행동이 끝나고 새 화면이 나왔을 때의 소리 */
+function endCue(action: GameAction, run: Run): Cue | null {
+  if (run.phase === 'result') return { cue: run.won ? 'victory' : 'defeat' }
+  const { battle } = run
+  switch (action.type) {
+    case 'pickSkill':
+      return { cue: 'skill' }
+    case 'buy':
+      return { cue: 'buy' }
+    case 'revive':
+      return { cue: 'revive' }
+    case 'fight':
+    case 'continue':
+      return run.phase === 'battle' ? { cue: 'deal', count: 2 } : null
+    case 'useSkill':
+    case 'act': {
+      const result = battle?.result
+      if (!result) return action.type === 'act' ? { cue: 'deal', count: battle?.street === 1 ? 3 : 1 } : null
+      if (result.kind === 'caught') return { cue: 'caught' }
+      if (result.kind === 'tie' || result.kind === 'bothFold') return { cue: 'block' }
+      const good = result.kind === 'fold' ? result.loser === 'ai' : result.winner === 'player'
+      return { cue: 'hit', damage: result.damage, good, down: battle.hp.ai === 0 || battle.hp.player === 0 }
+    }
+    default:
+      return null
+  }
+}
+
+/** 기기에 파일로 남긴다. 어디에도 보내지 않는다. */
+function download(data: SaveData) {
+  const url = URL.createObjectURL(new Blob([serialize(data)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `heads-up-${today()}.json`
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
 export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [data, setData] = useState(() => loadSave(storage))
   /** 연출이 끝날 때까지 보여 줄 행동 전 상태 */
@@ -48,9 +105,12 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   /** 새 런의 테마와 난이도를 고르는 중. 값은 미리 보는 테마 */
   const [picking, setPicking] = useState<Theme | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [recordsOpen, setRecordsOpen] = useState(false)
   // 같은 순간에 두 번 눌러도 항상 최신 상태에서 계산한다.
   const latest = useRef(data)
   const timers = useRef<number[]>([])
+  /** 연출이 끝날 때 낼 소리 */
+  const ending = useRef<Cue | null>(null)
   const unit = usePixelUnit()
 
   const lang = data.settings.lang ?? browserLang()
@@ -65,12 +125,17 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   useEffect(() => {
     // 중괄호가 필요하다. 요즘 브라우저의 scrollTo는 Promise를 돌려주어 React가 정리 함수로 오해한다.
     window.scrollTo(0, 0)
-  }, [atHome, picking === null, settingsOpen, data.run?.phase])
+  }, [atHome, picking === null, settingsOpen, recordsOpen, data.run?.phase])
 
   const store = (next: SaveData) => {
     latest.current = next
     writeSave(storage, next)
     setData(next)
+  }
+
+  const say = (cue: Cue | null) => {
+    const { sound, speed } = latest.current.settings
+    if (sound && cue) play(cue, CONFIG.speeds[speed].pace)
   }
 
   const clearStage = () => {
@@ -81,6 +146,11 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     setStage('choose')
   }
 
+  const endStage = () => {
+    clearStage()
+    say(ending.current)
+  }
+
   const send = (action: GameAction) => {
     if (timers.current.length) return // 연출 중
     const game = gameOf(latest.current)
@@ -89,16 +159,23 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     // 결과를 먼저 저장하고 나서 연출한다. 중간에 새로고침해도 결과는 그대로다.
     store({ ...latest.current, ...next })
     const stages = stagesOf(action, next.run?.battle?.result?.kind)
-    if (!stages.length) return
+    const end = endCue(action, next.run!)
+    if (!stages.length) return say(end)
+    ending.current = end
+    const scene = sceneOf(next.run!.battle!, null)
+    const show = (now: Stage) => {
+      setStage(now)
+      say(stageCue(now, scene, next.run!.battle!))
+    }
     const speed = CONFIG.speeds[latest.current.settings.speed]
     setBefore(game)
     setUse(action.type === 'useSkill' ? action.use : null)
-    setStage(stages[0]!)
+    show(stages[0]!)
     let at = 0
     timers.current = stages.map((now, i) => {
       at += speed[now]
       const following = stages[i + 1]
-      return window.setTimeout(() => (following ? setStage(following) : clearStage()), at)
+      return window.setTimeout(() => (following ? show(following) : endStage()), at)
     })
   }
 
@@ -113,6 +190,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const goHome = () => {
     clearStage()
     setSettingsOpen(false)
+    setRecordsOpen(false)
     setPicking(null)
     setAtHome(true)
   }
@@ -133,11 +211,17 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
             store(emptySave())
             goHome()
           }}
+          onExport={() => download(latest.current)}
+          onImport={(data) => {
+            store(data)
+            goHome()
+          }}
           onBack={() => setSettingsOpen(false)}
           onHome={goHome}
         />
       )
     }
+    if (recordsOpen) return <RecordsScreen records={data.records} onBack={() => setRecordsOpen(false)} />
     if (picking) {
       return (
         <NewRun
@@ -161,6 +245,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
           revivesLeft={left}
           onNew={() => setPicking(saved)}
           onResume={() => setAtHome(false)}
+          onRecords={() => setRecordsOpen(true)}
           onSettings={() => setSettingsOpen(true)}
         />
       )
@@ -177,7 +262,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
       case 'revive':
         return <Revive run={run} left={left} onYes={() => send({ type: 'revive' })} onNo={() => send({ type: 'giveUp' })} />
       case 'result':
-        return <Result run={run} onNext={() => startRun(run.level + 1)} onAgain={() => startRun(run.level)} onHome={goHome} />
+        return <Result run={run} records={data.records} onNext={() => startRun(run.level + 1)} onAgain={() => startRun(run.level)} onHome={goHome} />
       case 'battle': {
         const now = run.battle!
         const old = before?.run?.battle
@@ -206,6 +291,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     '--u': `${unit.size}px`,
     '--muted': colors.muted,
     '--focus': colors.text,
+    '--mark-ink': colors.background,
     '--pace': CONFIG.speeds[data.settings.speed].pace,
     marginLeft: `${unit.left}px`,
     color: colors.text,
@@ -213,7 +299,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   return (
     <LookProvider theme={theme} lang={lang}>
       {/* 스킬과 카드 공개는 아무 데나 눌러 건너뛴다. 상대의 행동은 놓치지 않게 끝까지 보여 준다. */}
-      <div className="app" style={style} onClick={() => SKIPPABLE.includes(stage) && clearStage()}>
+      <div className="app" style={style} onPointerDown={wakeSound} onClickCapture={wakeSound} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
         {screen()}
       </div>
     </LookProvider>

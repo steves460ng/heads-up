@@ -1,7 +1,7 @@
 import { decide, type Action, type AiView, type Memory } from './ai.ts'
 import { ACE, DECK, deckWithout, sameCard, shuffleFront, SUITS, type Card, type Rank, type Suit } from './cards.ts'
 import {
-  CONFIG, isActive, levelOf, PERSONALITIES, type ActiveSkillId, type OpponentId, type Personality, type SkillId,
+  CONFIG, isActive, LAST_STREET, levelOf, PERSONALITIES, STREETS, type ActiveSkillId, type OpponentId, type Personality, type SkillId,
 } from './config.ts'
 import { handScore, scorePower } from './hand.ts'
 import { makeRng } from './rng.ts'
@@ -28,7 +28,7 @@ export interface Battle {
   /** 난이도 1~5. 상대의 판단력을 정한다 */
   level: number
   round: number
-  /** 0, 1, 2 = 첫 번째, 두 번째, 세 번째 공개 */
+  /** 이번 라운드의 몇 번째 선택인지. 0부터. 공개된 카드 수는 STREETS에 있다 */
   street: number
   /** 다섯 장 모두. 공개된 것은 revealedBoard로 본다. */
   board: Card[]
@@ -45,7 +45,7 @@ export interface Battle {
   maxHp: Record<Side, number>
   energy: number
   heat: Record<Side, number>
-  /** 이번 라운드 첫 공개에서 참기만 할 수 있는 쪽 */
+  /** 이번 라운드 첫 선택에서 참기만 할 수 있는 쪽 */
   held: Side | null
   /** 다음 라운드로 넘어가는 효과 */
   next: { held: Side | null; aiHeat: number }
@@ -135,11 +135,13 @@ function dealRound(b: Battle): Battle {
   }
 }
 
-export const revealedBoard = (b: Battle) => b.board.slice(0, 3 + b.street)
+export const revealedBoard = (b: Battle) => b.board.slice(0, STREETS[b.street])
 export const isBattleOver = (b: Battle) => b.result !== null && (b.hp.player === 0 || b.hp.ai === 0)
 export const canFold = (b: Battle) => b.result === null && b.street >= CONFIG.retreat.fromStreet
 export const isHeld = (b: Battle, side: Side) => b.held === side && b.street === 0
-export const maxBurn = (b: Battle, side: Side) => (isHeld(b, side) ? 0 : CONFIG.heat.maxBurn)
+/** 이번에 불태울 수 있는 가장 큰 투지. 가득 차면 더 태울 수 없다. */
+export const maxBurn = (b: Battle, side: Side) =>
+  isHeld(b, side) ? 0 : Math.min(CONFIG.heat.maxBurn, CONFIG.heat.max - b.heat[side])
 
 /** 지금 패를 공개해서 이기면 줄 피해 */
 export function damageIfWin(b: Battle, side: Side): number {
@@ -279,14 +281,13 @@ export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
     ...acted,
     heat: { player: addHeat(b.heat.player, actions.player), ai: addHeat(b.heat.ai, actions.ai) },
   }
-  if (b.street === 2) return showdown(burned)
+  if (b.street === LAST_STREET) return showdown(burned)
   const rng = makeRng(b.rng)
   const aiSeed = rng.seed()
   return { ...burned, street: b.street + 1, aiSeed, rng: rng.state }
 }
 
-const addHeat = (heat: number, action: Action) =>
-  Math.min(CONFIG.heat.max, heat + (action.type === 'burn' ? action.amount : 0))
+const addHeat = (heat: number, action: Action) => heat + (action.type === 'burn' ? action.amount : 0)
 
 /** 피해를 주고 라운드를 끝낸다. 쓰러질 피해면 버티는 스킬이 먼저 발동한다. */
 function hurt(b: Battle, side: Side, result: Exclude<RoundResult, { kind: 'tie' | 'bothFold' }>): Battle {

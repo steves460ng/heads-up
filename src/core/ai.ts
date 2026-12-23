@@ -1,5 +1,5 @@
 import { cardIndex, DECK, shuffleFront, type Card } from './cards.ts'
-import { BASE_LEVEL, CONFIG, levelOf, NEVER_RETREAT, PERSONALITIES, type Personality, type Style } from './config.ts'
+import { BASE_LEVEL, CONFIG, levelOf, NEVER_RETREAT, PERSONALITIES, STREETS, type Personality, type Style } from './config.ts'
 import { codeOf, codesScore, scorePower } from './hand.ts'
 import { makeRng, type Rng } from './rng.ts'
 import { foldDamage, matchedSuit } from './rules.ts'
@@ -147,20 +147,20 @@ export function decide(
   if (view.mustHold) return { type: 'burn', amount: 0 }
 
   const ai = CONFIG.ai
-  const { maxBurn } = CONFIG.heat
+  const maxBurn = Math.min(CONFIG.heat.maxBurn, CONFIG.heat.max - view.myHeat)
   const style = withSense(styleOf(who, view.memory, moodSeed), sense)
   const rng = makeRng(seed)
   const est = estimate(view.hand, view.board, ai.samples, rng)
   const wobble = rng.int(ai.noise * 2 + 1) - ai.noise
-  const win = Math.max(0, Math.min(1000, est.win - view.foeHeat * style.fear + wobble))
+  const win = Math.max(0, Math.min(1000, est.win - Math.max(0, view.foeHeat - ai.calmHeat) * style.fear + wobble))
   /** 이번을 포함해 남은 선택 횟수 */
-  const turnsLeft = 6 - view.board.length
+  const turnsLeft = STREETS.filter((shown) => shown >= view.board.length).length
 
   // 흉내형은 두 번째 라운드부터 투지로 자기 패를 말하지 않는다.
   const copied = who.trait === 'mimic' ? view.memory.foeLastHeat : null
   const wantsToBluff = copied === null && makeRng(moodSeed).chance(style.bluff)
   const bluffing = wantsToBluff && win < ai.bluffBelow && view.foeHeat < ai.bluffStopHeat
-  if (bluffing) return { type: 'burn', amount: maxBurn - rng.int(2) }
+  if (bluffing) return { type: 'burn', amount: Math.max(0, maxBurn - rng.int(2)) }
 
   const cost = foldDamage(view.foeHeat)
   if (view.canFold && cost < view.myHp) {

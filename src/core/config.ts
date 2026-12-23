@@ -8,7 +8,8 @@ export const CONFIG = {
   player: { maxHp: 50 },
   energy: { start: 2, perRound: 1, max: 5 },
   heat: { max: 9, maxBurn: 3, loserDivisor: 2 },
-  /** street는 0부터 센다. 0 = 첫 번째 공개. */
+  /** 고르는 차례(street)마다 공개된 가운데 카드 수. street는 0부터 세고, 0은 아직 한 장도 없을 때다. */
+  streets: [0, 3, 4, 5],
   retreat: { base: 4, heatDivisor: 2, fromStreet: 1 },
 
   handPower: {
@@ -34,9 +35,9 @@ export const CONFIG = {
 
   /** 마나를 내고 직접 쓰는 스킬 */
   skills: {
-    addCard: { cost: 3, lastStreet: 1 },
-    raiseRank: { cost: 3, lastStreet: 0 },
-    changeSuit: { cost: 2, lastStreet: 1 },
+    addCard: { cost: 3, lastStreet: 2 },
+    raiseRank: { cost: 3, lastStreet: 1 },
+    changeSuit: { cost: 2, lastStreet: 2 },
   },
   /** 조건이 맞으면 저절로 발동하는 스킬. 라운드당 1개 제한에 들지 않는다. */
   autoSkills: {
@@ -62,14 +63,14 @@ export const CONFIG = {
    * - sense: 판단력(%). 양수면 성격 값을 ai.seasoned로, 음수면 ai.clumsy로 그만큼 당긴다
    */
   levels: [
-    { foeHp: -5, sense: -50 },
+    { foeHp: -10, sense: -50 },
     { foeHp: 0, sense: 0 },
-    { foeHp: 5, sense: 20 },
-    { foeHp: 10, sense: 40 },
+    { foeHp: 3, sense: 20 },
+    { foeHp: 6, sense: 40 },
     { foeHp: 15, sense: 60 },
   ],
 
-  run: { healAfterWin: 15, skillChoices: 3 },
+  run: { healAfterWin: 18, skillChoices: 3 },
   exchange: {
     minHpAfter: 15,
     prices: { skill: 10, rareSkill: 20, safeFirstAdd: 5, fullEnergy: 5 },
@@ -84,7 +85,7 @@ export const CONFIG = {
    * - bluff: 라운드마다 '약해도 센 척'하기로 마음먹을 확률(%)
    * - aggression: 투지를 불태우려는 정도. 50이 중립
    * - retreatAt: 계속할 때의 예상 손해가 후퇴 피해의 몇 %를 넘으면 후퇴하는가. 낮을수록 잘 물러난다
-   * - fear: 상대 투지 1마다 내 승률을 이만큼(‰) 낮춰 본다. 높을수록 블러프에 잘 속는다
+   * - fear: ai.calmHeat를 넘은 상대 투지 1마다 내 승률을 이만큼(‰) 낮춰 본다. 높을수록 블러프에 잘 속는다
    * - trait: 네 값으로 만들 수 없는 버릇. 수치는 ai.traits에 있다
    */
   personalities: {
@@ -129,12 +130,16 @@ export const CONFIG = {
     wobblePercent: 18,
     /** 이 승률보다 낮을 때만 블러프로 친다. */
     bluffBelow: 480,
+    /** 상대 투지가 이만큼일 때까지는 겁먹지 않는다. 누구나 한 라운드에 이 정도는 불태운다. */
+    calmHeat: 1,
     /** 상대 투지가 이만큼 쌓이면 블러프를 포기한다. */
     bluffStopHeat: 6,
     /** 쓰러지거나 쓰러뜨릴 수 있는 라운드에 더하는 무게. */
     lethalWeight: 8,
   },
 
+  /** 피해가 이만큼 넘으면 화면에서 크게 연출한다. 규칙에는 쓰지 않는다. */
+  bigHit: 20,
   /** 화면 연출 시간(ms). */
   speeds: {
     normal: { skill: 700, think: 650, reveal: 850, flip: 1000, strike: 400, pace: 1 },
@@ -161,6 +166,8 @@ export interface Personality extends Style {
   trait?: Trait
 }
 
+export const STREETS: readonly number[] = CONFIG.streets
+export const LAST_STREET = STREETS.length - 1
 export const SPEEDS = Object.keys(CONFIG.speeds) as Speed[]
 export const ACTIVE_SKILLS = Object.keys(CONFIG.skills) as ActiveSkillId[]
 export const AUTO_SKILLS = Object.keys(CONFIG.autoSkills) as AutoSkillId[]

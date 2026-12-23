@@ -54,6 +54,15 @@ export function bestFive(cards: readonly Card[]): number[] {
   return search([], 0) ?? []
 }
 
+/** 지금 족보를 만든 카드들의 위치. 키커는 빼고, 하이 카드면 비어 있다. 5장보다 적어도 된다. */
+export function madeCards(cards: readonly Card[]): number[] {
+  const category = scoreCategory(handScore(cards))
+  if (category === 'highCard') return []
+  const five = cards.length < 5 ? cards.map((_, i) => i) : bestFive(cards)
+  if (category === 'straight' || category === 'flush' || category === 'straightFlush') return five
+  return five.filter((i) => five.some((k) => k !== i && cards[k]!.rank === cards[i]!.rank))
+}
+
 /** 카드 하나를 숫자의 비트와 문양(16번째 비트부터)을 합친 정수로 바꾼다. */
 export const codeOf = (card: Card): number => (1 << card.rank) | (SUIT_INDEX[card.suit] << 16)
 

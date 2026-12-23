@@ -6,12 +6,13 @@ import type { Battle, RoundResult } from '../src/core/battle.ts'
 import { SUITS } from '../src/core/cards.ts'
 import { OPPONENTS, SKILLS, type SkillId } from '../src/core/config.ts'
 import { newGame, step, type Run } from '../src/core/run.ts'
+import { newRecords, type Records } from '../src/core/records.ts'
 import { LANGS, type Lang } from '../src/core/save.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
 import { BattleScreen, type Scene, type Stage } from '../src/ui/BattleScreen.tsx'
-import { Exchange, Intro, Meet, NewRun, PickSkill, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
+import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
 
@@ -51,6 +52,13 @@ const results: RoundResult[] = [
   ),
 ]
 const skills = SKILLS
+/** 모든 칸이 채워진 기록 */
+const played: Records = {
+  levels: newRecords().levels.map(() => ({ runs: 5, wins: 3, pureWins: 2, fewestRounds: 12 })),
+  foes: Object.fromEntries(OPPONENTS.map((who) => [who, { won: 2, lost: 1 }])) as Records['foes'],
+  topDamage: 31,
+  topHand: 'fullHouse',
+}
 const allSuits = { player: cards('Ad Kr'), ai: cards('Qh Jx') }
 
 function allScreens(theme: Theme, lang: Lang): string {
@@ -58,7 +66,7 @@ function allScreens(theme: Theme, lang: Lang): string {
     <BattleScreen battle={b} foeIndex={0} stage={stage} scene={scene} onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
   )
   const screens = [
-    <Intro hasRun revivesLeft={2} onNew={noop} onResume={noop} onSettings={noop} />,
+    <Intro hasRun revivesLeft={2} onNew={noop} onRecords={noop} onResume={noop} onSettings={noop} />,
     <NewRun themes={[theme]} onTheme={noop} cleared={0} hasRun onPick={noop} onBack={noop} />,
     <NewRun themes={[theme]} onTheme={noop} cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
     <PickSkill run={run()} onPick={noop} />,
@@ -67,18 +75,20 @@ function allScreens(theme: Theme, lang: Lang): string {
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: ['addCard', 'raiseRank'], stock: { skill: 'changeSuit', rare: true } })} onBuy={noop} onLeave={noop} />,
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
     <Revive run={run()} left={1} onYes={noop} onNo={noop} />,
-    <Result run={run({ won: true, skills: [...skills] })} onNext={noop} onAgain={noop} onHome={noop} />,
-    <Result run={run({ won: true, level: 5 })} onNext={noop} onAgain={noop} onHome={noop} />,
-    <SettingsScreen settings={{ lang, speed: 'normal', theme: null }} lang={lang} inRun onChange={noop} onReset={noop} onBack={noop} onHome={noop} />,
+    <Result records={played} run={run({ won: true, skills: [...skills] })} onNext={noop} onAgain={noop} onHome={noop} />,
+    <RecordsScreen records={newRecords()} onBack={noop} />,
+    <RecordsScreen records={played} onBack={noop} />,
+    <Result records={newRecords()} run={run({ won: true, level: 5 })} onNext={noop} onAgain={noop} onHome={noop} />,
+    <SettingsScreen settings={{ lang, speed: 'normal', sound: true, theme: null }} lang={lang} inRun onChange={noop} onReset={noop} onExport={noop} onImport={noop} onBack={noop} onHome={noop} />,
     fight(battle({ hands: allSuits }, { skills })),
     fight(battle({ hands: allSuits, held: 'player' }, { skills }), 'think'),
     fight(battle({}, { opponent: 'ruler' })),
-    fight(battle({ street: 2, hands: allSuits }, { skills }), 'skill', { use: { skill: 'addCard' }, myBurn: 0, winner: null }),
-    fight(battle({ street: 2, hands: allSuits }), 'flip', { use: null, myBurn: 0, winner: null }),
-    fight(battle({ street: 2, hands: allSuits }), 'strike', { use: null, myBurn: 0, winner: 'ai' }),
-    fight(battle({ street: 1, lastActions: { player: { type: 'burn', amount: 0 }, ai: { type: 'burn', amount: 2 } } }), 'reveal'),
-    ...results.map((result) => fight(battle({ street: 2, result, hands: allSuits }))),
-    fight(battle({ street: 2, result: results[3]!, hands: allSuits, hp: { player: 9, ai: 0 } })),
+    fight(battle({ street: 3, hands: allSuits }, { skills }), 'skill', { use: { skill: 'addCard' }, myBurn: 0, winner: null }),
+    fight(battle({ street: 3, hands: allSuits }), 'flip', { use: null, myBurn: 0, winner: null }),
+    fight(battle({ street: 3, hands: allSuits }), 'strike', { use: null, myBurn: 0, winner: 'ai' }),
+    fight(battle({ street: 2, lastActions: { player: { type: 'burn', amount: 0 }, ai: { type: 'burn', amount: 2 } } }), 'reveal'),
+    ...results.map((result) => fight(battle({ street: 3, result, hands: allSuits }))),
+    fight(battle({ street: 3, result: results[3]!, hands: allSuits, hp: { player: 9, ai: 0 } })),
   ]
   return screens
     .map((screen) => renderToStaticMarkup(<LookProvider theme={theme} lang={lang}>{screen}</LookProvider>))

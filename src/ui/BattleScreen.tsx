@@ -1,15 +1,15 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Action } from '../core/ai.ts'
 import {
-  canFold, catchPercent, changedCard, damageIfWin, isHeld, isSkillReady, otherSide, revealedBoard, skillOptions,
+  canFold, catchPercent, changedCard, damageIfWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, skillOptions,
   type Battle, type SkillUse,
 } from '../core/battle.ts'
 import type { Card } from '../core/cards.ts'
 import { ACTIVE_SKILLS, AUTO_SKILLS, CONFIG, STAGES, type ActiveSkillId, type AutoSkillId } from '../core/config.ts'
-import { bestFive, handScore, scoreCategory, scoreTopRank } from '../core/hand.ts'
+import { bestFive, handScore, madeCards, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
-import { Alarm, Eruption, Gather, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
+import { Alarm, DownBanner, Eruption, Gather, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
 import {
   Button, CardBack, cardName, CardFace, EmptySlot, EnergyRow, Face, HeatRow, HpBar, Pixels, rankArt, rankName,
 } from './parts.tsx'
@@ -56,14 +56,18 @@ export function BattleScreen(props: Props) {
   const showdown = stage === 'flip' || stage === 'strike'
   const shown = showdown || b.result?.kind === 'showdown' || b.result?.kind === 'tie'
   const winner = stage === 'strike' ? scene?.winner : b.result?.kind === 'showdown' ? b.result.winner : null
-  /** 이긴 다섯 장. 가운데 카드 5장, 이긴 쪽의 손 순서로 센다. */
-  const best = winner ? bestFive([...b.board, ...b.hands[winner]]) : []
-  const markColor = winner === 'player' ? colors.accent : colors.danger
-  const mark = (i: number) => (best.includes(i) ? markColor : undefined)
+  /** 테두리를 두를 카드. 평소에는 내 족보, 승부가 나면 이긴 쪽의 족보다. */
+  const marked = winner ?? 'player'
+  const made = markedCards(b, winner ?? null)
+  const markColor = marked === 'player' ? colors.accent : colors.danger
+  const mark = (i: number) => (made.includes(i) ? markColor : undefined)
+  const handMark = (who: 'player' | 'ai') => (i: number) => (marked === who ? mark(board.length + i) : undefined)
   const hurt = hurtOf(b)
   const burned = stage === 'reveal' && b.lastActions
     ? { player: burnOf(b.lastActions.player), ai: burnOf(b.lastActions.ai) }
     : { player: 0, ai: 0 }
+  const big = hurt !== null && hurt.damage >= CONFIG.bigHit
+  const shaking = big || Math.max(burned.player, burned.ai) === CONFIG.heat.maxBurn
   const pickOptions = picking && isSkillReady(b, picking) ? picking : null
 
   let lower: ReactNode
@@ -95,7 +99,7 @@ export function BattleScreen(props: Props) {
       </header>
 
       <section className="foe">
-        <Face who={b.opponent} mood={moodOf(b, stage)} />
+        <Face who={b.opponent} mood={moodOf(b, stage)} down={b.hp.ai === 0} />
         <div className="foe-info">
           <p className="line">
             <span>{text.resources.hp}</span>
@@ -111,13 +115,13 @@ export function BattleScreen(props: Props) {
               </span>
             </div>
             {b.hands.ai.map((card, i) => (shown
-              ? <CardFace key={`up${i}`} card={card} className={`flip n${i}`} mark={winner === 'ai' ? mark(5 + i) : undefined} />
+              ? <CardFace key={`up${i}`} card={card} className={`flip n${i}`} mark={handMark('ai')(i)} />
               : <CardBack key={i} />))}
           </div>
         </div>
       </section>
 
-      <section className={`table ${Math.max(burned.player, burned.ai) === CONFIG.heat.maxBurn ? 'rumble' : ''}`} style={{ background: colors.table, borderColor: colors.tableEdge }}>
+      <section className={`table ${shaking ? 'rumble' : ''}`} style={{ background: colors.table, borderColor: colors.tableEdge }}>
         {b.board.map((_, i) => {
           const card = board[i]
           return card ? (
@@ -131,15 +135,24 @@ export function BattleScreen(props: Props) {
         {burned.ai > 0 && <Eruption who="ai" count={burned.ai} />}
         {stage === 'skill' && scene?.use && <SkillBanner skill={scene.use.skill} />}
         {hurt?.survived && <SkillBanner skill="surviveOnce" />}
+        {b.hp.ai === 0 && <DownBanner />}
       </section>
 
-      <MySide battle={b} use={stage === 'skill' ? scene?.use ?? null : null} mark={winner === 'player' ? (i) => mark(5 + i) : () => undefined} />
+      <MySide battle={b} use={stage === 'skill' ? scene?.use ?? null : null} mark={handMark('player')} />
       <div className="lower">{lower}</div>
       {stage === 'strike' && winner && <Strike winner={winner} heat={b.heat[winner]} />}
-      {hurt && <Impact key={b.round} loser={hurt.loser} damage={hurt.damage} />}
+      {hurt && <Impact key={b.round} loser={hurt.loser} damage={hurt.damage} big={big} />}
       {b.result?.kind === 'caught' && <Alarm />}
     </main>
   )
+}
+
+/** 공개된 가운데 카드, 손 순서로 센 위치. 같은 족보끼리 붙었으면 키커가 갈랐을 수 있어 다섯 장을 모두 짚는다. */
+function markedCards(b: Battle, winner: 'player' | 'ai' | null): number[] {
+  const all = (who: 'player' | 'ai') => [...revealedBoard(b), ...b.hands[who]]
+  if (!winner) return madeCards(all('player'))
+  const category = (who: 'player' | 'ai') => scoreCategory(handScore(all(who)))
+  return category('player') === category('ai') ? bestFive(all(winner)) : madeCards(all(winner))
 }
 
 const burnOf = (action: Action) => (action.type === 'burn' ? action.amount : 0)
@@ -211,12 +224,12 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
       <div className="mine-cards">
         <p className="line slots">
           <span>{text.battle.myHand}</span>
-          <span style={{ color: added ? colors.muted : colors.accent }}>{label}</span>
+          <span className="muted">{label}</span>
         </p>
         {hand(0, b.hands.player[0]!)}
         {hand(1, b.hands.player[1]!)}
         {third ? (
-          <div className="third" style={{ outlineColor: added ? 'transparent' : colors.accent }}>
+          <div className="third" style={{ outlineColor: added ? 'transparent' : colors.muted }}>
             {hand(2, third)}
           </div>
         ) : (
@@ -298,7 +311,7 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
           <Button
             key={i}
             surface={surface}
-            disabled={busy || held}
+            disabled={busy || i + 1 > maxBurn(b, 'player')}
             label={`${text.resources.heat} ${text.battle.burn(i + 1)}`}
             onClick={() => props.onAct({ type: 'burn', amount: i + 1 })}
           >

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DECK, shuffleFront, type Card } from '../src/core/cards.ts'
 import { CONFIG } from '../src/core/config.ts'
-import { bestFive, CATEGORIES, handScore, scoreCategory, scorePower, scoreTopRank } from '../src/core/hand.ts'
+import { bestFive, CATEGORIES, handScore, madeCards, scoreCategory, scorePower, scoreTopRank } from '../src/core/hand.ts'
 import { makeRng } from '../src/core/rng.ts'
 import { cards } from './helpers.ts'
 
@@ -154,4 +154,20 @@ describe('이긴 다섯 장', () => {
       expect(handScore(best.map((i) => hand[i]!))).toBe(handScore(hand))
     }
   })
+})
+
+describe('족보를 만든 카드', () => {
+  const made = (text: string) => madeCards(cards(text)).map((i) => text.split(' ')[i]).join(' ')
+  it.each([
+    ['Ad Kr', ''],
+    ['Ad Ar', 'Ad Ar'],
+    ['Ad Kr Ax', 'Ad Ax'],
+    ['Kd 9r 5h 2x 9d', '9r 9d'],
+    ['Kd 9r 5h 2x 7d Ar 3h', ''],
+    ['Kd 9r Kh 2x 9d Ar 3h', 'Kd 9r Kh 9d'],
+    ['Kd 9r Kh 9x 9d Ar Ah', '9r 9x 9d Ar Ah'],
+    ['Kd 9r 9h 9x 9d Ar Ah', '9r 9h 9x 9d'],
+    ['2d 3r 4h 5x 9d Ar 9h', '2d 3r 4h 5x Ar'],
+    ['Ad Kd 9r 5d 2d 3d 4h', 'Ad Kd 5d 2d 3d'],
+  ])('%s → %s', (hand, expected) => expect(made(hand)).toBe(expected))
 })

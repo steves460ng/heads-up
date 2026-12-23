@@ -88,7 +88,7 @@ export interface Strings {
     OpponentId,
     { name: string; title: string; intro: string; greet: string; caught: string; defeat: string; victory: string }
   >
-  /** n은 직접 쓰는 스킬이면 쓸 수 있는 마지막 공개(1~3), 자동 스킬이면 효과의 크기 */
+  /** n은 직접 쓰는 스킬이면 쓸 수 있는 마지막 때의 가운데 카드 수, 자동 스킬이면 효과의 크기 */
   skills: Record<SkillId, { name: string; short: string; description: (n: number) => string }>
   items: Record<GoodsId, { name: string; description: (n: number) => string }>
   common: {
@@ -101,6 +101,7 @@ export interface Strings {
   }
   intro: {
     story: string
+    records: string
     newRun: string
     resume: string
     revivesLeft: (n: number, max: number) => string
@@ -163,6 +164,8 @@ export interface Strings {
   round: {
     /** 카드를 펼칠 때 상대 패의 이름표 */
     foeHand: string
+    /** 상대가 쓰러진 순간 */
+    foeDown: string
     wonWith: (hand: string) => string
     lostTo: (hand: string) => string
     tie: string
@@ -213,9 +216,27 @@ export interface Strings {
     skillUses: string
     caught: string
     times: (n: number) => string
+    /** 이 난이도에서 가장 적은 라운드로 이긴 기록 */
+    fewest: string
+    newBest: string
     next: (level: number) => string
     again: string
     home: string
+  }
+  records: {
+    title: string
+    levels: string
+    /** 이긴 런 / 끝낸 런 */
+    score: (wins: number, runs: number) => string
+    pureWins: (n: number) => string
+    fewestRounds: (n: number) => string
+    none: string
+    best: string
+    topDamage: string
+    topHand: string
+    foes: (met: number, all: number) => string
+    foeScore: (won: number, lost: number) => string
+    unknownFoe: string
   }
   settings: {
     title: string
@@ -225,6 +246,14 @@ export interface Strings {
     handGuide: string
     suitGuide: string
     suitRule: string
+    sound: string
+    on: string
+    off: string
+    exportSave: string
+    importSave: string
+    importAsk: string
+    importYes: string
+    importBad: string
     howTo: string
     howToLines: (maxBurn: number) => readonly string[]
     reset: string
