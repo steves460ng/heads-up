@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CONFIG } from '../core/config.ts'
-import { localDate, newDaily, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
+import { canRevive, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
 import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
@@ -20,6 +20,7 @@ const gameOf = (data: SaveData): Game => ({
   daily: data.daily ?? newDaily(today()),
   cleared: data.cleared,
   records: data.records,
+  revives: data.revives,
 })
 
 const SKIPPABLE: readonly Stage[] = ['skill', 'flip', 'strike']
@@ -195,9 +196,10 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     setAtHome(true)
   }
 
-  const { run, daily, cleared } = gameOf(data)
+  const game = gameOf(data)
+  const { run, cleared, revives } = game
   const hasRun = run !== null && run.phase !== 'result'
-  const left = revivesLeftToday(daily, today())
+  const left = revivesLeftToday(game, today())
 
   const screen = () => {
     if (settingsOpen) {
@@ -207,6 +209,8 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
           lang={lang}
           inRun={!atHome}
           onChange={changeSettings}
+          revives={revives}
+          onRevives={(revives) => store({ ...latest.current, revives })}
           onReset={() => {
             store(emptySave())
             goHome()
@@ -242,6 +246,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
       return (
         <Intro
           hasRun={hasRun}
+          revives={revives}
           revivesLeft={left}
           onNew={() => setPicking(saved)}
           onResume={() => setAtHome(false)}
@@ -260,7 +265,16 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
       case 'meet':
         return <Meet run={run} onFight={() => send({ type: 'fight' })} />
       case 'revive':
-        return <Revive run={run} left={left} onYes={() => send({ type: 'revive' })} onNo={() => send({ type: 'giveUp' })} />
+        return (
+          <Revive
+            run={run}
+            leftInRun={revivesLeftInRun(run, revives)}
+            leftToday={left}
+            allowed={canRevive(run, game, today())}
+            onYes={() => send({ type: 'revive' })}
+            onNo={() => send({ type: 'giveUp' })}
+          />
+        )
       case 'result':
         return <Result run={run} records={data.records} onNext={() => startRun(run.level + 1)} onAgain={() => startRun(run.level)} onHome={goHome} />
       case 'battle': {

@@ -41,12 +41,19 @@ export interface Daily {
   used: number
 }
 
+/** 부활을 몇 번까지 쓸 수 있는가. null은 제한 없음 */
+export interface ReviveLimits {
+  perRun: number | null
+  perDay: number | null
+}
+
 export interface Game {
   run: Run | null
   daily: Daily
   /** 이긴 난이도 중 가장 높은 것. 아직 없으면 0 */
   cleared: number
   records: Records
+  revives: ReviveLimits
 }
 
 export type GameAction =
@@ -66,7 +73,7 @@ export type GameAction =
 /** 고를 수 있는 가장 높은 난이도. 이기면 다음이 열린다. */
 export const topLevel = (cleared: number) => Math.min(MAX_LEVEL, cleared + 1)
 
-export const newGame = (today: string): Game => ({ run: null, daily: newDaily(today), cleared: 0, records: newRecords() })
+export const newGame = (today: string): Game => ({ run: null, daily: newDaily(today), cleared: 0, records: newRecords(), revives: CONFIG.revive.default })
 export const newDaily = (date: string): Daily => ({ date, used: 0 })
 
 /** 기기의 현지 날짜 */
@@ -75,11 +82,15 @@ export function localDate(now: Date): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-export const revivesLeftToday = (daily: Daily, today: string) =>
-  daily.date === today ? Math.max(0, CONFIG.revive.perDay - daily.used) : CONFIG.revive.perDay
+const remaining = (limit: number | null, used: number) => (limit === null ? null : Math.max(0, limit - used))
 
-export const canRevive = (run: Run, daily: Daily, today: string) =>
-  run.revivesUsed < CONFIG.revive.perRun && revivesLeftToday(daily, today) > 0
+/** 오늘과 이번 런에 남은 부활. 제한이 없으면 null */
+export const revivesLeftToday = ({ daily, revives }: Pick<Game, 'daily' | 'revives'>, today: string) =>
+  remaining(revives.perDay, daily.date === today ? daily.used : 0)
+export const revivesLeftInRun = (run: Run, { perRun }: ReviveLimits) => remaining(perRun, run.revivesUsed)
+
+export const canRevive = (run: Run, game: Pick<Game, 'daily' | 'revives'>, today: string) =>
+  revivesLeftInRun(run, game.revives) !== 0 && revivesLeftToday(game, today) !== 0
 
 export const currentFoe = (run: Run): OpponentId => run.foes[run.stage]!
 
@@ -237,7 +248,7 @@ function advance(game: Game, action: GameAction, today: string): Game {
     case 'continue': {
       if (run.phase !== 'battle' || !battle?.result) return game
       if (!isBattleOver(battle)) return set({ ...run, battle: nextRound(battle) })
-      const next = leaveBattle(run, battle, canRevive(run, daily, today))
+      const next = leaveBattle(run, battle, canRevive(run, game, today))
       return { ...game, run: next, cleared: next.won ? Math.max(game.cleared, run.level) : game.cleared }
     }
     case 'buy': {
@@ -255,7 +266,7 @@ function advance(game: Game, action: GameAction, today: string): Game {
     case 'fight':
       return run.phase === 'meet' ? set(enterBattle(run)) : game
     case 'revive': {
-      if (run.phase !== 'revive' || !canRevive(run, daily, today)) return game
+      if (run.phase !== 'revive' || !canRevive(run, game, today)) return game
       const revived = enterBattle({ ...run, hp: CONFIG.revive.hp, revivesUsed: run.revivesUsed + 1 })
       const used = daily.date === today ? daily.used + 1 : 1
       return { ...game, run: revived, daily: { date: today, used } }

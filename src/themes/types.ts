@@ -104,7 +104,9 @@ export interface Strings {
     records: string
     newRun: string
     resume: string
-    revivesLeft: (n: number, max: number) => string
+    /** null은 제한 없음 */
+    revivesLeft: (n: number | null, max: number | null) => string
+    noRevives: string
   }
   /** 난이도 고르기. 이름과 힌트는 난이도 1부터 차례로 */
   level: {
@@ -204,7 +206,8 @@ export interface Strings {
   revive: {
     title: string
     body: (hp: number) => string
-    left: (n: number, perRun: number) => string
+    /** null은 제한 없음 */
+    left: (inRun: number | null, today: number | null) => string
     yes: string
     no: string
   }
@@ -248,6 +251,9 @@ export interface Strings {
     suitGuide: string
     suitRule: string
     sound: string
+    revives: Record<'perRun' | 'perDay', string>
+    /** null은 제한 없음 */
+    reviveCount: (n: number | null) => string
     on: string
     off: string
     exportSave: string

@@ -5,7 +5,7 @@ import {
   ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, OPPONENTS, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
 } from '../core/config.ts'
 import { CATEGORIES } from '../core/hand.ts'
-import { canBuy, currentFoe, itemsOnShelf, skillOfItem, topLevel, type Run } from '../core/run.ts'
+import { canBuy, currentFoe, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
 import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Strings, Theme } from '../themes/types.ts'
@@ -18,7 +18,8 @@ const LANG_NAMES: Record<Lang, string> = { ko: '한국어', en: 'English' }
 
 export function Intro(props: {
   hasRun: boolean
-  revivesLeft: number
+  revives: ReviveLimits
+  revivesLeft: number | null
   onNew: () => void
   onResume: () => void
   onRecords: () => void
@@ -55,7 +56,9 @@ export function Intro(props: {
             {text.common.settings}
           </Button>
         </div>
-        <p className="muted">{text.intro.revivesLeft(props.revivesLeft, CONFIG.revive.perDay)}</p>
+        <p className="muted">
+          {props.revives.perRun === 0 ? text.intro.noRevives : text.intro.revivesLeft(props.revivesLeft, props.revives.perDay)}
+        </p>
       </div>
     </main>
   )
@@ -275,7 +278,14 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLea
   )
 }
 
-export function Revive(props: { run: Run; left: number; onYes: () => void; onNo: () => void }) {
+export function Revive(props: {
+  run: Run
+  leftInRun: number | null
+  leftToday: number | null
+  allowed: boolean
+  onYes: () => void
+  onNo: () => void
+}) {
   const { theme, text } = useLook()
   return (
     <main className="screen revive">
@@ -283,9 +293,9 @@ export function Revive(props: { run: Run; left: number; onYes: () => void; onNo:
       <Face who={currentFoe(props.run)} mood="idle" />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(props.run)].victory)}</p>
       <p>{text.revive.body(CONFIG.revive.hp)}</p>
-      <p className="muted">{text.revive.left(props.left, CONFIG.revive.perRun)}</p>
+      <p className="muted">{text.revive.left(props.leftInRun, props.leftToday)}</p>
       <div className="menu">
-        <Button surface={theme.colors.primary} disabled={props.left === 0} onClick={props.onYes}>
+        <Button surface={theme.colors.primary} disabled={!props.allowed} onClick={props.onYes}>
           {text.revive.yes}
         </Button>
         <Button surface={theme.colors.panel} onClick={props.onNo}>
@@ -395,6 +405,8 @@ export function SettingsScreen(props: {
   lang: Lang
   inRun: boolean
   onChange: (settings: Settings) => void
+  revives: ReviveLimits
+  onRevives: (revives: ReviveLimits) => void
   onReset: () => void
   onExport: () => void
   onImport: (data: SaveData) => void
@@ -432,6 +444,16 @@ export function SettingsScreen(props: {
         name={(v) => t[v]}
         onChoose={(v) => props.onChange({ ...props.settings, sound: v === 'on' })}
       />
+      {(['perRun', 'perDay'] as const).map((limit) => (
+        <Choice
+          key={limit}
+          title={t.revives[limit]}
+          values={CONFIG.revive.choices[limit]}
+          chosen={props.revives[limit]}
+          name={t.reviveCount}
+          onChoose={(n) => props.onRevives({ ...props.revives, [limit]: n })}
+        />
+      ))}
       <Button surface={colors.primary} onClick={props.onBack}>
         {text.common.back}
       </Button>
@@ -490,7 +512,7 @@ export function SettingsScreen(props: {
   )
 }
 
-function Choice<T extends string>(props: {
+function Choice<T extends string | number | null>(props: {
   title: string
   values: readonly T[]
   chosen: T
@@ -504,7 +526,7 @@ function Choice<T extends string>(props: {
       <div className="choice">
         {props.values.map((v) => (
           <Button
-            key={v}
+            key={String(v)}
             surface={v === props.chosen ? colors.skills.addCard : colors.panel}
             pressed={v === props.chosen}
             onClick={() => props.onChoose(v)}

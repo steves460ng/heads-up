@@ -79,7 +79,12 @@ export const CONFIG = {
     /** 희귀 스킬이 진열될 확률(%) */
     rarePercent: 25,
   },
-  revive: { perRun: 1, perDay: 3, hp: 25 },
+  /** 횟수는 설정에서 고른다. null은 제한 없음 */
+  revive: {
+    hp: 25,
+    default: { perRun: 1, perDay: 3 },
+    choices: { perRun: [0, 1, 2, 3, null], perDay: [1, 3, 5, 10, null] },
+  },
 
   /**
    * 성격 값의 뜻

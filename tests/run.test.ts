@@ -211,12 +211,29 @@ describe('부활', () => {
     const used: Game = { ...inBattle(), daily: { date: TODAY, used: 3 } }
     expect(finish(used, 0, 5).run!.phase).toBe('result')
     expect(finish({ ...used, daily: { date: TODAY, used: 2 } }, 0, 5).run!.phase).toBe('revive')
-    expect(revivesLeftToday(used.daily, '2026-05-02')).toBe(3)
+    expect(revivesLeftToday(used, '2026-05-02')).toBe(3)
     expect(finish({ ...used, daily: { date: '2026-04-30', used: 3 } }, 0, 5).run!.phase).toBe('revive')
+  })
+  it('설정에서 바꾼 횟수를 따르고, 하던 런에도 바로 적용한다', () => {
+    const down = (perRun: number | null, perDay: number | null, revivesUsed: number, used: number) => {
+      const g = inBattle()
+      return finish({ ...patch(g, { revivesUsed }), revives: { perRun, perDay }, daily: { date: TODAY, used } }, 0, 5).run!.phase
+    }
+    expect(down(0, null, 0, 0)).toBe('result')
+    expect(down(2, 10, 1, 9)).toBe('revive')
+    expect(down(2, 10, 2, 2)).toBe('result')
+    expect(down(2, 10, 1, 10)).toBe('result')
+    expect(down(null, 10, 50, 9)).toBe('revive')
+    expect(down(null, null, 50, 50)).toBe('revive')
+  })
+  it('쓰러진 뒤에 횟수를 줄이면 부활할 수 없고, 포기할 수는 있다', () => {
+    const g = { ...finish(inBattle(), 0, 5), revives: { perRun: 0, perDay: 3 } }
+    expect(go(g, { type: 'revive' })).toBe(g)
+    expect(go(g, { type: 'giveUp' }).run!.phase).toBe('result')
   })
   it('새 런을 시작해도 하루 횟수는 남는다', () => {
     const g = go(finish(inBattle(), 0, 5), { type: 'revive' }, { type: 'newRun', seed: 9, level: 1 })
-    expect(revivesLeftToday(g.daily, TODAY)).toBe(2)
+    expect(revivesLeftToday(g, TODAY)).toBe(2)
   })
   it('쓰지 않으면 실패', () => {
     expect(go(finish(inBattle(), 0, 5), { type: 'giveUp' }).run).toMatchObject({ phase: 'result', won: false })
@@ -270,12 +287,13 @@ describe('저장', () => {
     old.run.battle.street -= 1
     delete old.records
     delete old.settings.sound
+    delete old.revives
   }
   const settings = { lang: 'en', speed: 'fast', sound: false, theme: 'any' } as const
   const reload = (g: Game): Game => {
     const data = parseSave(serialize({ ...g, settings }))
     expect(data.settings).toEqual(settings)
-    return { run: data.run, daily: data.daily!, cleared: data.cleared, records: data.records }
+    return { run: data.run, daily: data.daily!, cleared: data.cleared, records: data.records, revives: data.revives }
   }
 
   it('행동할 때마다 새로고침해도 끝까지 결과가 같다', () => {
@@ -316,7 +334,7 @@ describe('저장', () => {
     expect(parseSave(JSON.stringify(old))).toEqual({ ...now, cleared: 0, settings: settingsThen })
     old.run = { ...old.run, phase: 'result', won: true }
     expect(parseSave(JSON.stringify(old)).cleared).toBe(BASE_LEVEL)
-    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, records: newRecords(), settings: settingsThen })
+    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, records: newRecords(), revives: CONFIG.revive.default, settings: settingsThen })
     expect(parseSave(JSON.stringify({ ...old, version: 1 }))).toEqual(emptySave())
   })
   it('테마 선택이 없던 버전 3의 저장은 모두 그대로 두고 기본 테마로 옮긴다', () => {
@@ -334,6 +352,22 @@ describe('저장', () => {
     asVersion4(old)
     expect(old.run.battle.street).toBe(2)
     expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, sound: true } })
+  })
+  it('버전 5의 저장은 부활 횟수만 기본값으로 채운다', () => {
+    const now = { ...inBattle(), cleared: 2, settings }
+    const old = JSON.parse(serialize(now))
+    old.version = 5
+    delete old.revives
+    expect(parseSave(JSON.stringify(old))).toEqual(now)
+  })
+  it('부활 횟수는 고른 대로 남고, 고를 수 없는 값이면 기본값으로 돌린다', () => {
+    const save = (revives: unknown) => parseSave(JSON.stringify({ ...JSON.parse(serialize({ ...inBattle(), settings })), revives }))
+    for (const perRun of CONFIG.revive.choices.perRun) {
+      for (const perDay of CONFIG.revive.choices.perDay) expect(save({ perRun, perDay }).revives).toEqual({ perRun, perDay })
+    }
+    for (const bad of [null, {}, { perRun: 1 }, { perRun: -1, perDay: 3 }, { perRun: 1, perDay: 4 }]) {
+      expect(save(bad)).toMatchObject({ revives: CONFIG.revive.default, run: { phase: 'battle' } })
+    }
   })
   it('다른 파일은 저장으로 읽지 않는다', () => {
     const good = serialize({ ...inBattle(), settings })

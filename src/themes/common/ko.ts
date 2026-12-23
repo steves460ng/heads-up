@@ -53,7 +53,8 @@ export function koStrings(own: Own): Strings {
       records: '기록',
       newRun: '새 런',
       resume: '이어 하기',
-      revivesLeft: (n, max) => `오늘 남은 ${revive} ${n} / ${max}`,
+      revivesLeft: (n, max) => `오늘 남은 ${revive} ${max === null ? '무제한' : `${n} / ${max}`}`,
+      noRevives: `${revive} 쓰지 않음`,
     },
     level: {
       label: '난이도',
@@ -151,7 +152,7 @@ export function koStrings(own: Own): Strings {
     revive: {
       title: own.revive.title,
       body: (n) => `${revive}하면 ${hp} ${euroRo(n)} 같은 상대와 처음부터 다시 싸운다. 스킬과 거래소 효과는 남는다.`,
-      left: (n, perRun) => `오늘 남은 ${revive} ${n}회 · 한 런에 ${perRun}회`,
+      left: (inRun, today) => `남은 ${revive}: 이번 런 ${inRun ?? '무제한'} · 오늘 ${today ?? '무제한'}`,
       yes: `${revive}한다`,
       no: '여기서 끝낸다',
     },
@@ -186,6 +187,8 @@ export function koStrings(own: Own): Strings {
     settings: {
       title: '설정',
       sound: '소리',
+      revives: { perRun: `한 런에 쓸 수 있는 ${revive}`, perDay: `하루에 쓸 수 있는 ${revive}` },
+      reviveCount: (n) => (n === null ? '무제한' : n === 0 ? '없음' : `${n}회`),
       on: '켜기',
       off: '끄기',
       exportSave: '저장 데이터 내보내기',
