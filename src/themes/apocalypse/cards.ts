@@ -1,6 +1,6 @@
 import type { CardPack } from '../types.ts'
 
-/** 아포칼립스 테마의 카드. 테마의 나머지가 채워질 때까지 게임에는 나오지 않는다. */
+/** 아포칼립스 테마의 카드 */
 export const apocalypseCards: CardPack = {
   colors: {
     card: { base: '#d8c8a0', edge: '#988460' },
@@ -116,13 +116,13 @@ export const apocalypseCards: CardPack = {
     en: {
       suits: {
         damage: { name: 'Molotov', effect: (n) => `Damage +${n}` },
-        resource: { name: 'Fuel Can', effect: (n, heat) => `You gain ${n} supplies. A foe starts the next round with ${heat} madness` },
+        resource: { name: 'Fuel Can', effect: (n, heat) => `You gain ${n} gear. A foe starts the next round with ${heat} madness` },
         heal: { name: 'Med Kit', effect: (n) => `Heal ${n} HP` },
         disrupt: { name: 'Trap', effect: () => 'The loser can only hold at the first reveal next round' },
       },
       round: {
         suitForYou: {
-          resource: (n) => `Fuel Can power: supplies +${n}`,
+          resource: (n) => `Fuel Can power: gear +${n}`,
           heal: (n) => `Med Kit power: heal ${n} HP`,
           disrupt: () => 'Trap power: foe must hold first',
         },

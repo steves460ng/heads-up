@@ -7,12 +7,11 @@ import { SUITS } from '../src/core/cards.ts'
 import { OPPONENTS, SKILLS } from '../src/core/config.ts'
 import { newGame, step, type Run } from '../src/core/run.ts'
 import { LANGS, type Lang } from '../src/core/save.ts'
-import { apocalypseCards } from '../src/themes/apocalypse/cards.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
-import { sfCards } from '../src/themes/sf/cards.ts'
-import type { CardPack, Theme } from '../src/themes/types.ts'
+import { THEMES } from '../src/themes/index.ts'
+import type { Theme } from '../src/themes/types.ts'
 import { BattleScreen, type Stage } from '../src/ui/BattleScreen.tsx'
-import { Exchange, Intro, Meet, PickLevel, PickSkill, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
+import { Exchange, Intro, Meet, NewRun, PickSkill, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
 
@@ -60,8 +59,8 @@ function allScreens(theme: Theme, lang: Lang): string {
   )
   const screens = [
     <Intro hasRun revivesLeft={2} onNew={noop} onResume={noop} onSettings={noop} />,
-    <PickLevel cleared={0} hasRun onPick={noop} onBack={noop} />,
-    <PickLevel cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
+    <NewRun themes={[theme]} onTheme={noop} cleared={0} hasRun onPick={noop} onBack={noop} />,
+    <NewRun themes={[theme]} onTheme={noop} cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
     <PickSkill run={run()} onPick={noop} />,
     <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} />,
     ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: [who, who, who] })} onFight={noop} />),
@@ -70,7 +69,7 @@ function allScreens(theme: Theme, lang: Lang): string {
     <Revive run={run()} left={1} onYes={noop} onNo={noop} />,
     <Result run={run({ won: true, skills: [...skills] })} onNext={noop} onAgain={noop} onHome={noop} />,
     <Result run={run({ won: true, level: 5 })} onNext={noop} onAgain={noop} onHome={noop} />,
-    <SettingsScreen settings={{ lang, speed: 'normal' }} lang={lang} inRun onChange={noop} onReset={noop} onBack={noop} onHome={noop} />,
+    <SettingsScreen settings={{ lang, speed: 'normal', theme: null }} lang={lang} inRun onChange={noop} onReset={noop} onBack={noop} onHome={noop} />,
     fight(battle({ hands: allSuits }, { skills })),
     fight(battle({ hands: allSuits, held: 'player' }, { skills }), 'think'),
     fight(battle({}, { opponent: 'ruler' })),
@@ -83,36 +82,28 @@ function allScreens(theme: Theme, lang: Lang): string {
     .join('\n')
 }
 
-/** 판타지 테마에만 있어야 하는 이름 */
-function properNames(lang: Lang): string[] {
-  const t = fantasy.text[lang]
+/** 테마가 정하는 이름. 다른 테마의 화면에 나오면 안 된다. 체력처럼 두 테마가 같이 쓰는 말은 뺄 수 있다. */
+function properNames(theme: Theme, lang: Lang): string[] {
+  const t = theme.text[lang]
   return [
-    t.title,
+    t.name,
     t.exchange.title,
+    t.intro.story,
     ...Object.values(t.suits).map((s) => s.name),
     ...Object.values(t.resources),
     ...Object.values(t.opponents).flatMap((o) => [o.name, o.title, o.intro, o.greet]),
     ...Object.values(t.skills).map((s) => s.name),
     ...Object.values(t.items).map((i) => i.name),
-    ...t.level.names,
   ]
 }
-
-const packs: [string, CardPack][] = [['sf', sfCards], ['apocalypse', apocalypseCards]]
-const suitNames = (text: CardPack['text'][Lang]) => SUITS.map((suit) => text.suits[suit].name)
-
-/** 임시 테마에 카드만 끼운다. */
-function withCards(pack: CardPack): Theme {
-  const text = (lang: Lang) => {
-    const { suits, round } = pack.text[lang]
-    return { ...fake.text[lang], suits, round: { ...fake.text[lang].round, ...round } }
-  }
-  return {
-    ...fake,
-    colors: { ...fake.colors, ...pack.colors },
-    art: { ...fake.art, suits: pack.suits },
-    text: { ko: text('ko'), en: text('en') },
-  }
+const others = THEMES.filter((theme) => theme !== fantasy).map((theme) => [theme.id, theme] as const)
+const suitNames = (theme: Theme, lang: Lang) => SUITS.map((suit) => theme.text[lang].suits[suit].name)
+const tone = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
+  .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+const contrast = (a: string, b: string) => {
+  const [dark, light] = [tone(a), tone(b)].sort((x, y) => x - y)
+  return (light! + 0.05) / (dark! + 0.05)
 }
 
 /** 그림이 반듯한 사각형이고 정해진 색만 쓰는지 본다. */
@@ -126,34 +117,51 @@ function checkPix(value: unknown, path: string): void {
 
 describe('테마', () => {
   it.each(LANGS)('%s: 테마를 바꾸면 판타지 테마의 문구와 색이 남지 않는다', (lang) => {
-    const names = properNames(lang)
+    const names = [...properNames(fantasy, lang), fantasy.text[lang].title, ...fantasy.text[lang].level.names]
     const original = allScreens(fantasy, lang)
     // 검사하는 화면이 이름을 실제로 다 보여 준다.
     expect(names.filter((name) => !original.includes(name))).toEqual([])
     const swapped = allScreens(fake, lang)
-    expect(LANGS.flatMap(properNames).filter((name) => swapped.includes(name))).toEqual([])
+    expect(LANGS.flatMap((l) => properNames(fantasy, l)).filter((name) => swapped.includes(name))).toEqual([])
     // 언어 선택 버튼의 '한국어'를 빼면 한글이 한 글자도 없어야 한다.
     expect(swapped.replaceAll('한국어', '').match(/[가-힣]+/g)).toBeNull()
   })
 
   it('테마 폴더 밖의 코드에 테마 이름이 없다', () => {
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
-      .filter((f) => /\.(tsx?|css)$/.test(f) && !/^themes[\\/].+[\\/]/.test(f))
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/^themes[\\/](.+[\\/]|index)/.test(f))
     expect(files.length).toBeGreaterThan(10)
     const words = /dragon|tiger|phoenix|kraken|드래곤|타이거|피닉스|크라켄|신수|밑장빼기|랭크업|기사회생|고블린|가고일|흡혈귀|goblin|gargoyle|vampire|bottom ?deal|misdirection/i
-    const suits = packs.flatMap(([, pack]) => LANGS.flatMap((lang) => suitNames(pack.text[lang])))
+    const ids = new RegExp(`\\b(${THEMES.map((theme) => theme.id).join('|')})\\b`, 'i')
+    const suits = others.flatMap(([, theme]) => LANGS.flatMap((lang) => suitNames(theme, lang)))
     const symbols = new RegExp(suits.map((name) => (/[a-z]/i.test(name) ? `\\b${name}\\b` : name)).join('|'), 'i')
     for (const f of files) {
       const code = readFileSync(join('src', f), 'utf8')
       expect(code, f).not.toMatch(words)
       expect(code, f).not.toMatch(symbols)
+      expect(code, f).not.toMatch(ids)
     }
   })
 
+  it('id와 이름이 서로 다르고 제목은 같다', () => {
+    expect(new Set(THEMES.map((theme) => theme.id)).size).toBe(THEMES.length)
+    for (const lang of LANGS) {
+      expect(new Set(THEMES.map((theme) => theme.text[lang].name)).size).toBe(THEMES.length)
+      expect(new Set(THEMES.map((theme) => theme.text[lang].title)).size).toBe(1)
+    }
+  })
+
+  it('얼굴은 테마를 통틀어 모두 다르다', () => {
+    const faces = THEMES.flatMap((theme) => Object.values(theme.art.opponents).flatMap((moods) => Object.values(moods)))
+    expect(new Set(faces.map((pix) => pix.rows.join(''))).size).toBe(THEMES.length * OPPONENTS.length * 4)
+  })
+})
+
+describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_, theme) => {
   it('상대마다 표정 네 가지가 모두 다르고 폭이 배치에 맞는다', () => {
     const seen = new Set<string>()
     for (const who of OPPONENTS) {
-      for (const pix of Object.values(fantasy.art.opponents[who])) {
+      for (const pix of Object.values(theme.art.opponents[who])) {
         seen.add(pix.rows.join(''))
         expect([pix.rows[0]!.length, pix.rows.length]).toEqual([48, 49])
       }
@@ -162,37 +170,62 @@ describe('테마', () => {
   })
 
   it('도트 그림은 반듯한 사각형이고 정해진 색만 쓴다', () => {
-    checkPix(fantasy.art, 'art')
+    checkPix(theme.art, 'art')
+  })
+
+  it('투지 칸과 스킬 그림의 크기가 배치에 맞는다', () => {
+    const size = ({ rows }: { rows: readonly string[] }) => [rows[0]!.length, rows.length]
+    for (const pix of [...theme.art.heat.on, theme.art.heat.off]) expect(size(pix)).toEqual([5, 7])
+    expect(size(theme.art.heatLarge)).toEqual([9, 11])
+    for (const pix of [...Object.values(theme.art.skills), ...Object.values(theme.art.items)]) {
+      expect(pix.rows[0]!.length).toBeLessThanOrEqual(16)
+      expect(pix.rows.length).toBeLessThanOrEqual(14)
+    }
+  })
+
+  it('버튼의 글자가 바탕과 충분히 구분된다', () => {
+    const { panel, primary, fold, price, disabled, skills, burn } = theme.colors
+    for (const s of [panel, primary, fold, price, disabled, ...Object.values(skills), ...burn]) {
+      expect(contrast(s.base, s.text), s.base).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const color of [theme.colors.accent, theme.colors.heat, theme.colors.muted]) {
+      expect(contrast(color, theme.colors.background), color).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('심볼 네 개는 크기가 같고 모양과 이름이 모두 다르다', () => {
+    const pixes = SUITS.map((suit) => theme.art.suits[suit])
+    for (const pix of pixes) expect([pix.rows[0]!.length, pix.rows.length]).toEqual([18, 16])
+    expect(new Set(pixes.map((p) => p.rows.join('').replace(/[^.]/g, '#'))).size).toBe(4)
+    for (const lang of LANGS) expect(new Set(suitNames(theme, lang)).size).toBe(4)
+  })
+
+  it.each(LANGS)('%s: 문양의 힘을 알리는 문구에 그 문양의 이름이 나온다', (lang) => {
+    const { suits, round } = theme.text[lang]
+    for (const suit of ['resource', 'heal', 'disrupt'] as const) {
+      expect(round.suitForYou[suit](2)).toContain(suits[suit].name)
+      expect(round.suitForFoe[suit](2)).toContain(suits[suit].name)
+    }
+  })
+
+  it.each(LANGS)('%s: 화면에 이 테마의 이름이 다 나오고 다른 테마의 이름은 나오지 않는다', (lang) => {
+    const html = allScreens(theme, lang)
+    const mine = properNames(theme, lang)
+    const plain = (name: string) => name.replaceAll("'", '&#x27;')
+    expect(mine.filter((name) => !html.includes(plain(name)))).toEqual([])
+    const words = html.replace(/<[^>]*>/g, ' ')
+    const foreign = THEMES.filter((it) => it !== theme).flatMap((it) => properNames(it, lang)).filter((name) => !mine.includes(name))
+    const found = (name: string) => {
+      const escaped = plain(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      return new RegExp(`(?<![A-Za-z가-힣])${escaped}(?![A-Za-z])`).test(words)
+    }
+    expect(foreign.filter(found)).toEqual([])
   })
 })
 
-describe.each(packs)('%s 카드', (_, pack) => {
-  it('심볼 네 개는 크기가 같고 모양과 이름이 모두 다르다', () => {
-    checkPix(pack.suits, 'suits')
-    const pixes = SUITS.map((suit) => pack.suits[suit])
-    // 화면에서 색을 따로 넘기지 않으므로 '#'의 색도 있어야 한다.
-    for (const { rows, colors } of pixes) {
-      expect([rows[0]!.length, rows.length]).toEqual([18, 16])
-      expect(colors).toHaveProperty('#')
-    }
-    expect(new Set(pixes.map((p) => p.rows.join('').replace(/[^.]/g, '#'))).size).toBe(4)
-    expect(new Set(pixes.map((p) => p.colors['#'])).size).toBe(4)
-    for (const lang of LANGS) expect(new Set(suitNames(pack.text[lang])).size).toBe(4)
-  })
-
+describe.each(others)('%s 카드', (_, theme) => {
   it('숫자 색은 판타지와 같고 카드 바탕색은 다르다', () => {
-    expect(pack.colors.rank).toEqual(fantasy.colors.rank)
-    expect(pack.colors.card.base).not.toBe(fantasy.colors.card.base)
-  })
-
-  it.each(LANGS)('%s: 카드만 바꿔 끼우면 화면에 새 이름이 나오고 판타지 문양 이름은 남지 않는다', (lang) => {
-    const mine = pack.text[lang]
-    const html = allScreens(withCards(pack), lang)
-    expect(suitNames(mine).filter((name) => !html.includes(name))).toEqual([])
-    expect(suitNames(fantasy.text[lang]).filter((name) => html.includes(name))).toEqual([])
-    for (const suit of ['resource', 'heal', 'disrupt'] as const) {
-      expect(mine.round.suitForYou[suit](2)).toContain(mine.suits[suit].name)
-      expect(mine.round.suitForFoe[suit](2)).toContain(mine.suits[suit].name)
-    }
+    expect(theme.colors.rank).toEqual(fantasy.colors.rank)
+    expect(theme.colors.card.base).not.toBe(fantasy.colors.card.base)
   })
 })

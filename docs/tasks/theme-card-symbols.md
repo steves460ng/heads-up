@@ -1,6 +1,6 @@
 # 테마별 카드 심볼 적용 (SF, 아포칼립스)
 
-**끝남.** 결과는 `src/themes/sf/cards.ts`와 `src/themes/apocalypse/cards.ts`에 있다. 두 테마의 나머지가 채워질 때까지 게임에는 나오지 않는다.
+**끝남.** 결과는 `src/themes/sf/cards.ts`와 `src/themes/apocalypse/cards.ts`에 있다. 이후 두 테마가 완성되어 게임에 들어갔다.
 
 SF와 아포칼립스 테마에서 쓸 카드 심볼 8개를 코드로 옮긴다. 규칙은 바뀌지 않고 그림, 이름, 색만 추가한다.
 

@@ -7,7 +7,7 @@ import {
 import { CATEGORIES } from '../core/hand.ts'
 import { canBuy, currentFoe, itemsOnShelf, skillOfItem, topLevel, type Run } from '../core/run.ts'
 import { LANGS, type Lang, type Settings } from '../core/save.ts'
-import type { Strings } from '../themes/types.ts'
+import type { Strings, Theme } from '../themes/types.ts'
 import { Button, Face, HpBar, Pixels, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
@@ -53,19 +53,29 @@ export function Intro(props: {
   )
 }
 
-export function PickLevel(props: {
+/** 새 런의 테마와 난이도. 난이도를 누르면 바로 시작한다. */
+export function NewRun(props: {
+  themes: readonly Theme[]
   cleared: number
   hasRun: boolean
+  onTheme: (theme: Theme) => void
   onPick: (level: number) => void
   onBack: () => void
 }) {
-  const { theme, text } = useLook()
+  const { theme, text, lang } = useLook()
   const { colors } = theme
   const t = text.level
   const top = topLevel(props.cleared)
   return (
     <main className="screen levels">
       <Stripes />
+      <Choice
+        title={t.theme}
+        values={props.themes.map(({ id }) => id)}
+        chosen={theme.id}
+        name={(id) => props.themes.find((it) => it.id === id)!.text[lang].name}
+        onChoose={(id) => props.onTheme(props.themes.find((it) => it.id === id)!)}
+      />
       <h2>{t.choose}</h2>
       <div className="menu">
         {props.hasRun && <p style={{ color: colors.danger }}>{t.replaceRun}</p>}

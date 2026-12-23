@@ -221,7 +221,7 @@ describe('부활', () => {
 })
 
 describe('저장', () => {
-  const settings = { lang: 'en', speed: 'fast' } as const
+  const settings = { lang: 'en', speed: 'fast', theme: 'any' } as const
   const reload = (g: Game): Game => {
     const data = parseSave(serialize({ ...g, settings }))
     expect(data.settings).toEqual(settings)
@@ -257,14 +257,23 @@ describe('저장', () => {
     const now = inBattle()
     const old = JSON.parse(serialize({ ...now, settings }))
     old.version = 2
+    delete old.settings.theme
+    const settingsThen = { ...settings, theme: null }
     delete old.cleared
     delete old.run.level
     delete old.run.battle.level
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, cleared: 0, settings })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, cleared: 0, settings: settingsThen })
     old.run = { ...old.run, phase: 'result', won: true }
     expect(parseSave(JSON.stringify(old)).cleared).toBe(BASE_LEVEL)
-    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, settings })
+    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, settings: settingsThen })
     expect(parseSave(JSON.stringify({ ...old, version: 1 }))).toEqual(emptySave())
+  })
+  it('테마 선택이 없던 버전 3의 저장은 모두 그대로 두고 기본 테마로 옮긴다', () => {
+    const now = { ...inBattle(), cleared: 3 }
+    const old = JSON.parse(serialize({ ...now, settings }))
+    old.version = 3
+    delete old.settings.theme
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, theme: null } })
   })
   it('이긴 난이도가 이상한 값이면 0으로 본다', () => {
     for (const cleared of [-1, 6, 1.5, 'x', null]) {

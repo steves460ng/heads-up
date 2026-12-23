@@ -5,7 +5,7 @@ import { emptySave, loadSave, writeSave, type Lang, type SaveData, type Settings
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Stage } from './BattleScreen.tsx'
 import { fitPixels } from './pixels.ts'
-import { Exchange, Intro, Meet, PickLevel, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
+import { Exchange, Intro, Meet, NewRun, PickSkill, Result, Revive, SettingsScreen } from './screens.tsx'
 import { LookProvider } from './theme.tsx'
 
 const storage = () => window.localStorage
@@ -19,14 +19,14 @@ const gameOf = (data: SaveData): Game => ({
   cleared: data.cleared,
 })
 
-export function App({ theme }: { theme: Theme }) {
+export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [data, setData] = useState(() => loadSave(storage))
   /** 연출이 끝날 때까지 보여 줄 행동 전 상태 */
   const [before, setBefore] = useState<Game | null>(null)
   const [stage, setStage] = useState<Stage>('choose')
   const [atHome, setAtHome] = useState(true)
-  /** 첫 화면에서 난이도를 고르는 중 */
-  const [picking, setPicking] = useState(false)
+  /** 새 런의 테마와 난이도를 고르는 중. 값은 미리 보는 테마 */
+  const [picking, setPicking] = useState<Theme | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // 같은 순간에 두 번 눌러도 항상 최신 상태에서 계산한다.
   const latest = useRef(data)
@@ -34,6 +34,8 @@ export function App({ theme }: { theme: Theme }) {
   const unit = usePixelUnit()
 
   const lang = data.settings.lang ?? browserLang()
+  const saved = themes.find(({ id }) => id === data.settings.theme) ?? themes[0]
+  const theme = picking ?? saved
   const text = theme.text[lang]
   useEffect(() => {
     document.documentElement.lang = lang
@@ -43,7 +45,7 @@ export function App({ theme }: { theme: Theme }) {
   useEffect(() => {
     // 중괄호가 필요하다. 요즘 브라우저의 scrollTo는 Promise를 돌려주어 React가 정리 함수로 오해한다.
     window.scrollTo(0, 0)
-  }, [atHome, picking, settingsOpen, data.run?.phase])
+  }, [atHome, picking === null, settingsOpen, data.run?.phase])
 
   const store = (next: SaveData) => {
     latest.current = next
@@ -75,16 +77,18 @@ export function App({ theme }: { theme: Theme }) {
     ]
   }
 
+  const changeSettings = (settings: Settings) => store({ ...latest.current, settings })
   const startRun = (level: number) => {
+    // 테마는 런을 시작할 때만 바뀐다.
+    if (picking) changeSettings({ ...latest.current.settings, theme: picking.id })
     send({ type: 'newRun', seed: newSeed(), level })
-    setPicking(false)
+    setPicking(null)
     setAtHome(false)
   }
-  const changeSettings = (settings: Settings) => store({ ...latest.current, settings })
   const goHome = () => {
     clearStage()
     setSettingsOpen(false)
-    setPicking(false)
+    setPicking(null)
     setAtHome(true)
   }
 
@@ -109,13 +113,28 @@ export function App({ theme }: { theme: Theme }) {
         />
       )
     }
-    if (picking) return <PickLevel cleared={cleared} hasRun={hasRun} onPick={startRun} onBack={goHome} />
+    if (picking) {
+      return (
+        <NewRun
+          themes={themes}
+          cleared={cleared}
+          hasRun={hasRun}
+          onTheme={setPicking}
+          onPick={startRun}
+          onBack={() => {
+            // 하던 런이 있으면 그 런의 테마를 그대로 둔다.
+            if (!hasRun) changeSettings({ ...latest.current.settings, theme: picking.id })
+            goHome()
+          }}
+        />
+      )
+    }
     if (atHome || !run) {
       return (
         <Intro
           hasRun={hasRun}
           revivesLeft={left}
-          onNew={() => setPicking(true)}
+          onNew={() => setPicking(saved)}
           onResume={() => setAtHome(false)}
           onSettings={() => setSettingsOpen(true)}
         />
