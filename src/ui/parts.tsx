@@ -74,18 +74,18 @@ export const rankName = (text: Strings, rank: number) =>
   isFace(rank as Rank) ? text.ranks[rank as FaceRank] : String(rank)
 export const cardName = (text: Strings, card: Card) => `${text.suits[card.suit].name} ${rankName(text, card.rank)}`
 
-/** mark는 이긴 다섯 장을 두르는 색 */
-export function CardFace({ card, className = '', mark }: { card: Card; className?: string; mark?: string | undefined }) {
+/** mark는 이긴 다섯 장을 두르는 색. unused는 아직 내 패가 아닌 숨긴 카드로, 바탕을 어둡게 한다. */
+export function CardFace({ card, className = '', mark, unused = false }: { card: Card; className?: string; mark?: string | undefined; unused?: boolean }) {
   const { theme, text } = useLook()
-  const { base, edge } = theme.colors.card
+  const { base, edge } = unused ? { base: theme.colors.disabled.base, edge: theme.colors.disabled.shade } : theme.colors.card
   return (
     <div
       className={`card ${mark ? 'marked' : ''} ${className}`}
       style={{ background: base, '--edge': edge, '--mark': mark } as CSSProperties}
       role="img"
-      aria-label={cardName(text, card)}
+      aria-label={unused ? `${text.battle.hiddenSlot}: ${cardName(text, card)}` : cardName(text, card)}
     >
-      <Pixels pix={rankArt(theme, card.rank)} color={theme.colors.rank[card.suit]} />
+      <Pixels pix={rankArt(theme, card.rank)} color={unused ? theme.colors.disabled.text : theme.colors.rank[card.suit]} />
       <Pixels pix={theme.art.suits[card.suit]} />
     </div>
   )

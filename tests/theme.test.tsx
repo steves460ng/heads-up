@@ -234,6 +234,21 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
     }
   })
 
+  it('숨긴 카드는 쓰기 전까지 다른 바탕으로 그리고, 더하면 보통 카드가 된다', () => {
+    const { card, disabled } = theme.colors
+    expect(disabled.base).not.toBe(card.base)
+    const draw = (b: Battle) => renderToStaticMarkup(
+      <LookProvider theme={theme} lang="ko">
+        <BattleScreen battle={b} foeIndex={0} stage="choose" onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
+      </LookProvider>,
+    )
+    const [first, second, hidden] = cards('4d Jr 5x')
+    const third = (html: string) => html.slice(html.indexOf('class="third"')).match(/class="card[^>]*background:([^;"]+)/)![1]
+    const held = battle({ hands: { player: [first!, second!], ai: cards('2d 3r') }, hidden: hidden! })
+    expect(third(draw(held))).toBe(disabled.base)
+    expect(third(draw({ ...held, hidden: null, hands: { ...held.hands, player: [first!, second!, hidden!] } }))).toBe(card.base)
+  })
+
   it('심볼 네 개는 크기가 같고 모양과 이름이 모두 다르다', () => {
     const pixes = SUITS.map((suit) => theme.art.suits[suit])
     for (const pix of pixes) expect([pix.rows[0]!.length, pix.rows.length]).toEqual([18, 16])
