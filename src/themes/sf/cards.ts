@@ -1,6 +1,6 @@
 import type { CardPack } from '../types.ts'
 
-/** SF 테마의 카드. 테마의 나머지가 채워질 때까지 게임에는 나오지 않는다. */
+/** SF 테마의 카드 */
 export const sfCards: CardPack = {
   colors: {
     card: { base: '#dce8ec', edge: '#90a8b0' },

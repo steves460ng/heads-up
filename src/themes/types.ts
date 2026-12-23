@@ -73,7 +73,10 @@ export interface Theme {
 
 /** 화면에 나오는 모든 문구. 두 언어가 같은 모양이어야 한다. */
 export interface Strings {
+  /** 게임 제목. 모든 테마가 같다. */
   title: string
+  /** 테마의 이름 */
+  name: string
   tagline: string
   /** 수치는 설정 파일에서 받아 끼운다. */
   suits: Record<Suit, { name: string; effect: (n: number, foeHeat: number) => string }>
@@ -105,6 +108,8 @@ export interface Strings {
   /** 난이도 고르기. 이름과 힌트는 난이도 1부터 차례로 */
   level: {
     label: string
+    /** 테마를 고르는 줄의 이름표 */
+    theme: string
     choose: string
     names: readonly [string, string, string, string, string]
     hints: readonly [string, string, string, string, string]
@@ -227,7 +232,7 @@ export interface Strings {
   }
 }
 
-/** 테마에서 카드에 관한 것만 떼어 낸 조각. 나머지가 아직 없는 테마의 카드를 먼저 준비할 때 쓴다. */
+/** 테마에서 카드에 관한 것만 떼어 낸 조각 */
 export interface CardPack {
   colors: Pick<Theme['colors'], 'card' | 'rank'>
   suits: Theme['art']['suits']

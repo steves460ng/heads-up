@@ -1,26 +1,8 @@
 import type { OpponentId } from '../../core/config.ts'
 import type { Mood, Pix } from '../types.ts'
-import { portrait, type Brush } from './paint.ts'
+import { DARK, GOLD, head, K, LIME, MOUTH, portrait, RED, W, type Brush } from '../common/paint.ts'
 
 /** 상대 얼굴. docs/art/source의 좌표를 옮기고, 표정이 하나뿐이던 얼굴에 나머지 셋을 더했다. */
-const K = '#000000'
-const W = '#ececec'
-const RED = '#d02828'
-const GOLD = '#ecc83c'
-const LIME = '#5cd05c'
-const DARK = '#181820'
-const MOUTH = '#401010'
-
-/** 사람 꼴 머리. 바탕, 그늘, 밝은색 */
-function head({ box }: Brush, base: string, shade: string, light: string, x = 10, w = 28, top = 10, h = 34) {
-  box(x + 2, top, w - 4, h, base)
-  box(x, top + 3, w, h - 10, base)
-  box(x + w - 4, top + 3, 4, h - 10, shade)
-  box(x + w - 6, top + h - 7, 4, 5, shade)
-  box(x + 4, top + h, w - 8, 2, shade)
-  box(x + 1, top + 5, 2, 9, light)
-}
-
 function goblin({ box, pair, crosses }: Brush, mood: Mood) {
   const [base, shade, light, dark] = ['#a8c030', '#687818', '#d8e860', '#303808']
   const [cap, capDark] = ['#8c5428', '#583010']

@@ -5,12 +5,13 @@ import type { Strings, Theme } from '../themes/types.ts'
 interface Look {
   theme: Theme
   text: Strings
+  lang: Lang
 }
 
 const LookContext = createContext<Look | null>(null)
 
 export function LookProvider({ theme, lang, children }: { theme: Theme; lang: Lang; children: ReactNode }) {
-  return <LookContext value={{ theme, text: theme.text[lang] }}>{children}</LookContext>
+  return <LookContext value={{ theme, text: theme.text[lang], lang }}>{children}</LookContext>
 }
 
 export function useLook(): Look {

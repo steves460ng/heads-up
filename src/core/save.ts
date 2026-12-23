@@ -6,8 +6,8 @@ import {
 import type { Daily, Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
-/** 저장 형식이 바뀌면 올리고, 바로 앞 버전은 upgrade에서 옮긴다. 그 밖의 버전이면 새로 시작한다. */
-export const SAVE_VERSION = 3
+/** 저장 형식이 바뀌면 올리고, 이전 버전은 upgrade에서 차례로 옮긴다. 모르는 버전이면 새로 시작한다. */
+export const SAVE_VERSION = 4
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -16,6 +16,8 @@ export interface Settings {
   /** null이면 브라우저 언어를 따른다 */
   lang: Lang | null
   speed: Speed
+  /** 고른 테마의 id. 규칙은 이 값을 모른다. null이거나 없는 테마면 화면이 기본 테마를 쓴다 */
+  theme: string | null
 }
 
 export interface SaveData {
@@ -26,19 +28,28 @@ export interface SaveData {
   settings: Settings
 }
 
-export const emptySave = (): SaveData => ({ run: null, daily: null, cleared: 0, settings: { lang: null, speed: 'normal' } })
+export const emptySave = (): SaveData => ({ run: null, daily: null, cleared: 0, settings: { lang: null, speed: 'normal', theme: null } })
 
 export const serialize = (data: SaveData) => JSON.stringify({ version: SAVE_VERSION, ...data })
 
 /** 버전 2에는 난이도가 없었다. 그때의 수치가 기준 난이도와 같으므로 하던 런은 기준 난이도로 잇는다. */
-function upgrade(raw: Obj): Obj {
-  if (raw.version !== 2) return raw
+function addLevel(raw: Obj): Obj {
   const { run } = raw
   if (!isObject(run)) return { ...raw, version: 3, cleared: 0 }
   const battle = isObject(run.battle) ? { ...run.battle, level: BASE_LEVEL } : run.battle
   return {
     ...raw, version: 3, cleared: run.won === true ? BASE_LEVEL : 0, run: { ...run, level: BASE_LEVEL, battle },
   }
+}
+
+/** 버전 3에는 테마 선택이 없었다. 기본 테마로 잇는다. */
+const addTheme = (raw: Obj): Obj => ({
+  ...raw, version: 4, settings: isObject(raw.settings) ? { ...raw.settings, theme: null } : raw.settings,
+})
+
+function upgrade(raw: Obj): Obj {
+  if (raw.version === 2) raw = addLevel(raw)
+  return raw.version === 3 ? addTheme(raw) : raw
 }
 
 /** 읽을 수 없으면 새로 시작한다. 진행 중인 런만 망가졌으면 런만 버린다. */
@@ -201,4 +212,5 @@ function isRun(v: unknown): v is Run {
 
 const isCleared = (v: unknown): v is number => int(0, MAX_LEVEL)(v)
 const isDaily = (v: unknown): v is Daily => shape({ date: (d) => typeof d === 'string', used: int(0) })(v)
-const isSettings = (v: unknown): v is Settings => shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS) })(v)
+const isSettings = (v: unknown): v is Settings => 
+  shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS), theme: nullable((t) => typeof t === 'string') })(v)
