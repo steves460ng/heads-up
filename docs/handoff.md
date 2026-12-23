@@ -43,8 +43,7 @@
 | [6](https://github.com/steves460ng/heads-up/pull/6) | 프리플롭, 족보 테두리, 전투 연출과 효과음, 스킬 빈칸, 기록, 저장 내보내기와 불러오기 |
 | [7](https://github.com/steves460ng/heads-up/pull/7) | 프리플롭 후퇴 |
 | [8](https://github.com/steves460ng/heads-up/pull/8) | 그림자손 이름, 부활 횟수 설정 |
-
-스킬 3개 제한과 교체 화면, 테마별 결말은 브랜치 `claude/practical-pasteur-xfbmqq`에서 만들었다.
+| [10](https://github.com/steves460ng/heads-up/pull/10) | 스킬 3개 제한과 교체 화면, 테마별 결말 |
 
 확인한 것:
 
