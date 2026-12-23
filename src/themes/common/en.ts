@@ -55,7 +55,8 @@ export function enStrings(own: Own): Strings {
       records: 'Records',
       newRun: 'New Run',
       resume: 'Continue',
-      revivesLeft: (n, max) => `${revive}s left today ${n} / ${max}`,
+      revivesLeft: (n, max) => `${revive}s left today ${max === null ? '∞' : `${n} / ${max}`}`,
+      noRevives: `${revive}s are off`,
     },
     level: {
       label: 'Level',
@@ -148,7 +149,7 @@ export function enStrings(own: Own): Strings {
       title: own.revive.title,
       body: (n) =>
         `${revive} with ${n} ${hp} and fight the same foe from the start. You keep your skills and purchases.`,
-      left: (n, perRun) => `${revive}s left today: ${n} · ${perRun} per run`,
+      left: (inRun, today) => `${revive}s left: ${inRun ?? '∞'} this run · ${today ?? '∞'} today`,
       yes: revive,
       no: 'End the run',
     },
@@ -183,6 +184,8 @@ export function enStrings(own: Own): Strings {
     settings: {
       title: 'Settings',
       sound: 'Sound',
+      revives: { perRun: `${revive}s per run`, perDay: `${revive}s per day` },
+      reviveCount: (n) => (n === null ? '∞' : n === 0 ? 'None' : `${n}`),
       on: 'On',
       off: 'Off',
       exportSave: 'Export saved data',

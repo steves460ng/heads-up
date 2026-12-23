@@ -66,7 +66,9 @@ function allScreens(theme: Theme, lang: Lang): string {
     <BattleScreen battle={b} foeIndex={0} stage={stage} scene={scene} onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
   )
   const screens = [
-    <Intro hasRun revivesLeft={2} onNew={noop} onRecords={noop} onResume={noop} onSettings={noop} />,
+    ...[{ perRun: 1, perDay: 3 }, { perRun: 0, perDay: 3 }, { perRun: 2, perDay: null }].map((revives) => (
+      <Intro hasRun revives={revives} revivesLeft={revives.perDay} onNew={noop} onRecords={noop} onResume={noop} onSettings={noop} />
+    )),
     <NewRun themes={[theme]} onTheme={noop} cleared={0} hasRun onPick={noop} onBack={noop} />,
     <NewRun themes={[theme]} onTheme={noop} cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
     <PickSkill run={run()} onPick={noop} />,
@@ -74,12 +76,13 @@ function allScreens(theme: Theme, lang: Lang): string {
     ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: [who, who, who] })} onFight={noop} />),
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: ['addCard', 'raiseRank'], stock: { skill: 'changeSuit', rare: true } })} onBuy={noop} onLeave={noop} />,
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
-    <Revive run={run()} left={1} onYes={noop} onNo={noop} />,
+    <Revive run={run()} leftInRun={1} leftToday={2} allowed onYes={noop} onNo={noop} />,
+    <Revive run={run()} leftInRun={null} leftToday={null} allowed onYes={noop} onNo={noop} />,
     <Result records={played} run={run({ won: true, skills: [...skills] })} onNext={noop} onAgain={noop} onHome={noop} />,
     <RecordsScreen records={newRecords()} onBack={noop} />,
     <RecordsScreen records={played} onBack={noop} />,
     <Result records={newRecords()} run={run({ won: true, level: 5 })} onNext={noop} onAgain={noop} onHome={noop} />,
-    <SettingsScreen settings={{ lang, speed: 'normal', sound: true, theme: null }} lang={lang} inRun onChange={noop} onReset={noop} onExport={noop} onImport={noop} onBack={noop} onHome={noop} />,
+    <SettingsScreen settings={{ lang, speed: 'normal', sound: true, theme: null }} lang={lang} inRun onChange={noop} revives={{ perRun: 1, perDay: null }} onRevives={noop} onReset={noop} onExport={noop} onImport={noop} onBack={noop} onHome={noop} />,
     fight(battle({ hands: allSuits }, { skills })),
     fight(battle({ hands: allSuits, held: 'player' }, { skills }), 'think'),
     fight(battle({}, { opponent: 'ruler' })),

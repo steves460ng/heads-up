@@ -5,11 +5,11 @@ import {
 } from './config.ts'
 import { CATEGORIES } from './hand.ts'
 import { newRecords, type Records } from './records.ts'
-import type { Daily, Run } from './run.ts'
+import type { Daily, ReviveLimits, Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
 /** 저장 형식이 바뀌면 올리고, 이전 버전은 upgrade에서 차례로 옮긴다. 모르는 버전이면 새로 시작한다. */
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -29,11 +29,13 @@ export interface SaveData {
   /** 이긴 난이도 중 가장 높은 것 */
   cleared: number
   records: Records
+  revives: ReviveLimits
   settings: Settings
 }
 
 export const emptySave = (): SaveData => ({
-  run: null, daily: null, cleared: 0, records: newRecords(), settings: { lang: null, speed: 'normal', sound: true, theme: null },
+  run: null, daily: null, cleared: 0, records: newRecords(), revives: CONFIG.revive.default,
+  settings: { lang: null, speed: 'normal', sound: true, theme: null },
 })
 
 export const serialize = (data: SaveData) => JSON.stringify({ version: SAVE_VERSION, ...data })
@@ -66,10 +68,14 @@ function addFirstChoice(raw: Obj): Obj {
   }
 }
 
+/** 버전 5에서는 부활 횟수가 정해져 있었다. 그 횟수가 기본값이다. */
+const addRevives = (raw: Obj): Obj => ({ ...raw, version: 6, revives: CONFIG.revive.default })
+
 function upgrade(raw: Obj): Obj {
   if (raw.version === 2) raw = addLevel(raw)
   if (raw.version === 3) raw = addTheme(raw)
-  return raw.version === 4 ? addFirstChoice(raw) : raw
+  if (raw.version === 4) raw = addFirstChoice(raw)
+  return raw.version === 5 ? addRevives(raw) : raw
 }
 
 /** 읽을 수 없으면 새로 시작한다. */
@@ -93,6 +99,7 @@ export function readSave(text: string | null): SaveData | null {
     daily: isDaily(raw.daily) ? raw.daily : null,
     cleared: isCleared(raw.cleared) ? raw.cleared : 0,
     records: isRecords(raw.records) ? raw.records : fresh.records,
+    revives: isRevives(raw.revives) ? raw.revives : fresh.revives,
     settings: isSettings(raw.settings) ? raw.settings : fresh.settings,
   }
 }
@@ -221,7 +228,7 @@ const runShape: Record<keyof Run, Check> = {
   stock: shape({ skill: nullable(oneOf(COMMON_SKILLS)), rare: isBool }),
   bought: uniqueListOf(ITEMS),
   battle: nullable(isBattle),
-  revivesUsed: int(0, CONFIG.revive.perRun),
+  revivesUsed: int(0),
   survived: isBool,
   won: isBool,
   stats: shape({ rounds: int(0), caught: int(0), uses: shape(Object.fromEntries(ACTIVE_SKILLS.map((s) => [s, int(0)]))) }),
@@ -243,5 +250,7 @@ const isRecords = (v: unknown): v is Records =>
     topDamage: int(0),
     topHand: nullable(oneOf(CATEGORIES)),
   })(v)
+const isRevives = (v: unknown): v is ReviveLimits =>
+  shape({ perRun: oneOf(CONFIG.revive.choices.perRun), perDay: oneOf(CONFIG.revive.choices.perDay) })(v)
 const isSettings = (v: unknown): v is Settings =>
   shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS), sound: isBool, theme: nullable((t) => typeof t === 'string') })(v)
