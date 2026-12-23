@@ -58,6 +58,7 @@
 | [16](https://github.com/steves460ng/heads-up/pull/16) | 방패, 흡수, 꿰뚫는 눈을 올리고 상대 체력을 조정 |
 | [17](https://github.com/steves460ng/heads-up/pull/17) | 크툴루 테마, 스킬 소개 팝업, 꿰뚫는 눈 마나 2 |
 | [19](https://github.com/steves460ng/heads-up/pull/19) | 마우스로 스킬 소개를 띄우는 시간 1.5초 |
+| [20](https://github.com/steves460ng/heads-up/pull/20) | 흡수의 회복을 준 피해의 1/3로 |
 
 확인한 것:
 
