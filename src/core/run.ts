@@ -4,6 +4,7 @@ import { shuffleFront } from './cards.ts'
 import {
   COMMON_SKILLS, CONFIG, foeHpAt, ITEMS, MAX_LEVEL, RARE_SKILL, STAGES, type ActiveSkillId, type ItemId, type OpponentId, type SkillId,
 } from './config.ts'
+import { newRecords, recordBattle, recordRound, recordRun, type Records } from './records.ts'
 import { makeRng } from './rng.ts'
 
 export type Phase = 'pickSkill' | 'exchange' | 'meet' | 'battle' | 'revive' | 'result'
@@ -45,6 +46,7 @@ export interface Game {
   daily: Daily
   /** 이긴 난이도 중 가장 높은 것. 아직 없으면 0 */
   cleared: number
+  records: Records
 }
 
 export type GameAction =
@@ -64,7 +66,7 @@ export type GameAction =
 /** 고를 수 있는 가장 높은 난이도. 이기면 다음이 열린다. */
 export const topLevel = (cleared: number) => Math.min(MAX_LEVEL, cleared + 1)
 
-export const newGame = (today: string): Game => ({ run: null, daily: newDaily(today), cleared: 0 })
+export const newGame = (today: string): Game => ({ run: null, daily: newDaily(today), cleared: 0, records: newRecords() })
 export const newDaily = (date: string): Daily => ({ date, used: 0 })
 
 /** 기기의 현지 날짜 */
@@ -188,8 +190,24 @@ function withBattle(run: Run, before: Battle, after: Battle): Run {
   }
 }
 
+/** 이번 행동으로 라운드, 전투, 런이 끝났으면 기록에 더한다. */
+function withRecords(before: Game, after: Game): Game {
+  const [old, now] = [before.run, after.run]
+  if (!old || !now || old === now) return after
+  let { records } = after
+  if (old.battle && !old.battle.result && now.battle?.result) records = recordRound(records, now.battle)
+  if (old.phase === 'battle' && now.phase !== 'battle') records = recordBattle(records, currentFoe(old), old.battle!.hp.ai === 0)
+  if (old.phase !== 'result' && now.phase === 'result') records = recordRun(records, now)
+  return records === after.records ? after : { ...after, records }
+}
+
 /** 게임의 유일한 진입점. 지금 할 수 없는 행동이면 받은 상태를 그대로 돌려준다. */
 export function step(game: Game, action: GameAction, today: string): Game {
+  const next = advance(game, action, today)
+  return action.type === 'newRun' ? next : withRecords(game, next)
+}
+
+function advance(game: Game, action: GameAction, today: string): Game {
   if (action.type === 'newRun') {
     const { seed, level } = action
     return level >= 1 && level <= topLevel(game.cleared) ? { ...game, run: newRun(seed, level) } : game

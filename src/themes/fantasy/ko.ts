@@ -9,18 +9,18 @@ export const ko = koStrings({
       damage: { name: '드래곤', effect: (n) => `피해 +${n}` },
       resource: { name: '타이거', effect: (n, heat) => `나는 마나 +${n}. 상대는 다음 라운드를 투지 ${heat}로 시작` },
       heal: { name: '피닉스', effect: (n) => `체력 ${n} 회복` },
-      disrupt: { name: '크라켄', effect: () => '진 쪽은 다음 라운드 첫 공개 때 참기만 가능' },
+      disrupt: { name: '크라켄', effect: () => '진 쪽은 다음 라운드 첫 선택 때 참기만 가능' },
     },
     round: {
       suitForYou: {
         resource: (n) => `타이거의 힘: 마나 +${n}`,
         heal: (n) => `피닉스의 힘: 체력 ${n} 회복`,
-        disrupt: () => '크라켄의 힘: 상대는 다음 첫 공개에 참기만',
+        disrupt: () => '크라켄의 힘: 상대는 다음 첫 선택에 참기만',
       },
       suitForFoe: {
         resource: (n) => `상대 타이거의 힘: 투지 ${n}로 시작`,
         heal: (n) => `상대 피닉스의 힘: 체력 ${n} 회복`,
-        disrupt: () => '상대 크라켄의 힘: 나는 다음 첫 공개에 참기만',
+        disrupt: () => '상대 크라켄의 힘: 나는 다음 첫 선택에 참기만',
       },
     },
   },

@@ -1,0 +1,106 @@
+/**
+ * 전투 연출. 모두 자리를 차지하지 않게 겹쳐 그리므로 상태창이 움직이지 않는다.
+ * 평소에는 숨어 있고 움직이는 동안에만 보인다. 움직임을 줄인 기기에서는 나오지 않는다.
+ */
+import { useState, type CSSProperties } from 'react'
+import { SUITS } from '../core/cards.ts'
+import type { SkillId } from '../core/config.ts'
+import type { Pix } from '../themes/types.ts'
+import { Pixels } from './parts.tsx'
+import { useLook } from './theme.tsx'
+
+type Who = 'player' | 'ai'
+
+/** 처음 그려질 때의 값을 계속 쓴다. 도중에 class가 바뀌어 다른 카드까지 움직이는 것을 막는다. */
+export const useFirst = <T,>(value: T): T => useState(value)[0]
+
+const order = (i: number) => ({ '--i': i }) as CSSProperties
+const Flames = ({ count }: { count: number }) => {
+  const { heatLarge } = useLook().theme.art
+  return Array.from({ length: count }, (_, i) => (
+    <span key={i} style={order(i)}>
+      <Pixels pix={heatLarge} scale={2} />
+    </span>
+  ))
+}
+
+/** 고른 만큼 모이는 투지. 상대가 고르는 동안 내 쪽에만 보인다. */
+export function Gather({ count }: { count: number }) {
+  return <div className="fx gather" aria-hidden="true"><Flames count={count} /></div>
+}
+
+/** 불태운 만큼 내 쪽은 아래에서, 상대 쪽은 위에서 솟는다. */
+export function Eruption({ who, count }: { who: Who; count: number }) {
+  return <div className={`fx eruption ${who}`} aria-hidden="true"><Flames count={count} /></div>
+}
+
+/** 이긴 쪽의 투지가 진 쪽으로 날아간다. */
+export function Strike({ winner, heat }: { winner: Who; heat: number }) {
+  return <div className={`fx strike ${winner}`} aria-hidden="true"><Flames count={heat >= 7 ? 3 : heat >= 3 ? 2 : 1} /></div>
+}
+
+const BURST_ROWS = [
+  '........o........', '..o.....o.....o..', '...oo..ooo..oo...', '...oyo.oyo.oyo...', '....oyyyyyyyo....', '....oywwwwwyo....', '..oooywwwwwyooo..',
+  'oooyyywwwwwyyyooo', '..oooywwwwwyooo..', '....oywwwwwyo....', '....oyyyyyyyo....', '...oyo.oyo.oyo...', '...oo..ooo..oo...', '..o.....o.....o..', '........o........',
+]
+
+/** 맞은 자리의 불꽃과 피해 숫자 */
+export function Impact({ loser, damage, big }: { loser: Who; damage: number; big: boolean }) {
+  const { colors } = useLook().theme
+  const burst: Pix = { rows: BURST_ROWS, colors: { o: colors.danger, y: colors.skills.addCard.base, w: colors.text } }
+  return (
+    <div className={`fx impact ${loser} ${big ? 'big-hit' : ''}`} aria-hidden="true">
+      <span className="burst"><Pixels pix={burst} scale={big ? 4 : 2} /></span>
+      <span className="hurt" style={{ color: colors.text, '--ink': colors.background } as CSSProperties}>-{damage}</span>
+    </div>
+  )
+}
+
+const MARK: Pix = { rows: ['ooooo', 'orrro', 'orrro', 'orrro', 'orrro', 'orrro', 'ooroo', '.ooo.', 'orrro', 'orrro', 'ooooo'], colors: {} }
+
+/** 들킨 순간 상대 머리 위의 느낌표 */
+export function Alarm() {
+  const { colors } = useLook().theme
+  return (
+    <div className="fx alarm" aria-hidden="true">
+      <Pixels pix={{ ...MARK, colors: { o: colors.background, r: colors.danger } }} scale={2} />
+    </div>
+  )
+}
+
+/** 스킬 이름과 그림이 테이블을 가로지르는 띠 */
+export function SkillBanner({ skill }: { skill: SkillId }) {
+  const { theme, text } = useLook()
+  return <Banner color={theme.colors.skills[skill].base} pix={theme.art.skills[skill]} label={text.skills[skill].name} />
+}
+
+/** 상대가 쓰러진 순간의 띠 */
+export function DownBanner() {
+  const { theme, text } = useLook()
+  return <Banner color={theme.colors.accent} pix={theme.art.heatLarge} label={text.round.foeDown} />
+}
+
+function Banner({ color, pix, label }: { color: string; pix: Pix; label: string }) {
+  const { theme } = useLook()
+  return (
+    <div className="fx banner" style={{ background: theme.colors.background, borderColor: color, color }} aria-hidden="true">
+      <Pixels pix={pix} scale={2} />
+      <span className="big">{label}</span>
+    </div>
+  )
+}
+
+/** 런에 성공하면 네 문양이 흩날린다. */
+export function Confetti() {
+  const { suits } = useLook().theme.art
+  const all = SUITS.flatMap((suit) => [suit, suit, suit])
+  return (
+    <div className="confetti" aria-hidden="true">
+      {all.map((suit, i) => (
+        <span key={i} style={{ '--i': (i * 5) % all.length, '--k': i } as CSSProperties}>
+          <Pixels pix={suits[suit]} />
+        </span>
+      ))}
+    </div>
+  )
+}

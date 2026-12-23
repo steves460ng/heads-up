@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DECK, shuffleFront, type Card } from '../src/core/cards.ts'
 import { CONFIG } from '../src/core/config.ts'
-import { CATEGORIES, handScore, scoreCategory, scorePower, scoreTopRank } from '../src/core/hand.ts'
+import { bestFive, CATEGORIES, handScore, madeCards, scoreCategory, scorePower, scoreTopRank } from '../src/core/hand.ts'
 import { makeRng } from '../src/core/rng.ts'
 import { cards } from './helpers.ts'
 
@@ -133,3 +133,41 @@ function slowScore(five: Card[]): number {
     : [{ '311': 3, '221': 2, '2111': 1, '11111': 0 }[sizes]!, byGroup]
   return [0, 1, 2, 3, 4].reduce((s, i) => s * 15 + (tiebreak[i] ?? 0), category)
 }
+
+describe('이긴 다섯 장', () => {
+  const pick = (text: string) => bestFive(cards(text)).map((i) => text.split(' ')[i]).join(' ')
+  it('족보를 만든 카드와 키커를 고른다', () => {
+    expect(pick('Ad 9r 5h 2x 9d Kr 3h')).toBe('Ad 9r 5h 9d Kr')
+    expect(pick('2d 3r 4h 5x 9d Ar 9h')).toBe('2d 3r 4h 5x Ar')
+    expect(pick('Ad Kd 9r 5d 2d 3d 4h')).toBe('Ad Kd 5d 2d 3d')
+  })
+  it('카드가 5장부터 8장까지일 때 고른 다섯 장의 점수가 전체와 같다', () => {
+    const rng = makeRng(7)
+    for (let n = 0; n < 400; n++) {
+      const deck = [...DECK]
+      const size = 5 + (n % 4)
+      shuffleFront(deck, size, rng)
+      const hand = deck.slice(0, size)
+      if (n % 5 === 0) hand[size - 1] = hand[0]! // 스킬로 같은 카드가 생길 수 있다
+      const best = bestFive(hand)
+      expect(new Set(best).size).toBe(5)
+      expect(handScore(best.map((i) => hand[i]!))).toBe(handScore(hand))
+    }
+  })
+})
+
+describe('족보를 만든 카드', () => {
+  const made = (text: string) => madeCards(cards(text)).map((i) => text.split(' ')[i]).join(' ')
+  it.each([
+    ['Ad Kr', ''],
+    ['Ad Ar', 'Ad Ar'],
+    ['Ad Kr Ax', 'Ad Ax'],
+    ['Kd 9r 5h 2x 9d', '9r 9d'],
+    ['Kd 9r 5h 2x 7d Ar 3h', ''],
+    ['Kd 9r Kh 2x 9d Ar 3h', 'Kd 9r Kh 9d'],
+    ['Kd 9r Kh 9x 9d Ar Ah', '9r 9x 9d Ar Ah'],
+    ['Kd 9r 9h 9x 9d Ar Ah', '9r 9h 9x 9d'],
+    ['2d 3r 4h 5x 9d Ar 9h', '2d 3r 4h 5x Ar'],
+    ['Ad Kd 9r 5d 2d 3d 4h', 'Ad Kd 5d 2d 3d'],
+  ])('%s → %s', (hand, expected) => expect(made(hand)).toBe(expected))
+})

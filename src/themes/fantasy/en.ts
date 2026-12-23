@@ -9,7 +9,7 @@ export const en = enStrings({
       damage: { name: 'Dragon', effect: (n) => `Damage +${n}` },
       resource: { name: 'Tiger', effect: (n, heat) => `You gain ${n} mana. A foe starts the next round with ${heat} spirit` },
       heal: { name: 'Phoenix', effect: (n) => `Heal ${n} HP` },
-      disrupt: { name: 'Kraken', effect: () => 'The loser can only hold at the first reveal next round' },
+      disrupt: { name: 'Kraken', effect: () => 'The loser can only hold at the first choice next round' },
     },
     round: {
       suitForYou: {

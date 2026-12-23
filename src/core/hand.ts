@@ -40,6 +40,29 @@ export function handScore(cards: readonly Card[]): number {
   return codesScore(buffer, cards.length)
 }
 
+/** 가장 좋은 5장이 몇 번째 카드들인지. 화면에서 이긴 카드를 짚어 줄 때 쓴다. 점수가 같으면 앞의 카드를 고른다. */
+export function bestFive(cards: readonly Card[]): number[] {
+  const best = handScore(cards)
+  const search = (picked: number[], from: number): number[] | null => {
+    if (picked.length === 5) return handScore(picked.map((i) => cards[i]!)) === best ? picked : null
+    for (let i = from; i <= cards.length - (5 - picked.length); i++) {
+      const found = search([...picked, i], i + 1)
+      if (found) return found
+    }
+    return null
+  }
+  return search([], 0) ?? []
+}
+
+/** 지금 족보를 만든 카드들의 위치. 키커는 빼고, 하이 카드면 비어 있다. 5장보다 적어도 된다. */
+export function madeCards(cards: readonly Card[]): number[] {
+  const category = scoreCategory(handScore(cards))
+  if (category === 'highCard') return []
+  const five = cards.length < 5 ? cards.map((_, i) => i) : bestFive(cards)
+  if (category === 'straight' || category === 'flush' || category === 'straightFlush') return five
+  return five.filter((i) => five.some((k) => k !== i && cards[k]!.rank === cards[i]!.rank))
+}
+
 /** 카드 하나를 숫자의 비트와 문양(16번째 비트부터)을 합친 정수로 바꾼다. */
 export const codeOf = (card: Card): number => (1 << card.rank) | (SUIT_INDEX[card.suit] << 16)
 

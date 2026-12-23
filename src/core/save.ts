@@ -1,13 +1,15 @@
 import type { Battle } from './battle.ts'
 import { RANKS, SUITS } from './cards.ts'
 import {
-  ACTIVE_SKILLS, BASE_LEVEL, COMMON_SKILLS, CONFIG, ITEMS, MAX_LEVEL, OPPONENTS, SKILLS, SPEEDS, STAGES, type Speed,
+  ACTIVE_SKILLS, BASE_LEVEL, COMMON_SKILLS, CONFIG, ITEMS, MAX_LEVEL, OPPONENTS, LAST_STREET, SKILLS, SPEEDS, STAGES, type Speed,
 } from './config.ts'
+import { CATEGORIES } from './hand.ts'
+import { newRecords, type Records } from './records.ts'
 import type { Daily, Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
 /** 저장 형식이 바뀌면 올리고, 이전 버전은 upgrade에서 차례로 옮긴다. 모르는 버전이면 새로 시작한다. */
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -16,6 +18,7 @@ export interface Settings {
   /** null이면 브라우저 언어를 따른다 */
   lang: Lang | null
   speed: Speed
+  sound: boolean
   /** 고른 테마의 id. 규칙은 이 값을 모른다. null이거나 없는 테마면 화면이 기본 테마를 쓴다 */
   theme: string | null
 }
@@ -25,10 +28,13 @@ export interface SaveData {
   daily: Daily | null
   /** 이긴 난이도 중 가장 높은 것 */
   cleared: number
+  records: Records
   settings: Settings
 }
 
-export const emptySave = (): SaveData => ({ run: null, daily: null, cleared: 0, settings: { lang: null, speed: 'normal', theme: null } })
+export const emptySave = (): SaveData => ({
+  run: null, daily: null, cleared: 0, records: newRecords(), settings: { lang: null, speed: 'normal', sound: true, theme: null },
+})
 
 export const serialize = (data: SaveData) => JSON.stringify({ version: SAVE_VERSION, ...data })
 
@@ -47,28 +53,46 @@ const addTheme = (raw: Obj): Obj => ({
   ...raw, version: 4, settings: isObject(raw.settings) ? { ...raw.settings, theme: null } : raw.settings,
 })
 
-function upgrade(raw: Obj): Obj {
-  if (raw.version === 2) raw = addLevel(raw)
-  return raw.version === 3 ? addTheme(raw) : raw
+/** 버전 4에는 가운데 카드가 나오기 전의 선택, 기록, 소리 설정이 없었다. 하던 라운드는 공개된 카드 그대로 잇는다. */
+function addFirstChoice(raw: Obj): Obj {
+  const { run, settings } = raw
+  const battle = isObject(run) && isObject(run.battle) ? run.battle : null
+  return {
+    ...raw,
+    version: 5,
+    records: newRecords(),
+    settings: isObject(settings) ? { ...settings, sound: true } : settings,
+    run: battle && typeof battle.street === 'number' ? { ...(run as Obj), battle: { ...battle, street: battle.street + 1 } } : run,
+  }
 }
 
-/** 읽을 수 없으면 새로 시작한다. 진행 중인 런만 망가졌으면 런만 버린다. */
-export function parseSave(text: string | null): SaveData {
-  const fresh = emptySave()
-  if (!text) return fresh
+function upgrade(raw: Obj): Obj {
+  if (raw.version === 2) raw = addLevel(raw)
+  if (raw.version === 3) raw = addTheme(raw)
+  return raw.version === 4 ? addFirstChoice(raw) : raw
+}
+
+/** 읽을 수 없으면 새로 시작한다. */
+export const parseSave = (text: string | null): SaveData => readSave(text) ?? emptySave()
+
+/** 이 게임의 저장이 아니거나 모르는 버전이면 null. 일부만 망가졌으면 그 부분만 버린다. */
+export function readSave(text: string | null): SaveData | null {
+  if (!text) return null
   let raw: unknown
   try {
     raw = JSON.parse(text)
   } catch {
-    return fresh
+    return null
   }
-  if (!isObject(raw)) return fresh
+  if (!isObject(raw)) return null
   raw = upgrade(raw)
-  if (!isObject(raw) || raw.version !== SAVE_VERSION) return fresh
+  if (!isObject(raw) || raw.version !== SAVE_VERSION) return null
+  const fresh = emptySave()
   return {
     run: isRun(raw.run) ? raw.run : null,
     daily: isDaily(raw.daily) ? raw.daily : null,
     cleared: isCleared(raw.cleared) ? raw.cleared : 0,
+    records: isRecords(raw.records) ? raw.records : fresh.records,
     settings: isSettings(raw.settings) ? raw.settings : fresh.settings,
   }
 }
@@ -157,7 +181,7 @@ const battleShape: Record<keyof Battle, Check> = {
   opponent: oneOf(OPPONENTS),
   level: isLevel,
   round: int(1),
-  street: int(0, 2),
+  street: int(0, LAST_STREET),
   board: listOf(card, 5, 5),
   hands: shape({ player: listOf(card, 2, 3), ai: listOf(card, 2, 2) }),
   hidden: nullable(card),
@@ -212,5 +236,12 @@ function isRun(v: unknown): v is Run {
 
 const isCleared = (v: unknown): v is number => int(0, MAX_LEVEL)(v)
 const isDaily = (v: unknown): v is Daily => shape({ date: (d) => typeof d === 'string', used: int(0) })(v)
-const isSettings = (v: unknown): v is Settings => 
-  shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS), theme: nullable((t) => typeof t === 'string') })(v)
+const isRecords = (v: unknown): v is Records =>
+  shape({
+    levels: listOf(shape({ runs: int(0), wins: int(0), pureWins: int(0), fewestRounds: nullable(int(1)) }), MAX_LEVEL, MAX_LEVEL),
+    foes: shape(Object.fromEntries(OPPONENTS.map((who) => [who, shape({ won: int(0), lost: int(0) })]))),
+    topDamage: int(0),
+    topHand: nullable(oneOf(CATEGORIES)),
+  })(v)
+const isSettings = (v: unknown): v is Settings =>
+  shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS), sound: isBool, theme: nullable((t) => typeof t === 'string') })(v)

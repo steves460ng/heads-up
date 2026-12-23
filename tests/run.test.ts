@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { catchPercent, skillOptions, type Battle } from '../src/core/battle.ts'
+import { catchPercent, maxBurn, skillOptions, type Battle } from '../src/core/battle.ts'
 import {
   ACTIVE_SKILLS, BASE_LEVEL, COMMON_SKILLS, CONFIG, foeHpAt, LEVELS, MAX_LEVEL, RARE_SKILL, STAGES, type SkillId,
 } from '../src/core/config.ts'
+import { newRecords } from '../src/core/records.ts'
 import { makeRng } from '../src/core/rng.ts'
 import {
   canBuy, itemsOnShelf, localDate, newGame, revivesLeftToday, step, type Game, type GameAction, type Run,
 } from '../src/core/run.ts'
-import { emptySave, loadSave, parseSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
+import { emptySave, loadSave, parseSave, readSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
+import { cards } from './helpers.ts'
 
 const TODAY = '2026-05-01'
 const start = (seed = 1): Game => step({ ...newGame(TODAY), cleared: BASE_LEVEL - 1 }, { type: 'newRun', seed, level: BASE_LEVEL }, TODAY)
@@ -24,7 +26,7 @@ const inBattle = (skill: SkillId = 'addCard') =>
   go(offer(start(), skill), { type: 'pickSkill', skill }, { type: 'fight' })
 /** 두 번째 상대를 만나기 전의 거래소. 스킬은 addCard를 팔고, 희귀 스킬은 없다. */
 const atExchange = (hp = 30, second: SkillId = 'raiseRank', stock: Run['stock'] = { skill: 'addCard', rare: false }) =>
-  patch(go(offer(finish(inBattle('changeSuit'), hp - 15, 0), second), { type: 'pickSkill', skill: second }), { stock })
+  patch(go(offer(finish(inBattle('changeSuit'), hp - CONFIG.run.healAfterWin, 0), second), { type: 'pickSkill', skill: second }), { stock })
 
 describe('런', () => {
   it('일반 스킬 3개 중 1개를 고르고, 소개를 본 뒤 체력 30인 상대와 싸운다', () => {
@@ -50,9 +52,9 @@ describe('런', () => {
       expect(finish(picked, 20, 0).run!.offer).not.toContain(g.run!.offer[0])
     }
   })
-  it('이기면 15 회복(최대 50)하고 스킬을 고른 뒤 거래소로 간다', () => {
+  it('이기면 18 회복(최대 50)하고 스킬을 고른 뒤 거래소로 간다', () => {
     const won = finish(inBattle(), 20, 0)
-    expect(won.run).toMatchObject({ phase: 'pickSkill', hp: 35, stage: 1 })
+    expect(won.run).toMatchObject({ phase: 'pickSkill', hp: 38, stage: 1 })
     expect(finish(inBattle(), 40, 0).run!.hp).toBe(50)
     expect(go(offer(won, 'changeSuit'), { type: 'pickSkill', skill: 'changeSuit' }).run).toMatchObject({
       phase: 'exchange', skills: ['addCard', 'changeSuit'] })
@@ -64,11 +66,11 @@ describe('런', () => {
   })
   it('두 번째 상대 뒤에도 거래소에 들르고, 체력 50인 세 번째를 이기면 성공', () => {
     let g = finish(go(atExchange(), { type: 'leaveExchange' }, { type: 'fight' }), 5, 0)
-    expect(g.run).toMatchObject({ phase: 'pickSkill', stage: 2, hp: 20 })
+    expect(g.run).toMatchObject({ phase: 'pickSkill', stage: 2, hp: 23 })
     g = go(g, { type: 'pickSkill', skill: g.run!.offer[0]! })
     expect(g.run!.phase).toBe('exchange')
     g = go(g, { type: 'leaveExchange' }, { type: 'fight' })
-    expect(g.run!.battle).toMatchObject({ opponent: 'ruler', hp: { player: 20, ai: 50 } })
+    expect(g.run!.battle).toMatchObject({ opponent: 'ruler', hp: { player: 23, ai: 50 } })
     expect(finish(g, 5, 0).run).toMatchObject({ phase: 'result', won: true })
   })
   it('버티는 스킬은 한 런에 한 번뿐이고 부활해도 돌아오지 않는다', () => {
@@ -220,12 +222,58 @@ describe('부활', () => {
   it('기기의 현지 날짜를 쓴다', () => expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05'))
 })
 
+describe('기록', () => {
+  it('준 피해와 이긴 족보의 최고를 남긴다', () => {
+    const showdown = (player: string, ai: string) =>
+      go(patchBattle(inBattle(), { street: 3, board: cards('Td Jr 2h 5x 5d'), hands: { player: cards(player), ai: cards(ai) } }),
+        { type: 'act', action: { type: 'burn', amount: 3 } })
+    const won = showdown('Th Tx', '2d 2x')
+    expect(won.run!.battle!.result).toMatchObject({ kind: 'showdown', winner: 'player' })
+    expect(won.records.topHand).toBe('fullHouse')
+    expect(won.records.topDamage).toBe((won.run!.battle!.result as { damage: number }).damage)
+    expect(showdown('2d 2x', 'Th Tx').records).toEqual(newRecords())
+  })
+  it('런이 끝날 때 한 번만 세고, 부활하면 따로 센다', () => {
+    const last = (over: Partial<Run> = {}) => {
+      const g = go(atExchange(50), { type: 'leaveExchange' }, { type: 'fight' })
+      return patch(g, { stage: 2, stats: { ...g.run!.stats, rounds: 12 }, ...over })
+    }
+    const won = finish(last(), 10, 0)
+    expect(won.records.levels[BASE_LEVEL - 1]).toEqual({ runs: 1, wins: 1, pureWins: 1, fewestRounds: 12 })
+    expect(go(won, { type: 'continue' })).toBe(won)
+    const revived = finish(last({ revivesUsed: 1 }), 10, 0)
+    expect(revived.records.levels[BASE_LEVEL - 1]).toMatchObject({ wins: 1, pureWins: 0 })
+    const slower = finish({ ...last({ stats: { rounds: 20, caught: 0, uses: { addCard: 0, raiseRank: 0, changeSuit: 0 } } }), records: won.records }, 10, 0)
+    expect(slower.records.levels[BASE_LEVEL - 1]).toMatchObject({ runs: 2, wins: 2, fewestRounds: 12 })
+  })
+  it('부활하기 전의 패배도 상대 기록에 남고, 포기하면 런으로 센다', () => {
+    const down = finish(inBattle(), 0, 5)
+    const foe = down.run!.foes[0]!
+    expect(down.records.foes[foe]).toEqual({ won: 0, lost: 1 })
+    expect(down.records.levels[BASE_LEVEL - 1]!.runs).toBe(0)
+    expect(go(down, { type: 'giveUp' }).records.levels[BASE_LEVEL - 1]).toEqual({ runs: 1, wins: 0, pureWins: 0, fewestRounds: null })
+    expect(finish(go(down, { type: 'revive' }), 9, 0).records.foes[foe]).toEqual({ won: 1, lost: 1 })
+  })
+  it('새 런을 시작해도 기록은 남고, 끝내지 않은 런은 세지 않는다', () => {
+    const g = finish(inBattle(), 20, 0)
+    const again = go(g, { type: 'newRun', seed: 5, level: 1 })
+    expect(again.records).toBe(g.records)
+    expect(again.records.levels.every(({ runs }) => runs === 0)).toBe(true)
+  })
+})
+
 describe('저장', () => {
-  const settings = { lang: 'en', speed: 'fast', theme: 'any' } as const
+  /** 버전 4까지는 가운데 카드가 나온 뒤가 첫 선택이었다 */
+  const asVersion4 = (old: Record<string, any>) => {
+    old.run.battle.street -= 1
+    delete old.records
+    delete old.settings.sound
+  }
+  const settings = { lang: 'en', speed: 'fast', sound: false, theme: 'any' } as const
   const reload = (g: Game): Game => {
     const data = parseSave(serialize({ ...g, settings }))
     expect(data.settings).toEqual(settings)
-    return { run: data.run, daily: data.daily!, cleared: data.cleared }
+    return { run: data.run, daily: data.daily!, cleared: data.cleared, records: data.records }
   }
 
   it('행동할 때마다 새로고침해도 끝까지 결과가 같다', () => {
@@ -254,26 +302,47 @@ describe('저장', () => {
     }
   })
   it('난이도가 없던 버전 2의 저장은 하던 런까지 옮긴다', () => {
-    const now = inBattle()
+    const now = patchBattle(inBattle(), { street: 1 })
     const old = JSON.parse(serialize({ ...now, settings }))
     old.version = 2
+    asVersion4(old)
     delete old.settings.theme
-    const settingsThen = { ...settings, theme: null }
+    const settingsThen = { ...settings, theme: null, sound: true }
     delete old.cleared
     delete old.run.level
     delete old.run.battle.level
     expect(parseSave(JSON.stringify(old))).toEqual({ ...now, cleared: 0, settings: settingsThen })
     old.run = { ...old.run, phase: 'result', won: true }
     expect(parseSave(JSON.stringify(old)).cleared).toBe(BASE_LEVEL)
-    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, settings: settingsThen })
+    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, records: newRecords(), settings: settingsThen })
     expect(parseSave(JSON.stringify({ ...old, version: 1 }))).toEqual(emptySave())
   })
   it('테마 선택이 없던 버전 3의 저장은 모두 그대로 두고 기본 테마로 옮긴다', () => {
-    const now = { ...inBattle(), cleared: 3 }
+    const now = { ...patchBattle(inBattle(), { street: 2 }), cleared: 3 }
     const old = JSON.parse(serialize({ ...now, settings }))
     old.version = 3
+    asVersion4(old)
     delete old.settings.theme
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, theme: null } })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, theme: null, sound: true } })
+  })
+  it('버전 4의 저장은 공개된 카드와 투지를 그대로 두고 잇는다', () => {
+    const now = { ...patchBattle(inBattle(), { street: 3, heat: { player: 6, ai: 4 } }), cleared: 2 }
+    const old = JSON.parse(serialize({ ...now, settings }))
+    old.version = 4
+    asVersion4(old)
+    expect(old.run.battle.street).toBe(2)
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, sound: true } })
+  })
+  it('다른 파일은 저장으로 읽지 않는다', () => {
+    const good = serialize({ ...inBattle(), settings })
+    expect(readSave(good)).toEqual({ ...inBattle(), settings })
+    for (const bad of ['', 'hello', '{}', '[1]', '{"version":99}']) expect(readSave(bad)).toBeNull()
+  })
+  it('기록만 망가졌으면 기록만 버린다', () => {
+    const good = JSON.parse(serialize({ ...inBattle(), cleared: 3, settings }))
+    for (const records of [null, {}, { ...newRecords(), topDamage: -1 }, { ...newRecords(), levels: [] }]) {
+      expect(parseSave(JSON.stringify({ ...good, records }))).toMatchObject({ cleared: 3, records: newRecords(), run: good.run })
+    }
   })
   it('이긴 난이도가 이상한 값이면 0으로 본다', () => {
     for (const cleared of [-1, 6, 1.5, 'x', null]) {
@@ -323,7 +392,7 @@ function randomAction(run: Run, int: (n: number) => number): GameAction {
       const uses = ACTIVE_SKILLS.flatMap((s) => skillOptions(b, s))
       if (uses.length && int(2)) return { type: 'useSkill', use: uses[int(uses.length)]! }
       if (b.street > 0 && int(6) === 0) return { type: 'act', action: { type: 'fold' } }
-      return { type: 'act', action: { type: 'burn', amount: b.held === 'player' && b.street === 0 ? 0 : int(4) } }
+      return { type: 'act', action: { type: 'burn', amount: int(maxBurn(b, 'player') + 1) } }
     }
   }
 }

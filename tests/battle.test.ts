@@ -13,19 +13,19 @@ import { battle, burn, cards, FOLD } from './helpers.ts'
 /** 가운데에 아무 족보도 없어 손의 숫자로 승부가 갈리는 판 */
 const BOARD = cards('2d 5r 8h Jx Kd')
 const showdown = (player: string, ai: string, over: Partial<Battle> = {}) =>
-  resolve(battle({ street: 2, board: BOARD, hands: { player: cards(player), ai: cards(ai) }, ...over }), {
+  resolve(battle({ street: 3, board: BOARD, hands: { player: cards(player), ai: cards(ai) }, ...over }), {
     player: burn(0), ai: burn(0),
   })
 
 describe('라운드', () => {
-  it('각자 2장, 가운데 3·4·5장, 겹치는 카드 없음', () => {
+  it('각자 2장, 가운데 0·3·4·5장, 겹치는 카드 없음', () => {
     const b = battle({}, { skills: ['addCard'] })
     const all = [...b.hands.player, ...b.hands.ai, ...b.board, b.hidden!]
     expect(new Set(all.map(cardIndex)).size).toBe(10)
-    expect([0, 1, 2].map((street) => revealedBoard({ ...b, street }).length)).toEqual([3, 4, 5])
+    expect([0, 1, 2, 3].map((street) => revealedBoard({ ...b, street }).length)).toEqual([0, 3, 4, 5])
   })
 
-  it('후퇴는 두 번째 공개부터', () => {
+  it('후퇴는 가운데 카드가 나온 뒤부터', () => {
     expect(canFold(battle())).toBe(false)
     expect(isLegal(battle(), 'player', FOLD)).toBe(false)
     expect(isLegal(battle({ street: 1 }), 'player', FOLD)).toBe(true)
@@ -33,8 +33,11 @@ describe('라운드', () => {
 
   it('투지는 0~3만 불태울 수 있고 9를 넘지 않는다', () => {
     for (const n of [-1, 4, 1.5]) expect(isLegal(battle(), 'player', burn(n))).toBe(false)
-    const b = resolve(battle({ street: 1, heat: { player: 8, ai: 7 } }), { player: burn(3), ai: burn(3) })
+    const b = resolve(battle({ street: 2, heat: { player: 8, ai: 6 } }), { player: burn(1), ai: burn(3) })
     expect(b.heat).toEqual({ player: 9, ai: 9 })
+    expect(isLegal(battle({ heat: { player: 8, ai: 6 } }), 'player', burn(2))).toBe(false)
+    expect(isLegal(b, 'player', burn(0))).toBe(true)
+    expect(isLegal(b, 'player', burn(1))).toBe(false)
   })
 
   it('투지는 다음 라운드에 0으로 돌아간다', () => {
@@ -64,12 +67,12 @@ describe('피해', () => {
     expect([0, 1, 2, 3, 9].map(foldDamage)).toEqual([4, 5, 5, 6, 9])
   })
   it('후퇴 피해는 이번 선택 전까지 쌓인 투지로 계산한다', () => {
-    const b = resolve(battle({ street: 1, heat: { player: 2, ai: 3 } }), { player: FOLD, ai: burn(3) })
+    const b = resolve(battle({ street: 2, heat: { player: 2, ai: 3 } }), { player: FOLD, ai: burn(3) })
     expect(b.result).toEqual({ kind: 'fold', loser: 'player', damage: 6, survived: false })
     expect(b.hp).toEqual({ player: 44, ai: 30 })
   })
   it('둘 다 후퇴하면 피해가 없다', () => {
-    const b = resolve(battle({ street: 2, heat: { player: 9, ai: 9 } }), { player: FOLD, ai: FOLD })
+    const b = resolve(battle({ street: 3, heat: { player: 9, ai: 9 } }), { player: FOLD, ai: FOLD })
     expect(b.result).toEqual({ kind: 'bothFold' })
     expect(b.hp).toEqual({ player: 50, ai: 30 })
   })
@@ -80,7 +83,7 @@ describe('피해', () => {
     expect(showdown('Qh 3x', 'Kx 3r').hp).toEqual({ player: 46, ai: 30 })
   })
   it('마지막 공개에서 불태운 투지도 피해에 들어간다', () => {
-    const b = battle({ street: 2, board: BOARD, hands: { player: cards('Kx 3r'), ai: cards('Qh 3x') } })
+    const b = battle({ street: 3, board: BOARD, hands: { player: cards('Kx 3r'), ai: cards('Qh 3x') } })
     expect(resolve(b, { player: burn(3), ai: burn(1) }).result).toMatchObject({ damage: 4 + 3 + 1 })
   })
   it('비기면 피해도 문양 효과도 없다', () => {
@@ -95,7 +98,7 @@ describe('피해', () => {
     expect(nextRound(b)).toBe(b)
   })
   it('지금 이기면 줄 피해', () => {
-    const b = battle({ board: cards('Tr Jx Qh 4r 2h'), street: 1, heat: { player: 2, ai: 4 },
+    const b = battle({ board: cards('Tr Jx Qh 4r 2h'), street: 2, heat: { player: 2, ai: 4 },
       hands: { player: cards('Kd 7d'), ai: cards('3h 3x') } })
     expect(damageIfWin(b, 'player')).toBe(9)
   })
@@ -120,7 +123,7 @@ describe('네 문양', () => {
     expect(showdown('Kh 3h', 'Qd 3x', { hp: { player: 48, ai: 30 } }).hp.player).toBe(50)
     expect(showdown('Qd 3x', 'Kh 3h', { hp: { player: 50, ai: 10 } }).hp.ai).toBe(14)
   })
-  it('방해: 다음 라운드 첫 공개에서 진 쪽은 참기만', () => {
+  it('방해: 다음 라운드 첫 선택에서 진 쪽은 참기만', () => {
     const next = nextRound(showdown('Kx 3x', 'Qh 3r'))
     expect(aiView(next).mustHold).toBe(true)
     expect(isLegal(next, 'ai', burn(1))).toBe(false)
@@ -135,20 +138,20 @@ describe('네 문양', () => {
   })
   it('문양이 다르거나 후퇴로 끝나면 발동하지 않는다', () => {
     expect(showdown('Kr 3h', 'Qh 3x').result).toMatchObject({ suit: null })
-    const b = battle({ street: 1, hp: { player: 20, ai: 30 }, hands: { player: cards('Kh 3h'), ai: cards('Qd 3x') } })
+    const b = battle({ street: 2, hp: { player: 20, ai: 30 }, hands: { player: cards('Kh 3h'), ai: cards('Qd 3x') } })
     expect(resolve(b, { player: burn(0), ai: FOLD }).hp.player).toBe(20)
   })
 })
 
 describe('스킬', () => {
   const withSkills = (over: Partial<Battle> = {}) =>
-    battle({ energy: 5, board: BOARD, hands: { player: cards('Qh 3x'), ai: cards('9d 9r') }, hidden: cards('7r')[0]!, ...over },
+    battle({ street: 1, energy: 5, board: BOARD, hands: { player: cards('Qh 3x'), ai: cards('9d 9r') }, hidden: cards('7r')[0]!, ...over },
       { skills: ['addCard', 'raiseRank', 'changeSuit'] })
 
-  it('시점: 추가와 문양은 두 번째 공개까지, 숫자 올리기는 첫 번째만', () => {
+  it('시점: 추가와 문양은 가운데 4장까지, 숫자 올리기는 3장까지', () => {
     const ready = (street: number) =>
       (['addCard', 'raiseRank', 'changeSuit'] as const).map((s) => skillOptions(withSkills({ street }), s).length > 0)
-    expect([ready(0), ready(1), ready(2)]).toEqual([[true, true, true], [true, false, true], [false, false, false]])
+    expect([0, 1, 2, 3].map(ready)).toEqual([[true, true, true], [true, true, true], [true, false, true], [false, false, false]])
   })
   it('마나가 모자라거나 없는 스킬은 쓸 수 없다', () => {
     expect(canUseSkill(withSkills({ energy: 2 }), { skill: 'addCard' })).toBe(false)
@@ -215,7 +218,7 @@ describe('스킬', () => {
       expect(catchPercent(battle({}, { skills: ['addCard'] }))).toBe(10)
     })
     it('들키면 라운드를 바로 지고 5 + 상대 투지의 피해를 받는다', () => {
-      const b = useSkill(withSkills({ addCardUses: 9, street: 1, heat: { player: 3, ai: 4 } }), { skill: 'addCard' })
+      const b = useSkill(withSkills({ addCardUses: 9, street: 2, heat: { player: 3, ai: 4 } }), { skill: 'addCard' })
       expect(caughtDamage(4)).toBe(9)
       expect(b.result).toEqual({ kind: 'caught', damage: 9, survived: false })
       expect(b.hp).toEqual({ player: 41, ai: 30 })
@@ -238,7 +241,7 @@ describe('자동 스킬', () => {
     const b = { skills: ['extraDamage'] as const }
     expect(showdown('Kx 3r', 'Qh 3x', { skills: [...b.skills] }).result).toMatchObject({ damage: 4 + 4, parts: { extra: 4 } })
     expect(showdown('Qh 3x', 'Kx 3r', { skills: [...b.skills] }).result).toMatchObject({ damage: 4, parts: { extra: 0 } })
-    const now = battle({ skills: ['extraDamage'], street: 2, board: BOARD, hands: { player: cards('Kx 3r'), ai: cards('Qh 3x') } })
+    const now = battle({ skills: ['extraDamage'], street: 3, board: BOARD, hands: { player: cards('Kx 3r'), ai: cards('Qh 3x') } })
     expect(damageIfWin(now, 'player')).toBe(8)
   })
   it('지면 피해를 줄이되 쓰러질 공격은 막지 못한다', () => {
@@ -252,7 +255,7 @@ describe('자동 스킬', () => {
     const b = showdown('Qh 3x', 'Kx 3r', low)
     expect(b).toMatchObject({ canSurvive: false, hp: { player: 10 }, result: { survived: true } })
     expect(showdown('Qh 3x', 'Kx 3r', { ...low, canSurvive: false }).hp.player).toBe(0)
-    expect(resolve(battle({ ...low, street: 1 }), { player: FOLD, ai: burn(0) }).hp.player).toBe(10)
+    expect(resolve(battle({ ...low, street: 2 }), { player: FOLD, ai: burn(0) }).hp.player).toBe(10)
     const caught = useSkill(battle({ ...low, addCardUses: 9, energy: 5, skills: ['addCard'], hidden: cards('7r')[0]! }), { skill: 'addCard' })
     expect(caught).toMatchObject({ hp: { player: 10 }, result: { kind: 'caught', survived: true } })
     expect(showdown('Kx 3r', 'Qh 3x', { canSurvive: true, hp: { player: 3, ai: 1 } })).toMatchObject({ canSurvive: true, hp: { ai: 0 } })
@@ -265,7 +268,7 @@ describe('기억', () => {
     expect(first.memory).toEqual({ lostLast: false, foeLastHeat: null, foeFolds: 0, rounds: 0 })
     const won = nextRound(showdown('Kx 3r', 'Qh 3x', { heat: { player: 5, ai: 2 } }))
     expect(won.memory).toEqual({ lostLast: true, foeLastHeat: 5, foeFolds: 0, rounds: 1 })
-    const folded = nextRound(resolve({ ...won, street: 1, heat: { player: 2, ai: 0 } }, { player: FOLD, ai: burn(0) }))
+    const folded = nextRound(resolve({ ...won, street: 2, heat: { player: 2, ai: 0 } }, { player: FOLD, ai: burn(0) }))
     expect(folded.memory).toEqual({ lostLast: false, foeLastHeat: 2, foeFolds: 1, rounds: 2 })
   })
 })
@@ -320,8 +323,8 @@ describe('성격', () => {
   it('흉내형은 지난 라운드에 플레이어가 불태운 만큼 채운다', () => {
     for (const target of [0, 4, 9]) {
       let heat = 0
-      for (const [board, street] of [['Kd Jx 9r', 0], ['Kd Jx 9r 5d', 1], ['Kd Jx 9r 5d 2h', 2]] as const) {
-        const view = { ...aiView(battle()), hand: cards('Kr Kh'), board: cards(board), myHeat: heat, memory: memory({ foeLastHeat: target }) }
+      for (const [board, street] of [['', 0], ['Kd Jx 9r', 1], ['Kd Jx 9r 5d', 2], ['Kd Jx 9r 5d 2h', 3]] as const) {
+        const view = { ...aiView(battle()), hand: cards('Kr Kh'), board: board ? cards(board) : [], myHeat: heat, memory: memory({ foeLastHeat: target }) }
         const a = decide(view, PERSONALITIES.mimic, street, 1)
         heat += a.type === 'burn' ? a.amount : NaN
       }
@@ -339,11 +342,11 @@ describe('성격', () => {
 describe('AI', () => {
   it('플레이어만 아는 정보가 바뀌어도 선택이 같다', () => {
     for (let seed = 0; seed < 100; seed++) {
-      const b = battle({ street: seed % 3 }, { seed, skills: ['addCard', 'changeSuit'], opponent: OPPONENTS[seed % 10]! })
+      const b = battle({ street: seed % 4 }, { seed, skills: ['addCard', 'changeSuit'], opponent: OPPONENTS[seed % 10]! })
       const other: Battle = {
         ...b, hidden: null, energy: 0, skills: [], canSurvive: true, usedSkill: 'addCard', addCardUses: 4,
         hands: { ...b.hands, player: cards('2h 2x 2r') }, rng: b.rng + 1,
-        board: [...revealedBoard(b), ...b.board.slice(3 + b.street).map(() => cards('Ah')[0]!)],
+        board: [...revealedBoard(b), ...b.board.slice(revealedBoard(b).length).map(() => cards('Ah')[0]!)],
       }
       expect(aiView(other)).toEqual(aiView(b))
       expect(act(b, burn(0)).lastActions!.ai).toEqual(act(other, burn(3)).lastActions!.ai)
@@ -355,7 +358,7 @@ describe('AI', () => {
       ['board', 'canFold', 'foeHeat', 'foeHp', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
   })
   it('같은 상황에서도 선택이 달라진다', () => {
-    const view = aiView(battle({ street: 1 }))
+    const view = aiView(battle({ street: 2 }))
     const seen = new Set(Array.from({ length: 80 }, (_, i) => JSON.stringify(decide(view, PERSONALITIES.charger, i, i * 7))))
     expect(seen.size).toBeGreaterThan(1)
   })
