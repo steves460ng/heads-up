@@ -213,3 +213,10 @@ export interface Strings {
     home: string
   }
 }
+
+/** 테마에서 카드에 관한 것만 떼어 낸 조각. 나머지가 아직 없는 테마의 카드를 먼저 준비할 때 쓴다. */
+export interface CardPack {
+  colors: Pick<Theme['colors'], 'card' | 'rank'>
+  suits: Theme['art']['suits']
+  text: Record<Lang, Pick<Strings, 'suits'> & { round: Pick<Strings['round'], 'suitForYou' | 'suitForFoe'> }>
+}
