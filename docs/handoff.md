@@ -44,6 +44,7 @@
 | [7](https://github.com/steves460ng/heads-up/pull/7) | 프리플롭 후퇴 |
 | [8](https://github.com/steves460ng/heads-up/pull/8) | 그림자손 이름, 부활 횟수 설정 |
 | [10](https://github.com/steves460ng/heads-up/pull/10) | 스킬 3개 제한과 교체 화면, 테마별 결말 |
+| [11](https://github.com/steves460ng/heads-up/pull/11) | 이야기 결말을 폭죽과 축하 메시지로 바꿈 |
 
 확인한 것:
 
