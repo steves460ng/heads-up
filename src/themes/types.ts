@@ -150,7 +150,8 @@ export interface Strings {
     burn: (n: number) => string
     fold: string
     foldDetail: (damage: number) => string
-    foldLater: string
+    /** 방해받아 후퇴할 수 없을 때 */
+    foldHeld: string
     foeThinking: string
     foeBurned: (n: number) => string
     foeHeld: string

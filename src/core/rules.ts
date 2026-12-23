@@ -31,7 +31,7 @@ export function damageParts(power: number, winnerHand: readonly Card[], winnerHe
   }
 }
 
-export const foldDamage = (foeHeat: number) =>
-  CONFIG.retreat.base + Math.ceil(foeHeat / CONFIG.retreat.heatDivisor)
+export const foldDamage = (foeHeat: number, street: number) =>
+  CONFIG.retreat.base[street]! + Math.ceil(foeHeat / CONFIG.retreat.heatDivisor)
 
 export const caughtDamage = (foeHeat: number) => CONFIG.caught.damage + foeHeat

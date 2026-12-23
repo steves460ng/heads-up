@@ -274,7 +274,7 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
   const busy = stage !== 'choose'
   const score = handScore([...b.hands.player, ...revealedBoard(b)])
   const held = isHeld(b, 'player')
-  const foldable = canFold(b)
+  const foldable = canFold(b, 'player')
   return (
     <>
       <p className="line hand-line">
@@ -326,7 +326,7 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
       </div>
       <Button className="wide" surface={colors.fold} disabled={busy || !foldable} onClick={() => props.onAct({ type: 'fold' })}>
         <span>{text.battle.fold}</span>
-        <span>{foldable ? text.battle.foldDetail(foldDamage(b.heat.ai)) : text.battle.foldLater}</span>
+        <span>{foldable ? text.battle.foldDetail(foldDamage(b.heat.ai, b.street)) : text.battle.foldHeld}</span>
       </Button>
     </>
   )
@@ -416,7 +416,7 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
       return {
         title: mine ? t.youFolded : t.foeFolded,
         good: !mine,
-        lines: [[t.foldBase, `${CONFIG.retreat.base}`], [mine ? t.foeHeatHalf : t.myHeatHalf, `+${half(heat)}`]],
+        lines: [[t.foldBase, `${CONFIG.retreat.base[b.street]}`], [mine ? t.foeHeatHalf : t.myHeatHalf, `+${half(heat)}`]],
         total: { label: mine ? t.youTake : t.foeTakes, damage: r.damage },
         note: r.survived ? survivedNote(text) : defeatNote(b, text),
       }

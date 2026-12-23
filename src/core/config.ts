@@ -10,7 +10,8 @@ export const CONFIG = {
   heat: { max: 9, maxBurn: 3, loserDivisor: 2 },
   /** 고르는 차례(street)마다 공개된 가운데 카드 수. street는 0부터 세고, 0은 아직 한 장도 없을 때다. */
   streets: [0, 3, 4, 5],
-  retreat: { base: 4, heatDivisor: 2, fromStreet: 1 },
+  /** base는 선택하는 차례(street)마다의 기본 피해. 프리플롭에 접으면 덜 아프다. */
+  retreat: { base: [2, 4, 4, 4], heatDivisor: 2 },
 
   handPower: {
     highCard: 2,

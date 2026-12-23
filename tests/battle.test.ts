@@ -25,10 +25,16 @@ describe('라운드', () => {
     expect([0, 1, 2, 3].map((street) => revealedBoard({ ...b, street }).length)).toEqual([0, 3, 4, 5])
   })
 
-  it('후퇴는 가운데 카드가 나온 뒤부터', () => {
-    expect(canFold(battle())).toBe(false)
-    expect(isLegal(battle(), 'player', FOLD)).toBe(false)
-    expect(isLegal(battle({ street: 1 }), 'player', FOLD)).toBe(true)
+  it('후퇴는 언제나 할 수 있고, 방해받은 첫 선택에서만 못 한다', () => {
+    for (const street of [0, 1, 2, 3]) expect(canFold(battle({ street }), 'player')).toBe(true)
+    const held = battle({ held: 'player' })
+    expect(isLegal(held, 'player', FOLD)).toBe(false)
+    expect(isLegal(held, 'ai', FOLD)).toBe(true)
+    expect(isLegal({ ...held, street: 1 }, 'player', FOLD)).toBe(true)
+  })
+  it('가운데 카드가 나오기 전에 물러나면 덜 아프다', () => {
+    const lost = (street: number) => 50 - resolve(battle({ street, heat: { player: 0, ai: 1 } }), { player: FOLD, ai: burn(3) }).hp.player
+    expect([0, 1, 2, 3].map(lost)).toEqual([3, 5, 5, 5])
   })
 
   it('투지는 0~3만 불태울 수 있고 9를 넘지 않는다', () => {
@@ -64,7 +70,7 @@ describe('피해', () => {
     expect([0, 1, 2, 5, 9].map((h) => damageParts(2, [], 0, h).loserHeatHalf)).toEqual([0, 1, 1, 3, 5])
   })
   it('후퇴 피해 = 4 + 올림(상대 투지 / 2)', () => {
-    expect([0, 1, 2, 3, 9].map(foldDamage)).toEqual([4, 5, 5, 6, 9])
+    expect([0, 1, 2, 3, 9].map((heat) => foldDamage(heat, 1))).toEqual([4, 5, 5, 6, 9])
   })
   it('후퇴 피해는 이번 선택 전까지 쌓인 투지로 계산한다', () => {
     const b = resolve(battle({ street: 2, heat: { player: 2, ai: 3 } }), { player: FOLD, ai: burn(3) })
@@ -364,7 +370,7 @@ describe('AI', () => {
   })
   it('후퇴하면 쓰러지는 때에는 후퇴하지 않는다', () => {
     for (let i = 0; i < 200; i++) {
-      const view = { ...aiView(battle({}, { seed: i })), canFold: true, foeHeat: 9, myHp: 9 }
+      const view = { ...aiView(battle({ street: 1 }, { seed: i })), foeHeat: 9, myHp: 9 }
       expect(decide(view, PERSONALITIES[OPPONENTS[i % 10]!], i, i).type).toBe('burn')
     }
   })
@@ -381,7 +387,7 @@ it('무작위 행동으로 1만 번 싸워도 끝나고 값이 범위를 지킨�
     })
     let steps = 0
     const random = (side: 'player' | 'ai') =>
-      canFold(b) && rng.chance(15) ? FOLD : burn(isLegal(b, side, burn(1)) ? rng.int(4) : 0)
+      canFold(b, side) && rng.chance(15) ? FOLD : burn(isLegal(b, side, burn(1)) ? rng.int(4) : 0)
     for (;;) {
       if (++steps > 5000) throw new Error(`전투 ${n}이 끝나지 않는다`)
       const ok =

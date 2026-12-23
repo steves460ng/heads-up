@@ -153,8 +153,9 @@ export function decide(
   const est = estimate(view.hand, view.board, ai.samples, rng)
   const wobble = rng.int(ai.noise * 2 + 1) - ai.noise
   const win = Math.max(0, Math.min(1000, est.win - Math.max(0, view.foeHeat - ai.calmHeat) * style.fear + wobble))
+  const street = STREETS.indexOf(view.board.length)
   /** 이번을 포함해 남은 선택 횟수 */
-  const turnsLeft = STREETS.filter((shown) => shown >= view.board.length).length
+  const turnsLeft = STREETS.length - street
 
   // 흉내형은 두 번째 라운드부터 투지로 자기 패를 말하지 않는다.
   const copied = who.trait === 'mimic' ? view.memory.foeLastHeat : null
@@ -162,7 +163,7 @@ export function decide(
   const bluffing = wantsToBluff && win < ai.bluffBelow && view.foeHeat < ai.bluffStopHeat
   if (bluffing) return { type: 'burn', amount: Math.max(0, maxBurn - rng.int(2)) }
 
-  const cost = foldDamage(view.foeHeat)
+  const cost = foldDamage(view.foeHeat, street)
   if (view.canFold && cost < view.myHp) {
     if (valueOfStaying(view, est, win) * 100 < -cost * style.retreatAt) return { type: 'fold' }
   }
