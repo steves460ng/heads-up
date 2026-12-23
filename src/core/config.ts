@@ -46,7 +46,7 @@ export const CONFIG = {
     /** 손 카드 1장을 버리고 덱에서 새로 뽑는다 */
     swapCard: { cost: 2, lastStreet: 2 },
     /** 이번 라운드 동안 상대 카드 1장을 본다 */
-    peekCard: { cost: 1, lastStreet: 3 },
+    peekCard: { cost: 2, lastStreet: 3 },
   },
   /** 조건이 맞으면 저절로 발동하는 스킬. 라운드당 1개 제한에 들지 않는다. */
   autoSkills: {
