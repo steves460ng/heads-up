@@ -61,7 +61,7 @@
 | [19](https://github.com/steves460ng/heads-up/pull/19) | 마우스로 스킬 소개를 띄우는 시간 1.5초 |
 | [20](https://github.com/steves460ng/heads-up/pull/20) | 흡수의 회복을 준 피해의 1/3로 |
 | [21](https://github.com/steves460ng/heads-up/pull/21) | README의 족보와 스킬 일람표(문서만) |
-| [22](https://github.com/steves460ng/heads-up/pull/22) | 숨긴 카드를 라운드마다 새로 받음(아직 배포 안 함) |
+| [22](https://github.com/steves460ng/heads-up/pull/22) | 숨긴 카드를 라운드마다 새로 받음 |
 
 확인한 것:
 
