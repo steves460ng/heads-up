@@ -1,11 +1,11 @@
 /** 전투를 뺀 나머지 화면 */
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SUITS } from '../core/cards.ts'
 import {
   ACTIVE_SKILLS, CONFIG, foeHpAt, isActive, LEVELS, MAX_LEVEL, OPPONENTS, RARE_SKILL, SPEEDS, STAGES, type ItemId, type SkillId,
 } from '../core/config.ts'
 import { CATEGORIES } from '../core/hand.ts'
-import { canBuy, currentFoe, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
+import { canBuy, currentFoe, isFull, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
 import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Strings, Theme } from '../themes/types.ts'
@@ -124,30 +124,94 @@ export function NewRun(props: {
   )
 }
 
-export function PickSkill({ run, onPick }: { run: Run; onPick: (skill: SkillId) => void }) {
+/** 스킬의 그림, 이름, 비용, 설명 */
+function SkillInfo({ skill, note }: { skill: SkillId; note?: string }) {
   const { theme, text } = useLook()
-  const { colors, art } = theme
+  return (
+    <>
+      <span className="icon">
+        <Pixels pix={theme.art.skills[skill]} />
+      </span>
+      <span className="row-text">
+        <span className="row-head">
+          <b style={{ color: theme.colors.skills[skill].base }}>{text.skills[skill].name}</b>
+          <span>{skill === RARE_SKILL ? text.pick.rare : isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto}</span>
+        </span>
+        <span className="muted">{note ?? skillText(text, skill)}</span>
+      </span>
+    </>
+  )
+}
+
+export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: SkillId) => void; onSkip: () => void }) {
+  const { theme, text } = useLook()
+  const { run } = props
+  const { colors } = theme
+  /** 꽉 찼을 때 고른 새 스킬. 버릴 것을 고르면 바꾼다. */
+  const [incoming, setIncoming] = useState<SkillId | null>(null)
   const isFirst = run.stage === 0
+  const full = isFull(run)
+  if (incoming) {
+    return <SwapSkill run={run} incoming={incoming} onDrop={(drop) => props.onPick(incoming, drop)} onBack={() => setIncoming(null)} />
+  }
   return (
     <main className="screen pick">
       <Stripes />
       {!isFirst && <p style={{ color: colors.bar.player }}>{text.pick.healed(run.hp)}</p>}
-      <h2>{isFirst ? text.pick.first : text.pick.more}</h2>
+      <h2>{isFirst ? text.pick.first : full ? text.pick.swap : text.pick.more}</h2>
+      {full && <p className="muted">{text.pick.full(CONFIG.run.maxSkills)}</p>}
       <div className="menu">
         {run.offer.map((skill) => (
-          <Button key={skill} className="row" surface={colors.panel} onClick={() => onPick(skill)}>
-            <span className="icon">
-              <Pixels pix={art.skills[skill]} />
-            </span>
-            <span className="row-text">
-              <span className="row-head">
-                <b style={{ color: colors.skills[skill].base }}>{text.skills[skill].name}</b>
-                <span>{isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto}</span>
-              </span>
-              <span className="muted">{skillText(text, skill)}</span>
-            </span>
+          <Button key={skill} className="row" surface={colors.panel} onClick={() => (full ? setIncoming(skill) : props.onPick(skill))}>
+            <SkillInfo skill={skill} />
           </Button>
         ))}
+        {full && (
+          <Button surface={colors.primary} onClick={props.onSkip}>
+            {text.pick.skip}
+          </Button>
+        )}
+      </div>
+    </main>
+  )
+}
+
+/** 스킬이 꽉 찼을 때 버릴 스킬을 고른다. 고르기 전에는 아무것도 바뀌지 않는다. */
+export function SwapSkill(props: {
+  run: Run
+  incoming: SkillId
+  /** 거래소에서 살 때 낼 체력 */
+  price?: number
+  onDrop: (drop: SkillId) => void
+  onBack: () => void
+}) {
+  const { theme, text } = useLook()
+  const { colors } = theme
+  const { run, incoming, price } = props
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+  return (
+    <main className="screen pick swap">
+      <Stripes />
+      <h2>{text.pick.dropTitle}</h2>
+      <div className="menu">
+        <p className="muted">{text.pick.incoming}</p>
+        <div className="row incoming" style={{ borderColor: colors.accent }}>
+          <SkillInfo skill={incoming} />
+        </div>
+        {price !== undefined && (
+          <p style={{ color: colors.danger }}>{text.pick.price(price, run.hp - price)}</p>
+        )}
+        <p className="muted">{text.pick.owned}</p>
+        {run.skills.map((skill) => (
+          <Button key={skill} className="row" surface={colors.panel} onClick={() => props.onDrop(skill)}>
+            <SkillInfo skill={skill} note={skill === RARE_SKILL && run.survived ? text.pick.spent : undefined} />
+          </Button>
+        ))}
+        <Button surface={colors.primary} onClick={props.onBack}>
+          {text.common.back}
+        </Button>
       </div>
     </main>
   )
@@ -207,12 +271,28 @@ function useItemView(run: Run) {
   }
 }
 
-export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLeave: () => void }) {
+export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId) => void; onLeave: () => void }) {
   const { theme, text } = useLook()
   const { run } = props
   const { colors } = theme
   const foe = currentFoe(run)
   const view = useItemView(run)
+  /** 꽉 찼을 때 사려는 스킬 품목. 버릴 것을 고르면 산다. */
+  const [buying, setBuying] = useState<ItemId | null>(null)
+  if (buying) {
+    return (
+      <SwapSkill
+        run={run}
+        incoming={skillOfItem(run, buying)!}
+        price={CONFIG.exchange.prices[buying]}
+        onDrop={(drop) => {
+          props.onBuy(buying, drop)
+          setBuying(null)
+        }}
+        onBack={() => setBuying(null)}
+      />
+    )
+  }
   return (
     <main className="screen exchange">
       <Stripes />
@@ -255,7 +335,7 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId) => void; onLea
                 surface={colors.price}
                 disabled={!canBuy(run, item)}
                 label={`${v.name} ${text.resources.hp} ${CONFIG.exchange.prices[item]}`}
-                onClick={() => props.onBuy(item)}
+                onClick={() => (isFull(run) && skillOfItem(run, item) ? setBuying(item) : props.onBuy(item))}
               >
                 {bought ? (
                   text.exchange.bought

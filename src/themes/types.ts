@@ -129,6 +129,17 @@ export interface Strings {
     cost: (n: number) => string
     auto: string
     rare: string
+    /** 스킬이 꽉 찼을 때의 제목과 안내 */
+    swap: string
+    full: (max: number) => string
+    skip: string
+    dropTitle: string
+    incoming: string
+    owned: string
+    /** 낼 체력과 남는 체력 */
+    price: (cost: number, left: number) => string
+    /** 한 런에 한 번뿐인 스킬을 이미 썼을 때 설명 대신 보인다 */
+    spent: string
   }
   meet: {
     count: (n: number, max: number) => string

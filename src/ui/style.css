@@ -217,6 +217,7 @@ button:disabled { cursor: default; }
 
 .levels > section { width: 100%; margin-bottom: calc(var(--u) * 12); }
 .levels .menu { gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 10); }
+.row.incoming { display: flex; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding: calc(var(--u) * 6) calc(var(--u) * 12); border: calc(var(--dot) * 2) solid; }
 .levels .row { min-height: calc(var(--u) * 72); }
 .levels .big { flex: none; width: calc(var(--u) * 24); }
 

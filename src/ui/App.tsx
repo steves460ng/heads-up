@@ -257,10 +257,10 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     }
     switch (run.phase) {
       case 'pickSkill':
-        return <PickSkill run={run} onPick={(skill) => send({ type: 'pickSkill', skill })} />
+        return <PickSkill run={run} onPick={(skill, drop) => send({ type: 'pickSkill', skill, drop })} onSkip={() => send({ type: 'skipSkill' })} />
       case 'exchange':
         return (
-          <Exchange run={run} onBuy={(item) => send({ type: 'buy', item })} onLeave={() => send({ type: 'leaveExchange' })} />
+          <Exchange run={run} onBuy={(item, drop) => send({ type: 'buy', item, drop })} onLeave={() => send({ type: 'leaveExchange' })} />
         )
       case 'meet':
         return <Meet run={run} onFight={() => send({ type: 'fight' })} />

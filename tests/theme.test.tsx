@@ -12,7 +12,7 @@ import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
 import { BattleScreen, type Scene, type Stage } from '../src/ui/BattleScreen.tsx'
-import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from '../src/ui/screens.tsx'
+import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
 
@@ -71,8 +71,10 @@ function allScreens(theme: Theme, lang: Lang): string {
     )),
     <NewRun themes={[theme]} onTheme={noop} cleared={0} hasRun onPick={noop} onBack={noop} />,
     <NewRun themes={[theme]} onTheme={noop} cleared={5} hasRun={false} onPick={noop} onBack={noop} />,
-    <PickSkill run={run()} onPick={noop} />,
-    <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} />,
+    <PickSkill run={run()} onPick={noop} onSkip={noop} />,
+    <PickSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'extraDamage'], offer: ['changeSuit', 'reduceDamage'] })} onPick={noop} onSkip={noop} />,
+    <SwapSkill run={run({ stage: 2, skills: ['addCard', 'raiseRank', 'surviveOnce'], survived: true })} incoming="changeSuit" price={10} onDrop={noop} onBack={noop} />,
+    <PickSkill run={run({ stage: 1, skills: ['addCard'], offer: ['extraDamage', 'reduceDamage', 'raiseRank'] })} onPick={noop} onSkip={noop} />,
     ...OPPONENTS.map((who) => <Meet run={run({ phase: 'meet', foes: [who, who, who] })} onFight={noop} />),
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: ['addCard', 'raiseRank'], stock: { skill: 'changeSuit', rare: true } })} onBuy={noop} onLeave={noop} />,
     <Exchange run={run({ phase: 'exchange', stage: 1, skills: [...skills], bought: ['skill'], stock: { skill: 'changeSuit', rare: false } })} onBuy={noop} onLeave={noop} />,
