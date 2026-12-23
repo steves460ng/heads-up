@@ -267,10 +267,10 @@ describe('자동 스킬', () => {
     expect(resolve(b, { player: FOLD, ai: burn(0) }).hp).toEqual(resolve({ ...b, skills: [] }, { player: FOLD, ai: burn(0) }).hp)
     expect(resolve(b, { player: FOLD, ai: FOLD }).result).toEqual({ kind: 'bothFold' })
   })
-  it('패를 공개해 이기면 준 피해의 절반(올림)을 회복하고, 문양 회복과 겹치며, 최대 체력을 넘지 않는다', () => {
+  it('패를 공개해 이기면 준 피해의 1/3(올림)을 회복하고, 문양 회복과 겹치며, 최대 체력을 넘지 않는다', () => {
     const over = { skills: ['healOnWin' as const], hp: { player: 20, ai: 30 } }
     expect(showdown('Kx 3r', 'Qh 3x', over).hp.player).toBe(22)
-    expect(showdown('Kx 3r', 'Qh 3x', { ...over, heat: { player: 5, ai: 0 } }).hp.player).toBe(25)
+    expect(showdown('Kx 3r', 'Qh 3x', { ...over, heat: { player: 5, ai: 0 } }).hp.player).toBe(23)
     expect(showdown('Kh 3h', 'Qd 3x', over).hp.player).toBe(26)
     expect(showdown('Kx 3r', 'Qh 3x', { ...over, hp: { player: 49, ai: 30 } }).hp.player).toBe(50)
     const lost = showdown('Qh 3x', 'Kx 3r', over)

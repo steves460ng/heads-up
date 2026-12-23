@@ -112,7 +112,7 @@ interface RunTally {
 
 /** 혼자 있을 때의 승률이 낮은 순서 (docs/balance.md) */
 const WORTH: SkillId[] = [
-  'extraDamage', 'peekCard', 'foldBonus', 'healOnWin', 'swapCard', 'addCard', 'reduceDamage', 'changeSuit', 'raiseRank', 'surviveOnce',
+  'healOnWin', 'extraDamage', 'peekCard', 'foldBonus', 'swapCard', 'addCard', 'reduceDamage', 'changeSuit', 'raiseRank', 'surviveOnce',
 ]
 
 /** 꽉 찼으면 가장 약한 스킬을 버린다. 새 스킬이 더 약하면 null */
