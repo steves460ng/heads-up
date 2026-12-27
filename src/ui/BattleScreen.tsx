@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Action } from '../core/ai.ts'
 import {
   canFold, catchPercent, changedCard, damageIfWin, healOnWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, seenCards, skillOptions,
@@ -70,6 +70,12 @@ export function BattleScreen(props: Props) {
   const { battle: b, stage, scene = null } = props
   const [picking, setPicking] = useState<ActiveSkillId | null>(null)
   const { colors } = theme
+  const main = useRef<HTMLElement>(null)
+  const fresh = b.round === 1 && !b.lastActions && !b.usedSkill
+  useLayoutEffect(() => {
+    // 설정에 다녀오거나 이어 할 때는 이미 본 카드 돌리기와 피해 연출을 되풀이하지 않는다.
+    if (!fresh && stage === 'choose') main.current!.getAnimations({ subtree: true }).forEach((a) => a.finish())
+  }, []) // 화면이 처음 나올 때 한 번만
   const board = revealedBoard(b)
   const showdown = stage === 'flip' || stage === 'strike'
   const shown = showdown || b.result?.kind === 'showdown' || b.result?.kind === 'tie'
@@ -116,7 +122,7 @@ export function BattleScreen(props: Props) {
   } else lower = <Choices {...props} onPick={setPicking} />
 
   return (
-    <main className="screen battle" style={{ '--foe': theme.painted.flame[b.opponent] } as CSSProperties}>
+    <main ref={main} className="screen battle" style={{ '--foe': theme.painted.flame[b.opponent] } as CSSProperties}>
       <header className="top">
         <span>{text.opponents[b.opponent].name}</span>
         <span className="muted">{text.meet.count(props.foeIndex + 1, STAGES.length)}</span>

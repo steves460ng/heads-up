@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { CONFIG } from '../core/config.ts'
 import { canRevive, currentFoe, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
@@ -8,6 +8,7 @@ import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
 import { play, wakeSound, type Cue } from './sound.ts'
 import { StageHost } from './stage.tsx'
+import { strayTaps } from './taps.ts'
 import { LookProvider } from './theme.tsx'
 
 const storage = () => window.localStorage
@@ -23,6 +24,8 @@ const gameOf = (data: SaveData): Game => ({
   revives: data.revives,
 })
 
+/** 연출이 끝나고 이 시간(ms) 동안은 결과를 넘기지 않는다. 연출을 건너뛰려던 누름이 결과를 닫지 않게 한다. */
+const REST = 350
 const SKIPPABLE: readonly Stage[] = ['skill', 'flip', 'strike']
 
 /** 행동 뒤에 차례로 보여 줄 연출 */
@@ -113,6 +116,9 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const timers = useRef<number[]>([])
   /** 연출이 끝날 때 낼 소리 */
   const ending = useRef<Cue | null>(null)
+  /** 연출이 마지막으로 끝난 시각 */
+  const endedAt = useRef(-Infinity)
+  const [isStray] = useState(strayTaps)
 
   const lang = data.settings.lang ?? browserLang()
   const saved = themes.find(({ id }) => id === data.settings.theme) ?? themes[0]
@@ -149,11 +155,13 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
 
   const endStage = () => {
     clearStage()
+    endedAt.current = performance.now()
     say(ending.current)
   }
 
   const send = (action: GameAction) => {
     if (timers.current.length) return // 연출 중
+    if (action.type === 'continue' && performance.now() - endedAt.current < REST) return
     const game = gameOf(latest.current)
     const next = step(game, action, today())
     if (next === game) return
@@ -301,6 +309,13 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     }
   }
 
+  const onTap = (e: MouseEvent) => {
+    wakeSound()
+    // 키보드로 누르면 detail이 0이다.
+    const on = (e.target as Element).closest('button') ?? e.target
+    if (e.detail > 0 && isStray({ x: e.clientX, y: e.clientY, at: e.timeStamp, on })) e.stopPropagation()
+  }
+
   const { colors } = theme
   const style = {
     '--muted': colors.muted,
@@ -311,7 +326,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   return (
     <LookProvider theme={theme} lang={lang}>
       {/* 스킬과 카드 공개는 아무 데나 눌러 건너뛴다. 상대의 행동은 놓치지 않게 끝까지 보여 준다. */}
-      <div className="app" style={style} onPointerDown={wakeSound} onClickCapture={wakeSound} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
+      <div className="app" style={style} onPointerDown={wakeSound} onClickCapture={onTap} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
         <StageHost pace={CONFIG.speeds[data.settings.speed].pace} next={hasRun ? currentFoe(run) : null}>{screen()}</StageHost>
       </div>
     </LookProvider>
