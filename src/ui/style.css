@@ -137,7 +137,7 @@ button:disabled { cursor: default; }
   .hp-bar i { position: absolute; inset: 0; transform-origin: 0 0; background: linear-gradient(#ffffff40, #0000 50%, #0005), var(--bar); transition: transform .35s; }
   .hp-bar .lost { background: #fff0c8; transition: transform .7s .45s; }
   /* 체력 숫자는 막대 위에 겹친다 */
-  .foe-info > .line, .mine-info > .line:first-child { position: relative; z-index: 1; height: 20px; margin-bottom: -20px; padding: 0 9px; font: 800 13px/20px var(--disp); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .foe-info > .line, .mine-info > .line:first-child { position: relative; z-index: 1; height: 20px; margin-bottom: -20px; padding: 0 9px; font: 800 13px/20px var(--disp); white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
   .foe-heat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 26px; font-size: 14px; text-shadow: 0 1px 3px #000; }
   .foe-heat > span:first-child { color: color-mix(in srgb, var(--foe) 60%, #fff) !important; }
   .foe-act { min-width: 82px; text-align: right; white-space: nowrap; font-weight: 700; }
@@ -277,7 +277,7 @@ button:disabled { cursor: default; }
   .exchange-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%; margin-top: 12px; text-align: left; }
   .next-foe { text-align: right; }
   .goods { display: flex; align-items: center; gap: 10px; padding: 10px; border-left: 5px solid; border-radius: 4px 16px; }
-  .price { flex: none; width: 66px; }
+  .price { flex: none; width: 66px; padding-inline: 2px; font-size: 15px; }
   .settings { gap: 14px; }
   .settings .receipt { display: flex; flex-direction: column; gap: 6px; }
   .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
@@ -311,7 +311,8 @@ button:disabled { cursor: default; }
     .table { grid-area: table; gap: 10px; }
     .table > .card { --w: 82px; }
     .mine { grid-area: mine; justify-content: flex-start; gap: 36px; }
-    .mine .card { --w: 118px; }
+    /* 폭이 좁으면 카드를 줄여 내 체력과 자원이 설 자리를 200px쯤 남긴다 */
+    .mine .card { --w: clamp(56px, (50vw - 276px) / 3, 118px); }
     .mine-info { max-width: 340px; margin-left: auto; font-size: 16px; }
     .lower { grid-area: lower; }
     .eruption.player { inset-inline: 0 45%; top: calc(100% + 110px); }

@@ -13,7 +13,6 @@ type Who = 'player' | 'ai'
 /** 처음 그려질 때의 값을 계속 쓴다. 도중에 class가 바뀌어 다른 카드까지 움직이는 것을 막는다. */
 export const useFirst = <T,>(value: T): T => useState(value)[0]
 
-
 /** 불태운 만큼 내 쪽은 아래에서, 상대 쪽은 인물 둘레에서 솟는다. */
 export function Eruption({ who, count }: { who: Who; count: number }) {
   const { text } = useLook()
