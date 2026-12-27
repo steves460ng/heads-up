@@ -23,6 +23,9 @@ const P = Math.PI
 const C = (h: string) => new THREE.Color(h)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const TABLE = -1.42
+/** 식탁의 먼 끝. 몸통은 늘 이보다 뒤에 있어 식탁이 몸 앞을 가린다. 손만 식탁 위로 나온다 */
+const BRINK = 0.86
+const RADIUS = 5.6
 /** 카드를 엎은 뒤 라운드가 끝날 때까지의 왼손 */
 const LAID: Partial<Pose> = { ly: -1.24, lz: 1.35, la: -P / 2, lb: P }
 /** 끝난 뒤에도 그 자세로 남는 동작 */
@@ -49,6 +52,8 @@ interface Puppet {
   brows: { mesh: THREE.Mesh; s: number; y: number }[]
   arms: [Arm, Arm]
   held: THREE.Group
+  /** 식탁 높이에서 몸통이 앞으로 나온 정도 */
+  belly: number
 }
 
 export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
@@ -76,15 +81,15 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
   const backMaterial = new THREE.MeshBasicMaterial({ color: '#fff' })
   const back = new THREE.Mesh(new THREE.PlaneGeometry(26 * 1.8, 14.6 * 1.5), backMaterial)
   back.position.set(0, 2.6, -6)
-  const table = new THREE.Mesh(new THREE.CircleGeometry(5.6, 72), new THREE.MeshBasicMaterial({ map: load(kit.table) }))
+  const table = new THREE.Mesh(new THREE.CircleGeometry(RADIUS, 72), new THREE.MeshBasicMaterial({ map: load(kit.table) }))
   table.rotation.x = -P / 2
-  table.position.set(0, TABLE, 4.7)
-  const edge = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.09, 8, 96), new THREE.MeshBasicMaterial({ color: '#5b3d1f' }))
+  table.position.set(0, TABLE, BRINK + RADIUS)
+  const edge = new THREE.Mesh(new THREE.TorusGeometry(RADIUS, 0.09, 8, 96), new THREE.MeshBasicMaterial({ color: '#5b3d1f' }))
   edge.rotation.x = -P / 2
   edge.position.copy(table.position)
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.2), new THREE.MeshBasicMaterial({ map: shade(), transparent: true, depthWrite: false }))
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.2), new THREE.MeshBasicMaterial({ map: shade(), transparent: true, depthWrite: false }))
   shadow.rotation.x = -P / 2
-  shadow.position.set(0, TABLE + 0.01, 0.9)
+  shadow.position.set(0, TABLE + 0.01, BRINK + 1.1)
   scene.add(back, table, edge, shadow)
 
   // 불꽃: 상대의 등 뒤, 내 자리 앞, 상대의 손바닥
@@ -100,9 +105,9 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
     flames.push({ mesh, at, order: flames.filter((f) => f.at === at).length, color, amount })
     return mesh
   }
-  ;([[-1.75, 3.9], [1.75, 4.1], [-0.7, 4.7], [0.8, 4.6]] as const).forEach(([x, h], i) => flame('foe', x, TABLE - 0.1, -1.0 - i * 0.12, 2.1, h, i * 7.3, 1))
+  ;([[-1.75, 3.9], [1.75, 4.1], [-0.7, 4.7], [0.8, 4.6]] as const).forEach(([x, h], i) => flame('foe', x, TABLE - 0.55, -1.0 - i * 0.12, 2.1, h, i * 7.3, 1))
   // 새로 태운 만큼만 솟는 불기둥. 상대는 양옆, 나는 식탁 앞쪽
-  ;[-2.0, 2.0].forEach((x, i) => flame('pillar', x, TABLE - 0.1, 0.5, 2.3, 5.6, 40 + i * 9, 2))
+  ;[-2.0, 2.0].forEach((x, i) => flame('pillar', x, TABLE - 0.2, 0.5, 2.3, 5.6, 40 + i * 9, 2))
   ;[0, -1.5, 1.5].forEach((x, i) => flame('me', x, TABLE, 4.1 + i * 0.05, 1.9, 2.7, 20 + i * 5, 3))
   const palm = flame('palm', 0, 0, 0, 1.0, 1.5, 3.1, 4)
 
@@ -216,12 +221,12 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
     const room = Math.max(80, shot.bottom - shot.top)
     const distance = 10.5 - close * 1.2
     // 인물이 차지할 높이. 폭이 좁으면 더 멀리 선다
-    const height = Math.max(4.15, (5.3 * room) / w) - close * 0.55
+    const height = Math.max(4.35, (5.3 * room) / w) - close * 0.55
     cam.fov = (2 * Math.atan((height * h) / room / 2 / distance) * 180) / P
     const drift = still ? 0 : Math.sin(t * 0.3) * 0.12 + look.x * 0.35
     const jolt = () => (Math.random() - 0.5) * shake
     cam.position.set(drift + jolt(), 1.35 + (still ? 0 : look.y * 0.12) + jolt(), distance)
-    cam.lookAt(0, 0.42 + close * 0.2, 0)
+    cam.lookAt(0, 0.3 + close * 0.2, 0)
     side += (shot.side - side) * (still ? 1 : 0.06)
     cam.setViewOffset(w, h, -side * w, h / 2 - (shot.top + shot.bottom) / 2, w, h)
     cam.updateProjectionMatrix()
@@ -315,6 +320,7 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
       if (blink < 0.13) q.lid = Math.max(q.lid, 1)
       if (blink < 0) blink = 1.6 + Math.random() * 3
     }
+    q.bz = Math.min(q.bz, BRINK - 0.06 - p.belly)
     p.root.position.set(0, q.by, q.bz)
     p.body.rotation.set(q.tx, q.ty, q.tz)
     p.body.scale.set(1 + q.sq * 0.5, 1 - q.sq * 0.5, 1 + q.sq * 0.5)
@@ -466,6 +472,14 @@ function assemble(who: string, actor: Actor, figure: Figure, paint: THREE.Materi
     to.add(w)
     return w
   }
+  // 들썩여도 밑동이 드러나지 않게 허리 아래를 식탁 밑으로 길게 늘인다
+  const torso = meshes.torso.position
+  let belly = 0
+  for (let i = 0; i < torso.length; i += 3) {
+    const y = torso[i + 1]!
+    if (y < -1.2) torso[i + 1] = -1.2 + (y + 1.2) * 3.4
+    if (Math.abs(torso[i + 1]! - TABLE) < 0.25) belly = Math.max(belly, torso[i + 2]!)
+  }
   // 몸은 허리(식탁 아래)에서 돈다
   body.position.y = -1.4
   part(meshes.torso, body).position.y = 1.4
@@ -532,5 +546,5 @@ function assemble(who: string, actor: Actor, figure: Figure, paint: THREE.Materi
     held.add(card)
   }
   held.rotation.set(-0.12, -0.15, -0.05)
-  return { who, actor, figure, root, body, head, jaw, eyes, lids, brows, arms: [arm(-1), arm(1)], held }
+  return { who, actor, figure, root, body, head, jaw, eyes, lids, brows, arms: [arm(-1), arm(1)], held, belly }
 }
