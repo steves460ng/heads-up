@@ -72,6 +72,7 @@
 | [33](https://github.com/steves460ng/heads-up/pull/33) | 자동 플레이로 찾은 버그를 고침 |
 | [34](https://github.com/steves460ng/heads-up/pull/34) | 휴대폰 가로 화면 배치 |
 | [35](https://github.com/steves460ng/heads-up/pull/35) | 난이도 선택과 거래소의 가로 배치 |
+| [36](https://github.com/steves460ng/heads-up/pull/36) | 참기 연출, 투지 숫자 표시, 스킬 고르기·설정·기록의 가로 배치 |
 
 확인한 것:
 
