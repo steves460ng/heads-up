@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CONFIG } from '../core/config.ts'
-import { canRevive, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
+import { canRevive, currentFoe, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
 import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
@@ -8,6 +8,7 @@ import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
 import { fitPixels } from './pixels.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
 import { play, wakeSound, type Cue } from './sound.ts'
+import { StageHost } from './stage.tsx'
 import { LookProvider } from './theme.tsx'
 
 const storage = () => window.localStorage
@@ -38,6 +39,7 @@ const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene =
   use,
   myBurn: lastActions?.player.type === 'burn' ? lastActions.player.amount : 0,
   winner: result?.kind === 'showdown' ? result.winner : null,
+  suit: result?.kind === 'showdown' ? result.suit : null,
 })
 
 /** 연출의 각 장면에서 나는 소리. 아직 화면에 나오지 않은 결과는 소리로도 알리지 않는다. */
@@ -308,14 +310,14 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     '--focus': colors.text,
     '--mark-ink': colors.background,
     '--pace': CONFIG.speeds[data.settings.speed].pace,
-    marginLeft: `${unit.left}px`,
+    marginLeft: theme.painted ? undefined : `${unit.left}px`,
     color: colors.text,
   } as CSSProperties
   return (
     <LookProvider theme={theme} lang={lang}>
       {/* 스킬과 카드 공개는 아무 데나 눌러 건너뛴다. 상대의 행동은 놓치지 않게 끝까지 보여 준다. */}
-      <div className="app" style={style} onPointerDown={wakeSound} onClickCapture={wakeSound} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
-        {screen()}
+      <div className={`app ${theme.painted ? 'painted' : 'dots'}`} style={style} onPointerDown={wakeSound} onClickCapture={wakeSound} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
+        <StageHost pace={CONFIG.speeds[data.settings.speed].pace} next={hasRun ? currentFoe(run) : null}>{screen()}</StageHost>
       </div>
     </LookProvider>
   )

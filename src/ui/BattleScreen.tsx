@@ -4,15 +4,16 @@ import {
   canFold, catchPercent, changedCard, damageIfWin, healOnWin, isHeld, isSkillReady, maxBurn, otherSide, revealedBoard, seenCards, skillOptions,
   type Battle, type SkillUse,
 } from '../core/battle.ts'
-import type { Card } from '../core/cards.ts'
+import type { Card, Suit } from '../core/cards.ts'
 import { AUTO_SKILLS, CONFIG, isActive, STAGES, type ActiveSkillId, type AutoSkillId, type SkillId } from '../core/config.ts'
 import { playMarks, playScore, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Mood, Strings } from '../themes/types.ts'
 import { Alarm, DownBanner, Eruption, Impact, SkillBanner, Strike, useFirst } from './effects.tsx'
 import {
-  Button, CardBack, cardName, CardFace, EmptySlot, EnergyRow, Face, HeatRow, HpBar, Pixels, rankArt, rankName, SkillInfo, useSkillHold,
+  Button, CardBack, cardName, CardFace, EmptySlot, EnergyRow, Face, FlameArt, HeatRow, HpBar, ItemArt, Pixels, rankArt, rankName, SkillInfo, SuitArt, useSkillHold,
 } from './parts.tsx'
+import type { Standing } from './stage.tsx'
 import { useLook } from './theme.tsx'
 
 /** 행동을 고른 뒤의 연출 단계. 결과는 이미 정해져 저장되어 있다. */
@@ -24,6 +25,8 @@ export interface Scene {
   /** 내가 이번에 불태운 투지 */
   myBurn: number
   winner: 'player' | 'ai' | null
+  /** 이긴 쪽에서 터진 문양 */
+  suit?: Suit | null
 }
 
 interface Props {
@@ -47,6 +50,30 @@ function moodOf({ result }: Battle, stage: Stage): Mood {
   return 'idle'
 }
 
+/** 3D 인물의 몸짓. 표정과 마찬가지로 이미 드러난 행동과 결과만 본다. */
+function standOf(b: Battle, stage: Stage, scene: Scene | null): Standing {
+  const { result, lastActions } = b
+  const foeBurn = lastActions ? burnOf(lastActions.ai) : 0
+  const common = { heat: b.heat.ai, beat: `${b.round}-${b.street}-${stage}-${result?.kind ?? ''}` }
+  switch (stage) {
+    case 'think':
+      return { ...common, cue: 'think', burn: scene ? { by: 'me', n: scene.myBurn } : undefined }
+    case 'reveal':
+      if (lastActions?.ai.type === 'fold') return { ...common, cue: 'fold', beat: `${b.round}-fold` }
+      return { ...common, cue: foeBurn ? 'burn' : 'idle', burn: { by: 'foe', n: foeBurn } }
+    case 'flip':
+    case 'strike':
+      return { ...common, cue: 'show', beat: `${b.round}-show` }
+  }
+  if (!result) return { ...common, cue: 'idle' }
+  if (b.hp.ai === 0) return { ...common, cue: 'fall' }
+  if (result.kind === 'caught') return { ...common, cue: 'notice' }
+  if (result.kind === 'bothFold' || (result.kind === 'fold' && result.loser === 'ai')) return { ...common, cue: 'fold', beat: `${b.round}-fold` }
+  if (result.kind === 'fold') return { ...common, cue: 'win' }
+  if (result.kind === 'showdown') return { ...common, cue: result.winner === 'player' ? 'hit' : 'win' }
+  return { ...common, cue: 'show', beat: `${b.round}-show` }
+}
+
 export function BattleScreen(props: Props) {
   const { theme, text } = useLook()
   const { battle: b, stage, scene = null } = props
@@ -68,6 +95,13 @@ export function BattleScreen(props: Props) {
     player: stage === 'think' && scene ? scene.myBurn : 0,
     ai: stage === 'reveal' && b.lastActions ? burnOf(b.lastActions.ai) : 0,
   }
+  // 그린 화면의 불꽃은 1.5초 탄다. 상대의 불꽃은 버튼이 열린 뒤에도 마저 타고, 내가 다음 행동을 하면 사라진다.
+  const [ember, setEmber] = useState<{ count: number; round: number; stand: Standing } | null>(null)
+  const standing = standOf(b, stage, scene)
+  if (theme.painted && burned.ai > 0 && !ember) setEmber({ count: burned.ai, round: b.round, stand: standing })
+  if (ember && (stage === 'think' || stage === 'skill' || stage === 'strike' || ember.round !== b.round)) setEmber(null)
+  const foeFlames = burned.ai || (ember?.count ?? 0)
+  const stand = ember && stage === 'choose' && !b.result ? { ...ember.stand, heat: b.heat.ai } : standing
   const big = hurt !== null && hurt.damage >= CONFIG.bigHit
   // 둘 다 끝까지 태우면 두 번 흔들리도록 상대 쪽은 다른 이름을 쓴다.
   const shaking = burned.ai === CONFIG.heat.maxBurn ? 'rumble-foe' : big || burned.player === CONFIG.heat.maxBurn ? 'rumble' : ''
@@ -91,7 +125,7 @@ export function BattleScreen(props: Props) {
   } else lower = <Choices {...props} onPick={setPicking} />
 
   return (
-    <main className="screen battle">
+    <main className="screen battle" style={theme.painted && ({ '--foe': theme.painted.flame[b.opponent] } as CSSProperties)}>
       <header className="top">
         <span>{text.opponents[b.opponent].name}</span>
         <span className="muted">{text.meet.count(props.foeIndex + 1, STAGES.length)}</span>
@@ -102,7 +136,7 @@ export function BattleScreen(props: Props) {
       </header>
 
       <section className="foe">
-        <Face who={b.opponent} mood={moodOf(b, stage)} down={b.hp.ai === 0} />
+        <Face who={b.opponent} mood={moodOf(b, stage)} down={b.hp.ai === 0} stand={stand} />
         <div className="foe-info">
           <p className="line">
             <span>{text.resources.hp}</span>
@@ -117,12 +151,14 @@ export function BattleScreen(props: Props) {
                 {stage === 'think' ? text.battle.foeThinking : foeActionText(b, text)}
               </span>
             </div>
+            <div className="foe-cards">
             {b.hands.ai.map((card, i) => {
               const seen = i < seenCards(b).length
               return shown || seen
                 ? <CardFace key={`up${i}`} card={card} className={seen ? 'morph' : `flip n${i}`} mark={shown ? handMark('ai')(i) : undefined} />
                 : <CardBack key={i} />
             })}
+            </div>
           </div>
         </div>
       </section>
@@ -137,7 +173,7 @@ export function BattleScreen(props: Props) {
           )
         })}
         {burned.player > 0 && <Eruption who="player" count={burned.player} />}
-        {burned.ai > 0 && <Eruption who="ai" count={burned.ai} />}
+        {foeFlames > 0 && <Eruption who="ai" count={foeFlames} />}
         {stage === 'skill' && scene?.use && <SkillBanner skill={scene.use.skill} />}
         {hurt?.survived && <SkillBanner skill="surviveOnce" />}
         {b.hp.ai === 0 && <DownBanner />}
@@ -145,8 +181,8 @@ export function BattleScreen(props: Props) {
 
       <MySide battle={b} use={stage === 'skill' ? scene?.use ?? null : null} mark={handMark('player')} />
       <div className="lower">{lower}</div>
-      {stage === 'strike' && winner && <Strike winner={winner} heat={b.heat[winner]} />}
-      {hurt && <Impact key={b.round} loser={hurt.loser} damage={hurt.damage} big={big} />}
+      {stage === 'strike' && winner && <Strike winner={winner} heat={b.heat[winner]} suit={scene?.suit} />}
+      {hurt && <Impact key={b.round} loser={hurt.loser} damage={hurt.damage} big={big} beast={b.result?.kind === 'showdown' ? { suit: b.result.suit } : null} />}
       {b.result?.kind === 'caught' && <Alarm />}
     </main>
   )
@@ -250,10 +286,10 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
           <span data-testid="my-hp">{text.common.outOf(b.hp.player, b.maxHp.player)}</span>
         </p>
         <HpBar now={b.hp.player} max={b.maxHp.player} dots={72} color={colors.bar.player} />
-        <p className="line energy">
+        <div className="line energy">
           <span>{text.resources.energy}</span>
           <EnergyRow energy={b.energy} />
-        </p>
+        </div>
         <p className="line">
           <span style={{ color: colors.heat }}>{text.resources.heat}</span>
         </p>
@@ -287,6 +323,7 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
   const score = playScore(b.hands.player, revealedBoard(b))
   const disrupted = isHeld(b, 'player')
   const foldable = canFold(b, 'player')
+  const foldNote = foldable ? text.battle.foldDetail(foldDamage(b.heat.ai, b.street)) : text.battle.foldHeld
   return (
     <>
       <p className="line hand-line">
@@ -311,12 +348,14 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
             <div key={skill} className="hold" {...bind(skill)}>
               {isActive(skill) ? (
                 <Button surface={colors.skills[skill]} disabled={busy || !isSkillReady(b, skill)} onClick={() => props.onPick(skill)}>
+                  {theme.painted && <ItemArt id={skill} />}
                   <span>{name}</span>
                   <span>{b.usedSkill === skill ? text.battle.used : text.battle.cost(CONFIG.skills[skill].cost)}</span>
                   <span>{skill === 'addCard' ? text.battle.catchChance(catchPercent(b)) : short}</span>
                 </Button>
               ) : (
-                <div className={`auto ${spent ? 'muted' : ''}`} style={{ borderColor: colors.skills[skill].shade }}>
+                <div className={`auto ${spent ? 'muted' : ''} ${firedOf(b).includes(skill) ? 'fired' : ''}`} style={{ borderColor: colors.skills[skill].shade }}>
+                  {theme.painted && <ItemArt id={skill} />}
                   <span style={{ color: spent ? undefined : colors.skills[skill].base }}>{name}</span>
                   <span>{spent ? text.battle.used : text.pick.auto}</span>
                   <span>{short}</span>
@@ -346,16 +385,17 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
           >
             <span className="flames">
               {Array.from({ length: i + 1 }, (_, k) => (
-                <Pixels key={k} pix={theme.art.heatLarge} />
+                <FlameArt key={k} />
               ))}
             </span>
             <span>{text.battle.burn(i + 1)}</span>
           </Button>
         ))}
       </div>
-      <Button className="wide" surface={colors.fold} disabled={busy || !foldable} onClick={() => props.onAct({ type: 'fold' })}>
+      <Button className="wide" surface={colors.fold} disabled={busy || !foldable} label={theme.painted && `${text.battle.fold}: ${foldNote}`} onClick={() => props.onAct({ type: 'fold' })}>
         <span>{text.battle.fold}</span>
-        <span>{foldable ? text.battle.foldDetail(foldDamage(b.heat.ai, b.street)) : text.battle.foldHeld}</span>
+        {/* 그린 화면에서는 버튼이 좁아 잃을 체력만 적는다 */}
+        <span>{!theme.painted ? foldNote : foldable && `${text.resources.hp} -${foldDamage(b.heat.ai, b.street)}`}</span>
       </Button>
     </>
   )
@@ -384,7 +424,7 @@ function SkillPicker(props: {
         {options.map((use, i) => {
           if (use.skill === 'addCard' || use.skill === 'peekCard') {
             return (
-              <Button key={i} surface={theme.colors.skills[use.skill]} onClick={() => props.onUse(use)}>
+              <Button key={i} surface={theme.painted ? theme.colors.primary : theme.colors.skills[use.skill]} onClick={() => props.onUse(use)}>
                 {text.battle.useIt}
               </Button>
             )
@@ -400,8 +440,8 @@ function SkillPicker(props: {
               onClick={() => props.onUse(use)}
             >
               <span className="mini-card">
-                <Pixels pix={rankArt(theme, to.rank)} color={theme.colors.rank[to.suit]} />
-                <Pixels pix={theme.art.suits[to.suit]} />
+                {theme.painted ? <b>{rankName(text, to.rank)}</b> : <Pixels pix={rankArt(theme, to.rank)} color={theme.colors.rank[to.suit]} />}
+                <SuitArt suit={to.suit} />
               </span>
             </Button>
           )

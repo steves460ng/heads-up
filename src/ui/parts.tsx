@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { SUITS, type Card, type Rank, type Suit } from '../core/cards.ts'
 import { CONFIG, isActive, RARE_SKILL, type OpponentId, type SkillId } from '../core/config.ts'
-import type { FaceRank, Mood, Pix, Strings, Theme } from '../themes/types.ts'
+import type { FaceRank, GoodsId, Mood, Pix, Strings, Theme } from '../themes/types.ts'
 import { DIGITS } from './digits.ts'
+import { Stand, type Standing } from './stage.tsx'
 import { useLook } from './theme.tsx'
 
 const u = (n: number) => `calc(var(--u) * ${n})`
@@ -37,6 +38,36 @@ export function Pixels({ pix, color, className, scale = 1 }: { pix: Pix; color?:
   )
 }
 
+/** 스킬이나 품목의 그림 */
+export function ItemArt({ id }: { id: SkillId | GoodsId }) {
+  const { painted, art, colors } = useLook().theme
+  const goods = id === 'safeFirstAdd' || id === 'fullEnergy'
+  if (!painted) return <Pixels pix={goods ? art.items[id] : art.skills[id]} />
+  return (
+    <svg className="item-art" viewBox="0 0 32 32" fill={goods ? colors.items[id] : colors.skills[id].base} aria-hidden="true">
+      {painted.icons[id].map(([d, fill]) => <path key={d} d={d} fill={fill} />)}
+    </svg>
+  )
+}
+
+export function SuitArt({ suit }: { suit: Suit }) {
+  const { painted, art } = useLook().theme
+  if (!painted) return <Pixels pix={art.suits[suit]} />
+  return <i className="suit-art" style={{ backgroundImage: `url(${painted.suits[suit].art})`, borderColor: painted.suits[suit].color }} />
+}
+
+/** 투지 하나 */
+export function FlameArt({ scale = 1 }: { scale?: 1 | 2 }) {
+  const { painted, art } = useLook().theme
+  if (!painted) return <Pixels pix={art.heatLarge} scale={scale} />
+  return (
+    <svg className="flame-art" viewBox="0 0 24 28" aria-hidden="true">
+      <path d="M12 1c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 3-6 4-10 2 2 3 3 3 5 2-3 3-7 2-12Z" />
+      <path d="M12 14c2 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7Z" />
+    </svg>
+  )
+}
+
 type Surface = Theme['colors']['panel']
 
 export function Button(props: {
@@ -45,7 +76,7 @@ export function Button(props: {
   disabled?: boolean
   className?: string
   pressed?: boolean
-  label?: string
+  label?: string | undefined
   children: ReactNode
 }) {
   const { theme } = useLook()
@@ -77,6 +108,25 @@ export const cardName = (text: Strings, card: Card) => `${text.suits[card.suit].
 /** mark는 이긴 다섯 장을 두르는 색. unused는 아직 내 패가 아닌 숨긴 카드로, 바탕을 어둡게 한다. */
 export function CardFace({ card, className = '', mark, unused = false }: { card: Card; className?: string; mark?: string | undefined; unused?: boolean }) {
   const { theme, text } = useLook()
+  const { painted } = theme
+  if (painted) {
+    const { art, color } = painted.suits[card.suit]
+    return (
+      <div
+        className={`card ${unused ? 'unused' : ''} ${mark ? 'marked' : ''} ${className}`}
+        style={{ '--suit': color, '--mark': mark } as CSSProperties}
+        role="img"
+        aria-label={unused ? `${text.battle.hiddenSlot}: ${cardName(text, card)}` : cardName(text, card)}
+      >
+        {/* 바탕색은 그림을 읽는 동안 보인다 */}
+        <span className="card-front" style={{ background: unused ? theme.colors.disabled.base : theme.colors.card.base }}>
+          <img src={art} alt="" />
+          <b>{rankName(text, card.rank)}</b>
+        </span>
+        <span className="card-rear"><img src={painted.cardBack} alt="" /></span>
+      </div>
+    )
+  }
   const { base, edge } = unused ? { base: theme.colors.disabled.base, edge: theme.colors.disabled.shade } : theme.colors.card
   return (
     <div
@@ -101,6 +151,7 @@ const BACK_ROWS = Array.from({ length: 38 }, (_, y) =>
 export function CardBack() {
   const { theme, text } = useLook()
   const { base, edge, dot } = theme.colors.cardBack
+  if (theme.painted) return null // 상대는 카드를 손에 들고 있다
   return (
     <div className="card back" role="img" aria-label={text.common.hiddenCard}>
       <Pixels pix={{ rows: BACK_ROWS, colors: { b: base, e: edge, d: dot } }} />
@@ -125,9 +176,18 @@ function useBefore(now: number): number {
 export function HpBar({ now, max, dots, color }: { now: number; max: number; dots: number; color: string }) {
   const { theme } = useLook()
   const { empty, frame, gloss } = theme.colors.bar
+  const before = useBefore(now)
+  if (theme.painted) {
+    return (
+      <div className="hp-bar">
+        <i className="lost" style={{ transform: `scaleX(${now / max})` }} />
+        <i style={{ transform: `scaleX(${now / max})`, '--bar': color } as CSSProperties} />
+      </div>
+    )
+  }
   const inner = dots - 2
   const filled = Math.ceil((now * inner) / max)
-  const lost = Math.ceil((useBefore(now) * inner) / max)
+  const lost = Math.ceil((before * inner) / max)
   const line = (on: string) =>
     `f${Array.from({ length: inner }, (_, i) => (i >= filled || i % 3 === 2 ? 'e' : on)).join('')}f`
   const edge = 'f'.repeat(dots)
@@ -144,6 +204,7 @@ export function HpBar({ now, max, dots, color }: { now: number; max: number; dot
 /** 투지는 항상 9칸. */
 export function HeatRow({ heat }: { heat: number }) {
   const { theme, text } = useLook()
+  const { painted } = theme
   const { on, off } = theme.art.heat
   const { max } = CONFIG.heat
   const before = useBefore(heat)
@@ -152,12 +213,11 @@ export function HeatRow({ heat }: { heat: number }) {
       {Array.from({ length: max }, (_, i) =>
         i < heat ? (
           <span key={i} className="flame lit" style={{ '--i': Math.max(0, i - before) } as CSSProperties}>
-            <Pixels pix={on[0]} />
-            <Pixels pix={on[1]} />
+            {painted ? <FlameArt /> : <><Pixels pix={on[0]} /><Pixels pix={on[1]} /></>}
           </span>
         ) : (
           <span key={i} className="flame">
-            <Pixels pix={off} />
+            {painted ? <FlameArt /> : <Pixels pix={off} />}
           </span>
         ),
       )}
@@ -178,13 +238,18 @@ export function EnergyRow({ energy }: { energy: number }) {
   )
 }
 
-export function Face({ who, mood, scale, down = false }: { who: OpponentId; mood: Mood; scale?: 1 | 2; down?: boolean }) {
+/** 상대의 모습. 그린 테마에서 stand를 주면 3D 무대에 세우고, 아니면 초상을 건다. */
+export function Face({ who, mood, scale, down = false, stand }: { who: OpponentId; mood: Mood; scale?: 1 | 2; down?: boolean; stand?: Standing }) {
   const { theme } = useLook()
+  if (theme.painted) {
+    return stand ? <Stand who={who} {...stand} /> : <img className="portrait" src={theme.painted.portrait(who)} alt="" />
+  }
   return <Pixels key={mood} scale={scale} pix={theme.art.opponents[who][mood]} className={`face ${mood} ${down ? 'down' : ''}`} />
 }
 
 export function Stripes() {
   const { theme } = useLook()
+  if (theme.painted) return null
   return (
     <div className="stripes" aria-hidden="true">
       {theme.colors.stripes.map((color, i) => (
@@ -213,7 +278,7 @@ export function SkillInfo({ skill, note }: { skill: SkillId; note?: string }) {
   return (
     <>
       <span className="icon">
-        <Pixels pix={theme.art.skills[skill]} />
+        <ItemArt id={skill} />
       </span>
       <span className="row-text">
         <span className="row-head">
@@ -267,11 +332,10 @@ export function useSkillHold() {
 }
 
 export function SuitRow() {
-  const { theme } = useLook()
   return (
     <div className="suit-row" aria-hidden="true">
       {SUITS.map((suit) => (
-        <Pixels key={suit} pix={theme.art.suits[suit]} />
+        <SuitArt key={suit} suit={suit} />
       ))}
     </div>
   )

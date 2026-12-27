@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헤즈업 3D 전투 시안</title>
+<meta name="claude:search" content="카드 전투 로그라이크 '헤즈업'의 새 그래픽 시안. 3D 고블린, 오크, 리치 왕과 식탁을 사이에 두고 마주 앉아 투지를 불태우고 패를 공개하는 전투 화면을 직접 눌러 볼 수 있다. 붓으로 칠한 듯한 어두운 판타지 화풍이며 한국어와 영어를 지원한다.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Gowun+Dodum&family=Hahmlet:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+</head>
+<body>
+<header>
+  <nav id="foes" aria-label="상대"></nav>
+  <button id="lang" type="button">English</button>
+</header>
+<main>
+<section class="game" id="game" aria-label="전투 화면 시안">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <p class="load" id="load">상대를 부르는 중…</p>
+  <div class="ui" id="ui">
+    <div class="foe bar3">
+      <div class="who"><b id="fName"></b><span id="fTitle"></span></div>
+      <div class="hp" id="fHp"><i></i><em></em></div>
+      <div class="pips" id="fHeat"></div>
+    </div>
+    <div class="gap" id="gap"><p class="say" id="say" aria-live="polite"></p></div>
+    <div class="foecards" id="foeCards"></div>
+    <div class="board" id="board"></div>
+    <div class="stat bar3">
+      <div class="hp" id="mHp"><i></i><em></em></div>
+      <div class="gems" id="mMana"></div>
+      <div class="pips" id="mHeat"></div>
+      <p class="auto" id="auto"></p>
+    </div>
+    <div class="hand" id="hand"></div>
+    <div class="line"><b id="made"></b><span id="calc"></span></div>
+    <div class="skills" id="skills"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+  <div class="strike" id="strike" aria-hidden="true"><img src="art/suit-damage.webp" alt=""><svg viewBox="0 0 300 300"><path d="M40 20Q150 120 210 290Q120 150 40 20ZM110 10Q220 110 262 262Q180 130 110 10ZM10 70Q100 170 140 296Q70 190 10 70Z"/></svg></div>
+  <div class="dmg" id="dmg" aria-hidden="true"></div>
+  <div class="band" id="band" aria-hidden="true"></div>
+  <div class="intro" id="intro">
+    <div><h1 id="iName"></h1><h2 id="iTitle"></h2><p id="iText"></p><q id="iGreet"></q><button type="button" id="go"></button></div>
+  </div>
+</section>
+<section class="motions"><h2>몸짓 따로 보기</h2><div id="motions"></div></section>
+<section class="suits">
+  <h2>신수 카드</h2>
+  <p>숫자보다 신수와 바탕색이 먼저 보인다. 손에 같은 신수 두 장을 들고 이기면 그 힘이 터진다.</p>
+  <div id="suits"></div>
+</section>
+<section class="cast">
+  <h2>같은 상황, 다른 몸짓</h2>
+  <p>몸짓은 성격만 드러낸다. 지금 든 패의 세기는 알려 주지 않는다.</p>
+  <dl id="cast"></dl>
+</section>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -25,33 +25,10 @@ html {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  --dot: calc(var(--u) * 2);
-  width: calc(var(--u) * 360);
   min-height: 100dvh;
-  font-family: 'Galmuri11', monospace;
-  font-size: calc(var(--u) * 12);
-  line-height: calc(var(--u) * 16);
-  font-synthesis: none;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
-
-h1, h2, h3, b, strong { font-weight: 400; }
-h1 { font-size: calc(var(--u) * 48); line-height: calc(var(--u) * 56); }
-h2, .big { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 30); }
-h3 { font-size: inherit; margin-bottom: calc(var(--u) * 6); }
-svg { display: block; flex: none; }
-.muted { color: var(--muted); }
-
-/* 모서리 도트 한 칸만 깎는다 */
-.button, .card, .receipt, .goods {
-  clip-path: polygon(
-    var(--dot) 0, calc(100% - var(--dot)) 0, calc(100% - var(--dot)) var(--dot), 100% var(--dot),
-    100% calc(100% - var(--dot)), calc(100% - var(--dot)) calc(100% - var(--dot)), calc(100% - var(--dot)) 100%, var(--dot) 100%,
-    var(--dot) calc(100% - var(--dot)), 0 calc(100% - var(--dot)), 0 var(--dot), var(--dot) var(--dot)
-  );
-}
-
 button {
   font: inherit;
   color: inherit;
@@ -61,223 +38,251 @@ button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible { outline: var(--dot) solid var(--focus); outline-offset: calc(var(--dot) * -2); }
 button:disabled { cursor: default; }
 
-.button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: calc(var(--u) * 46);
-  padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 6);
-  background: var(--base);
-  box-shadow: inset 0 calc(var(--dot) * -2) 0 var(--shade);
-  text-align: center;
-}
-.button:active:enabled { box-shadow: none; padding-top: calc(var(--u) * 6); padding-bottom: calc(var(--u) * 2); }
-.button.wide { width: 100%; }
+/* 아래는 도트로 그린 테마의 화면이다. 그린 테마는 painted.css에 있다. */
+.dots {
+  --dot: calc(var(--u) * 2);
+  width: calc(var(--u) * 360);
+  font-family: 'Galmuri11', monospace;
+  font-size: calc(var(--u) * 12);
+  line-height: calc(var(--u) * 16);
+  font-synthesis: none;
 
-.screen { padding: 0 calc(var(--u) * 16) calc(var(--u) * 8); }
-.line { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 16); }
+  h1, h2, h3, b, strong { font-weight: 400; }
+  h1 { font-size: calc(var(--u) * 48); line-height: calc(var(--u) * 56); }
+  h2, .big { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 30); }
+  h3 { font-size: inherit; margin-bottom: calc(var(--u) * 6); }
+  svg { display: block; flex: none; }
+  .muted { color: var(--muted); }
 
-.card {
-  position: relative;
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  width: calc(var(--u) * 56);
-  height: calc(var(--u) * 76);
-  padding-top: calc(var(--u) * 6);
-  gap: calc(var(--u) * 4);
-  box-shadow: inset 0 calc(var(--dot) * -1) 0 var(--edge);
-}
-.card.marked { box-shadow: inset 0 0 0 calc(var(--dot) * 2) var(--mark), inset 0 0 0 calc(var(--dot) * 3) var(--mark-ink); }
-.card.back { padding: 0; box-shadow: none; }
-.card.slot { box-shadow: none; clip-path: none; border: var(--dot) solid currentColor; }
+  /* 모서리 도트 한 칸만 깎는다 */
+  .button, .card, .receipt, .goods {
+    clip-path: polygon(
+      var(--dot) 0, calc(100% - var(--dot)) 0, calc(100% - var(--dot)) var(--dot), 100% var(--dot),
+      100% calc(100% - var(--dot)), calc(100% - var(--dot)) calc(100% - var(--dot)), calc(100% - var(--dot)) 100%, var(--dot) 100%,
+      var(--dot) calc(100% - var(--dot)), 0 calc(100% - var(--dot)), 0 var(--dot), var(--dot) var(--dot)
+    );
+  }
 
-/* --- 전투: 줄마다 높이를 고정해 결과가 나와도 자리가 움직이지 않는다 --- */
-.top { display: flex; align-items: center; height: calc(var(--u) * 40); gap: calc(var(--u) * 12); }
-.top > :first-child { flex: 1; }
-.link { background: none; min-width: calc(var(--u) * 44); height: calc(var(--u) * 44); text-align: right; }
+  button:focus-visible { outline: var(--dot) solid var(--focus); outline-offset: calc(var(--dot) * -2); }
 
-.foe { display: flex; gap: calc(var(--u) * 6); height: calc(var(--u) * 112); }
-.foe-info { width: calc(var(--u) * 226); }
-.foe-row { display: flex; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 4); }
-.foe-heat { flex: 1; min-width: 0; }
-.foe-act { display: block; height: calc(var(--u) * 32); padding-top: calc(var(--u) * 6); white-space: nowrap; }
+  .button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: calc(var(--u) * 46);
+    padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 6);
+    background: var(--base);
+    box-shadow: inset 0 calc(var(--dot) * -2) 0 var(--shade);
+    text-align: center;
+  }
+  .button:active:enabled { box-shadow: none; padding-top: calc(var(--u) * 6); padding-bottom: calc(var(--u) * 2); }
+  .button.wide { width: 100%; }
 
-.heat-row { display: flex; gap: calc(var(--u) * 2); height: calc(var(--u) * 14); }
-.flame { position: relative; width: calc(var(--u) * 10); }
-.flame svg + svg { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+  .screen { padding: 0 calc(var(--u) * 16) calc(var(--u) * 8); }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 8); min-height: calc(var(--u) * 16); }
 
-.table {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  gap: calc(var(--u) * 6);
-  height: calc(var(--u) * 92);
-  margin: 0 calc(var(--u) * -16);
-  border: solid;
-  border-width: var(--dot) 0;
-}
+  .card {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: calc(var(--u) * 56);
+    height: calc(var(--u) * 76);
+    padding-top: calc(var(--u) * 6);
+    gap: calc(var(--u) * 4);
+    box-shadow: inset 0 calc(var(--dot) * -1) 0 var(--edge);
+  }
+  .card.marked { box-shadow: inset 0 0 0 calc(var(--dot) * 2) var(--mark), inset 0 0 0 calc(var(--dot) * 3) var(--mark-ink); }
+  .card.back { padding: 0; box-shadow: none; }
+  .card.slot { box-shadow: none; clip-path: none; border: var(--dot) solid currentColor; }
 
-.mine { display: flex; justify-content: space-between; height: calc(var(--u) * 100); padding-top: calc(var(--u) * 4); }
-.mine-cards { display: flex; flex-wrap: wrap; align-content: start; gap: calc(var(--u) * 2) calc(var(--u) * 4); width: calc(var(--u) * 176); }
-.slots { width: 100%; }
-.slots span:last-child { width: calc(var(--u) * 56); text-align: center; white-space: nowrap; }
-.third { outline: var(--dot) solid; outline-offset: 0; height: calc(var(--u) * 76); }
-.mine-info { width: calc(var(--u) * 144); }
-.mine-info .energy { height: calc(var(--u) * 22); }
-.autos { display: flex; min-height: 1lh; justify-content: space-between; margin-top: calc(var(--u) * 2); white-space: nowrap; }
-.energy-row { display: flex; gap: calc(var(--u) * 4); }
-.energy-row span { width: calc(var(--u) * 14); height: calc(var(--u) * 10); }
+  /* --- 전투: 줄마다 높이를 고정해 결과가 나와도 자리가 움직이지 않는다 --- */
+  .top { display: flex; align-items: center; height: calc(var(--u) * 40); gap: calc(var(--u) * 12); }
+  .top > :first-child { flex: 1; }
+  .link { background: none; min-width: calc(var(--u) * 44); height: calc(var(--u) * 44); text-align: right; }
 
-.lower { display: flex; flex-direction: column; gap: calc(var(--u) * 4); height: calc(var(--u) * 252); }
-.lower > .wide { margin-top: auto; }
-.hand-line { white-space: nowrap; margin-top: calc(var(--u) * 2); }
-.skills { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
-.skills .empty { display: flex; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; }
-.skills .auto { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; text-align: center; }
-.skills .button { width: 100%; height: calc(var(--u) * 58); }
-/* 못 쓰는 버튼도 소개는 볼 수 있게 감싼 칸이 손길을 받는다. */
-.skills .button:disabled { pointer-events: none; }
-.skill-tip {
-  position: absolute; z-index: 2; inset: auto 0 calc(100% + var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 12);
-  min-height: calc(var(--u) * 84); padding: calc(var(--u) * 8) calc(var(--u) * 12); border: calc(var(--dot) * 2) solid; pointer-events: none;
-}
-.burns { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 8); }
-.burns .button { height: calc(var(--u) * 54); }
-.flames { display: flex; gap: calc(var(--u) * 2); }
+  .foe { display: flex; gap: calc(var(--u) * 6); height: calc(var(--u) * 112); }
+  .foe-info { width: calc(var(--u) * 226); }
+  .foe-row { display: flex; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 4); }
+  .foe-heat { flex: 1; min-width: 0; }
+  .foe-cards { display: contents; }
+  .foe-act { display: block; height: calc(var(--u) * 32); padding-top: calc(var(--u) * 6); white-space: nowrap; }
 
-.versus { display: flex; flex-direction: column; gap: calc(var(--u) * 4); padding-top: calc(var(--u) * 40); text-align: center; }
-.versus p:nth-child(3) { margin-top: calc(var(--u) * 16); }
+  .heat-row { display: flex; gap: calc(var(--u) * 2); height: calc(var(--u) * 14); }
+  .flame { position: relative; width: calc(var(--u) * 10); }
+  .flame svg + svg { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
 
-.picker-title { min-height: calc(var(--u) * 24); }
-.options { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
-.options.raiseRank, .options.swapCard { grid-template-columns: repeat(2, 1fr); }
-.options.addCard, .options.peekCard { grid-template-columns: 1fr; }
-.options .button { height: calc(var(--u) * 54); }
-.mini-card { display: flex; align-items: center; gap: calc(var(--u) * 8); }
+  .table {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    gap: calc(var(--u) * 6);
+    height: calc(var(--u) * 92);
+    margin: 0 calc(var(--u) * -16);
+    border: solid;
+    border-width: var(--dot) 0;
+  }
 
-.round-title { text-align: center; white-space: nowrap; }
-.receipt { padding: calc(var(--u) * 6) calc(var(--u) * 12); }
-.total { margin-top: calc(var(--u) * 4); padding-top: calc(var(--u) * 4); border-top: var(--dot) solid; }
-.total strong { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 26); }
-.note { text-align: center; }
+  .mine { display: flex; justify-content: space-between; height: calc(var(--u) * 100); padding-top: calc(var(--u) * 4); }
+  .mine-cards { display: flex; flex-wrap: wrap; align-content: start; gap: calc(var(--u) * 2) calc(var(--u) * 4); width: calc(var(--u) * 176); }
+  .slots { width: 100%; }
+  .slots span:last-child { width: calc(var(--u) * 56); text-align: center; white-space: nowrap; }
+  .third { outline: var(--dot) solid; outline-offset: 0; height: calc(var(--u) * 76); }
+  .mine-info { width: calc(var(--u) * 144); }
+  .mine-info .energy { height: calc(var(--u) * 22); }
+  .autos { display: flex; min-height: 1lh; justify-content: space-between; margin-top: calc(var(--u) * 2); white-space: nowrap; }
+  .energy-row { display: flex; gap: calc(var(--u) * 4); }
+  .energy-row span { width: calc(var(--u) * 14); height: calc(var(--u) * 10); }
 
-/* --- 전투 연출: 겹쳐 그리고, 움직이는 동안에만 보인다. effects.tsx 참고 --- */
-.battle { position: relative; }
-.hp-bar { position: relative; }
-.drain { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
-.fx { position: absolute; z-index: 1; display: flex; justify-content: center; pointer-events: none; }
-.fx > * { visibility: hidden; }
-.eruption { inset-inline: 0; gap: calc(var(--u) * 12); }
-.eruption.player { bottom: 0; }
-.eruption.ai { top: 0; }
-.strike { left: calc(var(--u) * 16); gap: 0; }
-.strike.player { top: calc(var(--u) * 80); width: calc(var(--u) * 96); }
-.strike.ai { top: calc(var(--u) * 280); width: calc(var(--u) * 176); }
-.impact { left: calc(var(--u) * 16); height: calc(var(--u) * 60); }
-.impact.ai { top: calc(var(--u) * 60); width: calc(var(--u) * 96); }
-.impact.player { top: calc(var(--u) * 276); width: calc(var(--u) * 176); }
-.impact > * { position: absolute; }
-.hurt {
-  top: calc(var(--u) * 4);
-  font-size: calc(var(--u) * 48);
-  line-height: calc(var(--u) * 52);
-  white-space: nowrap;
-  letter-spacing: calc(var(--u) * 2);
-  /* 획을 굵게 한 뒤 어두운 테를 두른다. */
-  --b: calc(var(--dot) * 2);
-  text-shadow: var(--b) 0 currentcolor, 0 var(--b) currentcolor, var(--b) var(--b) currentcolor,
-    calc(var(--b) * -1) calc(var(--b) * -1) var(--ink), calc(var(--b) * -1) 0 var(--ink), calc(var(--b) * -1) var(--b) var(--ink), calc(var(--b) * -1) calc(var(--b) * 2) var(--ink),
-    0 calc(var(--b) * -1) var(--ink), 0 calc(var(--b) * 2) var(--ink), var(--b) calc(var(--b) * -1) var(--ink), var(--b) calc(var(--b) * 2) var(--ink),
-    calc(var(--b) * 2) calc(var(--b) * -1) var(--ink), calc(var(--b) * 2) 0 var(--ink), calc(var(--b) * 2) var(--b) var(--ink), calc(var(--b) * 2) calc(var(--b) * 2) var(--ink);
-}
-.alarm { top: calc(var(--u) * 36); left: calc(var(--u) * 92); }
-.banner { inset: calc(var(--u) * 6) 0; align-items: center; gap: calc(var(--u) * 16); border: solid; border-width: calc(var(--dot) * 2) 0; visibility: hidden; }
-.banner > * { visibility: inherit; }
+  .lower { display: flex; flex-direction: column; gap: calc(var(--u) * 4); height: calc(var(--u) * 252); }
+  .lower > .wide { margin-top: auto; }
+  .hand-line { white-space: nowrap; margin-top: calc(var(--u) * 2); }
+  .skills { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
+  .skills .empty { display: flex; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; }
+  .skills .auto { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--u) * 58); border: var(--dot) solid; text-align: center; }
+  .skills .button { width: 100%; height: calc(var(--u) * 58); }
+  /* 못 쓰는 버튼도 소개는 볼 수 있게 감싼 칸이 손길을 받는다. */
+  .skills .button:disabled { pointer-events: none; }
+  .skill-tip {
+    position: absolute; z-index: 2; inset: auto 0 calc(100% + var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 12);
+    min-height: calc(var(--u) * 84); padding: calc(var(--u) * 8) calc(var(--u) * 12); border: calc(var(--dot) * 2) solid; pointer-events: none;
+  }
+  .burns { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 8); }
+  .burns .button { height: calc(var(--u) * 54); }
+  .flames { display: flex; gap: calc(var(--u) * 2); }
 
-.face.down { clip-path: inset(0 0 calc(var(--u) * 24) 0); transform: translateY(calc(var(--u) * 24)); }
-.impact.big-hit .hurt { font-size: calc(var(--u) * 72); line-height: calc(var(--u) * 60); top: 0; }
+  .versus { display: flex; flex-direction: column; gap: calc(var(--u) * 4); padding-top: calc(var(--u) * 40); text-align: center; }
+  .versus p:nth-child(3) { margin-top: calc(var(--u) * 16); }
 
-/* --- 나머지 화면 --- */
-.stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
-.stripes i { display: block; height: calc(var(--u) * 6); }
-.menu { display: flex; flex-direction: column; gap: calc(var(--u) * 10); width: 100%; margin-top: calc(var(--u) * 16); }
-.intro, .levels, .pick, .meet, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
-.intro h1 { margin-top: calc(var(--u) * 20); }
-.story { margin-top: calc(var(--u) * 16); }
-.meet { gap: calc(var(--u) * 8); }
-.meet .stripes { margin-bottom: 0; }
-.meet .menu { margin-top: 0; }
-.intro-faces { display: flex; gap: calc(var(--u) * 20); margin: calc(var(--u) * 28) 0; }
-.suit-row { display: flex; gap: calc(var(--u) * 24); }
-.levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
-.icon { display: flex; flex: none; justify-content: center; width: calc(var(--u) * 48); }
-.row-text { display: flex; flex: 1; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; text-align: left; }
-.row-head { display: flex; justify-content: space-between; }
-.button.row { flex-direction: row; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding-inline: calc(var(--u) * 12); }
+  .picker-title { min-height: calc(var(--u) * 24); }
+  .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
+  .options.raiseRank, .options.swapCard { grid-template-columns: repeat(2, 1fr); }
+  .options.addCard, .options.peekCard { grid-template-columns: 1fr; }
+  .options .button { height: calc(var(--u) * 54); }
+  .mini-card { display: flex; align-items: center; gap: calc(var(--u) * 8); }
 
-.levels > section { width: 100%; margin-bottom: calc(var(--u) * 12); }
-.levels .menu { gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 10); }
-.row.incoming { display: flex; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding: calc(var(--u) * 6) calc(var(--u) * 12); border: calc(var(--dot) * 2) solid; }
-.levels .row { min-height: calc(var(--u) * 72); }
-.levels .big { flex: none; width: calc(var(--u) * 24); }
+  .round-title { text-align: center; white-space: nowrap; }
+  .receipt { padding: calc(var(--u) * 6) calc(var(--u) * 12); }
+  .total { margin-top: calc(var(--u) * 4); padding-top: calc(var(--u) * 4); border-top: var(--dot) solid; }
+  .total strong { font-size: calc(var(--u) * 24); line-height: calc(var(--u) * 26); }
+  .note { text-align: center; }
 
-.exchange-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: calc(var(--u) * 12); text-align: left; }
-.next-foe { text-align: right; }
-.goods { display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: calc(var(--u) * 72); padding: calc(var(--u) * 8); border-left: calc(var(--dot) * 2) solid; }
-.price { width: calc(var(--u) * 60); min-height: calc(var(--u) * 52); }
+  /* --- 전투 연출: 겹쳐 그리고, 움직이는 동안에만 보인다. effects.tsx 참고 --- */
+  .battle { position: relative; }
+  .hp-bar { position: relative; }
+  .drain { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+  .fx { position: absolute; z-index: 1; display: flex; justify-content: center; pointer-events: none; }
+  .fx > * { visibility: hidden; }
+  .eruption { inset-inline: 0; gap: calc(var(--u) * 12); }
+  .eruption.player { bottom: 0; }
+  .eruption.ai { top: 0; }
+  .strike { left: calc(var(--u) * 16); gap: 0; }
+  .strike.player { top: calc(var(--u) * 80); width: calc(var(--u) * 96); }
+  .strike.ai { top: calc(var(--u) * 280); width: calc(var(--u) * 176); }
+  .impact { left: calc(var(--u) * 16); height: calc(var(--u) * 60); }
+  .impact.ai { top: calc(var(--u) * 60); width: calc(var(--u) * 96); }
+  .impact.player { top: calc(var(--u) * 276); width: calc(var(--u) * 176); }
+  .impact > * { position: absolute; }
+  .hurt {
+    top: calc(var(--u) * 4);
+    font-size: calc(var(--u) * 48);
+    line-height: calc(var(--u) * 52);
+    white-space: nowrap;
+    letter-spacing: calc(var(--u) * 2);
+    /* 획을 굵게 한 뒤 어두운 테를 두른다. */
+    --b: calc(var(--dot) * 2);
+    text-shadow: var(--b) 0 currentcolor, 0 var(--b) currentcolor, var(--b) var(--b) currentcolor,
+      calc(var(--b) * -1) calc(var(--b) * -1) var(--ink), calc(var(--b) * -1) 0 var(--ink), calc(var(--b) * -1) var(--b) var(--ink), calc(var(--b) * -1) calc(var(--b) * 2) var(--ink),
+      0 calc(var(--b) * -1) var(--ink), 0 calc(var(--b) * 2) var(--ink), var(--b) calc(var(--b) * -1) var(--ink), var(--b) calc(var(--b) * 2) var(--ink),
+      calc(var(--b) * 2) calc(var(--b) * -1) var(--ink), calc(var(--b) * 2) 0 var(--ink), calc(var(--b) * 2) var(--b) var(--ink), calc(var(--b) * 2) calc(var(--b) * 2) var(--ink);
+  }
+  .alarm { top: calc(var(--u) * 36); left: calc(var(--u) * 92); }
+  .banner { inset: calc(var(--u) * 6) 0; align-items: center; gap: calc(var(--u) * 16); border: solid; border-width: calc(var(--dot) * 2) 0; visibility: hidden; }
+  .banner > * { visibility: inherit; }
 
-.revive { gap: calc(var(--u) * 20); padding-top: calc(var(--u) * 60); }
-.result { gap: calc(var(--u) * 16); }
-.result .receipt { width: 100%; padding-block: calc(var(--u) * 12); }
-.result { position: relative; overflow: hidden; }
-.result { isolation: isolate; }
-.fireworks { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
-.fireworks > div, .fireworks span { position: absolute; }
-.fireworks span { visibility: hidden; transform: translate(-50%, -50%); }
-.settings { display: flex; flex-direction: column; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 24); }
-.settings .receipt { display: flex; flex-direction: column; gap: calc(var(--u) * 6); padding-block: calc(var(--u) * 10); }
-.choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 6); }
-.suit-guide { display: flex; align-items: center; gap: calc(var(--u) * 12); }
+  .face.down { clip-path: inset(0 0 calc(var(--u) * 24) 0); transform: translateY(calc(var(--u) * 24)); }
+  .impact.big-hit .hurt { font-size: calc(var(--u) * 72); line-height: calc(var(--u) * 60); top: 0; }
 
-/* --- 움직임: 2~3장면으로 끊는다 --- */
-@media (prefers-reduced-motion: no-preference) {
-  .deal { animation: deal 240ms step-end; }
-  .face.hit, .face.caught { animation: jolt 360ms step-end; }
-  /* --pace는 게임 속도, --i는 여럿 중 몇 번째인지 */
-  .flip { animation: turn calc(300ms * var(--pace)) step-end backwards; }
-  .flip.n1 { animation-delay: calc(350ms * var(--pace)); }
-  .late { animation: appear calc(650ms * var(--pace)) step-end backwards; }
-  .morph { animation: turn calc(300ms * var(--pace)) step-end; }
-  .target { animation: hop calc(350ms * var(--pace)) step-end 2; }
-  .rumble { animation: jolt calc(400ms * var(--pace)) step-end; }
-  .rumble-foe { animation: jolt-foe calc(400ms * var(--pace)) step-end; }
-  .drain { animation: drain calc(700ms * var(--pace)) step-end; }
-  .eruption > * { animation: erupt calc(560ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
-  .strike > * { animation: fly calc(400ms * var(--pace)) step-end; }
-  .strike.player { --far: calc(var(--u) * 100); }
-  .strike.ai { --far: calc(var(--u) * -100); }
-  .big-hit .hurt { animation-duration: calc(1400ms * var(--pace)); }
-  .face.down { animation: down calc(900ms * var(--pace)) step-end; }
-  .rocket { animation: rocket 2800ms step-end calc(var(--k) * 400ms) 3; }
-  .spark { animation: spark 2800ms step-end calc(var(--k) * 400ms + 420ms + var(--i) * 140ms) 3; }
-  .burst { animation: show calc(300ms * var(--pace)) step-end; }
-  .hurt { animation: hurt calc(1000ms * var(--pace)) step-end; }
-  .alarm > * { animation: hurt calc(900ms * var(--pace)) step-end; }
-  .banner { animation: banner calc(700ms * var(--pace)) step-end; }
-  .fired { animation: blink calc(300ms * var(--pace)) step-end 3; }
-  .item { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) + 1) * 90ms * var(--pace)); }
-  .flame.lit { animation: ignite calc(240ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
-  .flame.lit svg:first-child { animation: blink 900ms step-end infinite; }
-  .flame.lit svg + svg { animation: blink 900ms step-end infinite -450ms; }
+  /* --- 나머지 화면 --- */
+  .stripes { margin: 0 calc(var(--u) * -16) calc(var(--u) * 16); }
+  .stripes i { display: block; height: calc(var(--u) * 6); }
+  .menu { display: flex; flex-direction: column; gap: calc(var(--u) * 10); width: 100%; margin-top: calc(var(--u) * 16); }
+  .intro, .levels, .pick, .meet, .exchange, .revive, .result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
+  .intro h1 { margin-top: calc(var(--u) * 20); }
+  .story { margin-top: calc(var(--u) * 16); }
+  .meet { gap: calc(var(--u) * 8); }
+  .meet .stripes { margin-bottom: 0; }
+  .meet .menu { margin-top: 0; }
+  .intro-faces { display: flex; gap: calc(var(--u) * 20); margin: calc(var(--u) * 28) 0; }
+  .suit-row { display: flex; gap: calc(var(--u) * 24); }
+  .levels .stripes, .pick .stripes, .meet .stripes, .exchange .stripes, .result .stripes, .intro .stripes { align-self: stretch; }
+  .icon { display: flex; flex: none; justify-content: center; width: calc(var(--u) * 48); }
+  .row-text { display: flex; flex: 1; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; text-align: left; }
+  .row-head { display: flex; justify-content: space-between; }
+  .button.row { flex-direction: row; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding-inline: calc(var(--u) * 12); }
+
+  .levels > section { width: 100%; margin-bottom: calc(var(--u) * 12); }
+  .levels .menu { gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 10); }
+  .row.incoming { display: flex; align-items: center; gap: calc(var(--u) * 12); min-height: calc(var(--u) * 84); padding: calc(var(--u) * 6) calc(var(--u) * 12); border: calc(var(--dot) * 2) solid; }
+  .levels .row { min-height: calc(var(--u) * 72); }
+  .levels .big { flex: none; width: calc(var(--u) * 24); }
+
+  .exchange-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: calc(var(--u) * 12); text-align: left; }
+  .next-foe { text-align: right; }
+  .goods { display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: calc(var(--u) * 72); padding: calc(var(--u) * 8); border-left: calc(var(--dot) * 2) solid; }
+  .price { width: calc(var(--u) * 60); min-height: calc(var(--u) * 52); }
+
+  .revive { gap: calc(var(--u) * 20); padding-top: calc(var(--u) * 60); }
+  .result { gap: calc(var(--u) * 16); }
+  .result .receipt { width: 100%; padding-block: calc(var(--u) * 12); }
+  .result { position: relative; overflow: hidden; }
+  .result { isolation: isolate; }
+  .fireworks { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+  .fireworks > div, .fireworks span { position: absolute; }
+  .fireworks span { visibility: hidden; transform: translate(-50%, -50%); }
+  .settings { display: flex; flex-direction: column; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 24); }
+  .settings .receipt { display: flex; flex-direction: column; gap: calc(var(--u) * 6); padding-block: calc(var(--u) * 10); }
+  .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 6); }
+  .suit-guide { display: flex; align-items: center; gap: calc(var(--u) * 12); }
+
+  /* --- 움직임: 2~3장면으로 끊는다 --- */
+  @media (prefers-reduced-motion: no-preference) {
+    .deal { animation: deal 240ms step-end; }
+    .face.hit, .face.caught { animation: jolt 360ms step-end; }
+    /* --pace는 게임 속도, --i는 여럿 중 몇 번째인지 */
+    .flip { animation: turn calc(300ms * var(--pace)) step-end backwards; }
+    .flip.n1 { animation-delay: calc(350ms * var(--pace)); }
+    .late { animation: appear calc(650ms * var(--pace)) step-end backwards; }
+    .morph { animation: turn calc(300ms * var(--pace)) step-end; }
+    .target { animation: hop calc(350ms * var(--pace)) step-end 2; }
+    .rumble { animation: jolt calc(400ms * var(--pace)) step-end; }
+    .rumble-foe { animation: jolt-foe calc(400ms * var(--pace)) step-end; }
+    .drain { animation: drain calc(700ms * var(--pace)) step-end; }
+    .eruption > * { animation: erupt calc(560ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
+    .strike > * { animation: fly calc(400ms * var(--pace)) step-end; }
+    .strike.player { --far: calc(var(--u) * 100); }
+    .strike.ai { --far: calc(var(--u) * -100); }
+    .big-hit .hurt { animation-duration: calc(1400ms * var(--pace)); }
+    .face.down { animation: down calc(900ms * var(--pace)) step-end; }
+    .rocket { animation: rocket 2800ms step-end calc(var(--k) * 400ms) 3; }
+    .spark { animation: spark 2800ms step-end calc(var(--k) * 400ms + 420ms + var(--i) * 140ms) 3; }
+    .burst { animation: show calc(300ms * var(--pace)) step-end; }
+    .hurt { animation: hurt calc(1000ms * var(--pace)) step-end; }
+    .alarm > * { animation: hurt calc(900ms * var(--pace)) step-end; }
+    .banner { animation: banner calc(700ms * var(--pace)) step-end; }
+    .fired { animation: blink calc(300ms * var(--pace)) step-end 3; }
+    .item { animation: appear calc(80ms * var(--pace)) step-end backwards calc((var(--i) + 1) * 90ms * var(--pace)); }
+    .flame.lit { animation: ignite calc(240ms * var(--pace)) step-end calc(var(--i) * 90ms * var(--pace)); }
+    .flame.lit svg:first-child { animation: blink 900ms step-end infinite; }
+    .flame.lit svg + svg { animation: blink 900ms step-end infinite -450ms; }
+  }
 }
 @keyframes deal {
   0% { transform: translateY(calc(var(--dot) * -4)); }
