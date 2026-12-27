@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import { CONFIG } from '../core/config.ts'
 import { canRevive, currentFoe, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
-import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
+import { emptySave, loadSave, parseSave, rawSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Scene } from './BattleScreen.tsx'
 import { shownBattle, stagesOf, type Stage } from './replay.ts'
-import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
+import { Exchange, FirstGuide, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
 import { play, wakeSound, type Cue } from './sound.ts'
 import { StageHost } from './stage.tsx'
 import { strayTaps } from './taps.ts'
@@ -40,8 +40,10 @@ const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene =
 const dealCue = (street: number): Cue => ({ cue: 'deal', count: [2, 3][street] ?? 1 })
 
 /** 연출의 각 장면에서 나는 소리. 아직 화면에 나오지 않은 결과는 소리로도 알리지 않는다. */
-function stageCue(stage: Stage, { myBurn }: Scene, { lastActions, opened, street }: Battle): Cue {
+function stageCue(stage: Stage, { myBurn }: Scene, { lastActions, opened, street }: Battle): Cue | null {
   switch (stage) {
+    case 'toss':
+      return { cue: 'toss' }
     case 'ponder':
       return dealCue(street)
     case 'open':
@@ -55,8 +57,10 @@ function stageCue(stage: Stage, { myBurn }: Scene, { lastActions, opened, street
       return { cue: 'flip' }
     case 'strike':
       return { cue: 'strike' }
-    default:
+    case 'skill':
       return { cue: 'skill' }
+    default:
+      return null
   }
 }
 
@@ -80,7 +84,7 @@ function endCue(action: GameAction, run: Run): Cue | null {
       if (run.phase !== 'battle' || !battle) return null
       const { result } = battle
       // 선공인 상대가 이미 행동했으면 카드 소리는 그때 났다.
-      if (!result) return action.type === 'useSkill' || battle.opened ? null : dealCue(battle.street)
+      if (!result) return action.type === 'useSkill' || battle.opened ? null : battle.street ? dealCue(battle.street) : { cue: 'toss' }
       if (result.kind === 'caught') return { cue: 'caught' }
       if (result.kind === 'tie' || result.kind === 'bothFold') return { cue: 'block' }
       const good = result.kind === 'fold' ? result.loser === 'ai' : result.winner === 'player'
@@ -113,8 +117,12 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [picking, setPicking] = useState<Theme | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [recordsOpen, setRecordsOpen] = useState(false)
+  /** 첫 전투 전에 싸우는 법을 보여 주는 중 */
+  const [teaching, setTeaching] = useState(false)
   // 같은 순간에 두 번 눌러도 항상 최신 상태에서 계산한다.
   const latest = useRef(data)
+  /** 이 탭이 마지막으로 읽거나 쓴 저장. 지금 저장과 다르면 다른 탭이 진행한 것이다. */
+  const [seen] = useState(() => ({ raw: rawSave(storage) }))
   const timers = useRef<number[]>([])
   /** 연출이 끝날 때 낼 소리 */
   const ending = useRef<Cue | null>(null)
@@ -134,11 +142,12 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   useEffect(() => {
     // 중괄호가 필요하다. 요즘 브라우저의 scrollTo는 Promise를 돌려주어 React가 정리 함수로 오해한다.
     window.scrollTo(0, 0)
-  }, [atHome, picking === null, settingsOpen, recordsOpen, data.run?.phase])
+  }, [atHome, picking === null, settingsOpen, recordsOpen, teaching, data.run?.phase])
 
   const store = (next: SaveData) => {
     latest.current = next
     writeSave(storage, next)
+    seen.raw = rawSave(storage)
     setData(next)
   }
 
@@ -154,6 +163,32 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     setUse(null)
     setStage('choose')
   }
+
+  /** 다른 탭에서 진행했으면 그 저장을 이어받는다. 옛 상태로 덮어써 진행을 되돌리지 않게 한다. */
+  const catchUp = (): boolean => {
+    const raw = rawSave(storage)
+    if (raw === null || raw === seen.raw) return false
+    seen.raw = raw
+    latest.current = parseSave(raw)
+    clearStage()
+    setTeaching(false)
+    setData(latest.current)
+    return true
+  }
+  const catchUpNow = useRef(catchUp)
+  catchUpNow.current = catchUp
+  useEffect(() => {
+    // 뒤에 있던 탭은 알림을 놓칠 수 있어 다시 보일 때도 살핀다.
+    const check = () => void catchUpNow.current()
+    window.addEventListener('storage', check)
+    window.addEventListener('pageshow', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.removeEventListener('storage', check)
+      window.removeEventListener('pageshow', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
 
   const endStage = () => {
     clearStage()
@@ -180,7 +215,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     const scene = sceneOf(fought!, null)
     const show = (now: Stage) => {
       setStage(now)
-      say(action.type === 'revive' && now === 'ponder' ? { cue: 'revive' } : stageCue(now, scene, fought!))
+      say(action.type === 'revive' && now === 'toss' ? { cue: 'revive' } : stageCue(now, scene, fought!))
     }
     const speed = CONFIG.speeds[latest.current.settings.speed]
     setBefore(game)
@@ -207,6 +242,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     setSettingsOpen(false)
     setRecordsOpen(false)
     setPicking(null)
+    setTeaching(false)
     setAtHome(true)
   }
 
@@ -277,7 +313,18 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
           <Exchange run={run} onBuy={(item, drop) => send({ type: 'buy', item, drop })} onLeave={() => send({ type: 'leaveExchange' })} />
         )
       case 'meet':
-        return <Meet run={run} onFight={() => send({ type: 'fight' })} />
+        if (teaching) {
+          return (
+            <FirstGuide
+              onFight={() => {
+                setTeaching(false)
+                store({ ...latest.current, learned: true })
+                send({ type: 'fight' })
+              }}
+            />
+          )
+        }
+        return <Meet run={run} onFight={() => (data.learned ? send({ type: 'fight' }) : setTeaching(true))} />
       case 'revive':
         return (
           <Revive
@@ -311,6 +358,8 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
 
   const onTap = (e: MouseEvent) => {
     wakeSound()
+    // 화면이 옛 상태였으면 누른 것은 버리고 최신 상태를 보여 준다.
+    if (catchUp()) return e.stopPropagation()
     // 키보드로 누르면 detail이 0이다.
     const on = (e.target as Element).closest('button') ?? e.target
     if (e.detail > 0 && isStray({ x: e.clientX, y: e.clientY, at: e.timeStamp, on })) e.stopPropagation()

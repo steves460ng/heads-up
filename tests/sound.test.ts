@@ -3,7 +3,7 @@ import { notesOf, type Cue } from '../src/ui/sound.ts'
 
 const all: Cue[] = [
   { cue: 'deal', count: 3 }, { cue: 'burn', amount: 0 }, { cue: 'burn', amount: 3 },
-  ...(['skill', 'flip', 'strike', 'block', 'caught', 'buy', 'revive', 'victory', 'defeat'] as const).map((cue) => ({ cue })),
+  ...(['toss', 'skill', 'flip', 'strike', 'block', 'caught', 'buy', 'revive', 'victory', 'defeat'] as const).map((cue) => ({ cue })),
   ...[0, 4, 25, 60].flatMap((damage) => [true, false].map((down): Cue => ({ cue: 'hit', damage, good: true, down }))),
 ]
 

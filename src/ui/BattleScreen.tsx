@@ -9,7 +9,7 @@ import { AUTO_SKILLS, CONFIG, isActive, STAGES, type ActiveSkillId, type AutoSki
 import { playMarks, playScore, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Strings } from '../themes/types.ts'
-import { Alarm, Brace, DownBanner, Eruption, Impact, SkillBanner, Beast, useFirst } from './effects.tsx'
+import { Alarm, Brace, DownBanner, Eruption, Impact, SkillBanner, Beast, Toss, useFirst } from './effects.tsx'
 import {
   Button, cardName, CardFace, EmptySlot, EnergyRow, Face, FlameArt, HeatRow, HpBar, ItemArt, rankName, SkillInfo, SuitArt, useSkillHold,
 } from './parts.tsx'
@@ -50,6 +50,9 @@ function standOf(b: Battle, stage: Stage, scene: Scene | null): Standing {
       return { ...common, cue: 'think', burn: scene ? { by: 'me', n: scene.myBurn ?? 0 } : undefined }
     case 'mine':
       return { ...common, cue: 'idle', burn: { by: 'me', n: scene?.myBurn ?? 0 } }
+    case 'toss':
+      return { ...common, cue: 'idle' }
+    case 'settle':
     case 'ponder':
       return { ...common, cue: 'think' }
     case 'reveal':
@@ -70,7 +73,7 @@ function standOf(b: Battle, stage: Stage, scene: Scene | null): Standing {
 }
 
 /** 상대의 남은 불꽃을 치우는 장면 */
-const CLEARS_EMBER: readonly Stage[] = ['think', 'mine', 'skill', 'strike', 'ponder']
+const CLEARS_EMBER: readonly Stage[] = ['think', 'mine', 'skill', 'strike', 'toss', 'settle', 'ponder']
 
 export function BattleScreen(props: Props) {
   const { theme, text } = useLook()
@@ -113,6 +116,9 @@ export function BattleScreen(props: Props) {
   const shaking = burned.ai === CONFIG.heat.maxBurn ? 'rumble-foe' : big || burned.player === CONFIG.heat.maxBurn ? 'rumble' : ''
   const pickOptions = picking && isSkillReady(b, picking) ? picking : null
 
+  // 내가 선공이면 동전이 날아가는 동안에도 고를 수 있다.
+  const tossing = stage === 'toss' || (stage === 'choose' && b.first === 'player' && b.street === 0 && !b.usedSkill && !b.result)
+
   let lower: ReactNode
   if (showdown) lower = <Versus battle={b} winner={winner ?? null} />
   else if (b.result) lower = <RoundResultPanel battle={b} onContinue={props.onContinue} />
@@ -145,7 +151,8 @@ export function BattleScreen(props: Props) {
         <Face who={b.opponent} stand={stand} />
         <div className="foe-info">
           <p className="line">
-            <span>{text.resources.hp}<TurnTag battle={b} who="ai" /></span>
+            <Seat battle={b} who="ai" />
+            <span>{text.resources.hp}</span>
             <span data-testid="foe-hp">{text.common.outOf(b.hp.ai, b.maxHp.ai)}</span>
           </p>
           <HpBar now={b.hp.ai} max={b.maxHp.ai} color={colors.bar.ai} />
@@ -153,7 +160,7 @@ export function BattleScreen(props: Props) {
             <div className="foe-heat">
               <HeatRow heat={b.heat.ai} />
               <span className="foe-act" aria-live="polite">
-                {stage === 'think' || stage === 'ponder' ? text.battle.foeThinking : foeActionText(foeAct, text)}
+                {stage === 'think' || stage === 'settle' || stage === 'ponder' ? text.battle.foeThinking : foeActionText(foeAct, text)}
               </span>
             </div>
             <div className="foe-cards">
@@ -180,6 +187,7 @@ export function BattleScreen(props: Props) {
         {burned.player !== null && (burned.player ? <Eruption who="player" count={burned.player} /> : <Brace who="player" />)}
         {foeShown !== null && (foeShown ? <Eruption who="ai" count={foeShown} /> : <Brace who="ai" />)}
         {stage === 'skill' && scene?.use && <SkillBanner skill={scene.use.skill} />}
+        {tossing && <Toss key={`toss${b.round}`} />}
         {hurt?.survived && <SkillBanner skill="surviveOnce" />}
         {b.hp.ai === 0 && <DownBanner />}
       </section>
@@ -237,11 +245,10 @@ function Versus({ battle: b, winner }: { battle: Battle; winner: 'player' | 'ai'
   )
 }
 
-/** 이번 라운드에 누가 먼저 행동하는지. 라운드마다 바뀌므로 새 라운드에 한 번 번쩍인다. */
-function TurnTag({ battle: b, who }: { battle: Battle; who: 'player' | 'ai' }) {
+/** 선공 동전의 자리. 선공이 아니면 빈 자리만 남겨 체력 글자가 움직이지 않는다. */
+function Seat({ battle: b, who }: { battle: Battle; who: 'player' | 'ai' }) {
   const { text } = useLook()
-  const first = b.first === who
-  return <em key={b.round} className={`turn ${first ? 'first' : ''}`}>{first ? text.battle.first : text.battle.second}</em>
+  return <span className="seat">{b.first === who && <em key={b.round} className="coin">{text.battle.first}</em>}</span>
 }
 
 function foeActionText(action: Action | null, text: Strings): string {
@@ -293,7 +300,8 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
       </div>
       <div className="mine-info">
         <p className="line">
-          <span>{text.resources.hp}<TurnTag battle={b} who="player" /></span>
+          <Seat battle={b} who="player" />
+          <span>{text.resources.hp}</span>
           <span data-testid="my-hp">{text.common.outOf(b.hp.player, b.maxHp.player)}</span>
         </p>
         <HpBar now={b.hp.player} max={b.maxHp.player} color={colors.bar.player} />
@@ -325,7 +333,7 @@ function slotsOf(skills: readonly SkillId[]): (SkillId | undefined)[] {
 /** 누구 차례이고 무엇에 답하는지 */
 function askOf(b: Battle, stage: Stage, disrupted: boolean, text: Strings): string {
   const t = text.battle
-  if (stage === 'ponder' || stage === 'open') return t.foeFirst
+  if (stage === 'toss' || stage === 'settle' || stage === 'ponder' || stage === 'open') return t.foeFirst
   if (disrupted) return t.askBurnHeld
   if (b.first !== 'ai') return t.askFirst
   return b.opened?.type === 'burn' && b.opened.amount ? t.askAnswer(b.opened.amount) : t.askAnswerHeld
@@ -340,7 +348,9 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
   const score = playScore(b.hands.player, revealedBoard(b))
   const disrupted = isHeld(b, 'player')
   const foldable = canFold(b, 'player')
-  const foldNote = foldable ? text.battle.foldDetail(foldDamage(b.heat.ai, b.street)) : text.battle.foldHeld
+  const foldCost = foldDamage(b.heat.ai, b.street)
+  const fatal = foldable && foldCost >= b.hp.player && !b.canSurvive
+  const foldNote = fatal ? text.battle.foldDown : foldable ? text.battle.foldDetail(foldCost) : text.battle.foldHeld
   return (
     <>
       <p className="line hand-line">
@@ -409,10 +419,10 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
           </Button>
         ))}
       </div>
-      <Button className="wide" surface={colors.fold} disabled={busy || !foldable} label={`${text.battle.fold}: ${foldNote}`} onClick={() => props.onAct({ type: 'fold' })}>
+      <Button className={`wide ${fatal ? 'fatal' : ''}`} surface={colors.fold} disabled={busy || !foldable} label={`${text.battle.fold}: ${foldNote}`} onClick={() => props.onAct({ type: 'fold' })}>
         <span>{text.battle.fold}</span>
         {/* 버튼이 좁아 잃을 체력만 적는다 */}
-        <span>{foldable && `${text.resources.hp} -${foldDamage(b.heat.ai, b.street)}`}</span>
+        <span>{fatal ? text.battle.foldDown : foldable && `${text.resources.hp} -${foldCost}`}</span>
       </Button>
     </>
   )

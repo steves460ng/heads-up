@@ -126,6 +126,7 @@ export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: Ski
   const [incoming, setIncoming] = useState<SkillId | null>(null)
   const isFirst = run.stage === 0
   const full = isFull(run)
+  const hurt = run.hp < CONFIG.player.maxHp
   if (incoming) {
     return <SwapSkill run={run} incoming={incoming} onDrop={(drop) => props.onPick(incoming, drop)} onBack={() => setIncoming(null)} />
   }
@@ -141,8 +142,9 @@ export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: Ski
           </Button>
         ))}
         {!isFirst && (
-          <Button surface={colors.primary} onClick={props.onRest}>
-            {run.hp < CONFIG.player.maxHp ? text.pick.rest(run.hp, hpAfterRest(run)) : text.pick.skip}
+          // 체력이 가득하면 얻는 것이 없다. '다음' 버튼처럼 보이지 않게 한다.
+          <Button surface={hurt ? colors.primary : colors.panel} onClick={props.onRest}>
+            {hurt ? text.pick.rest(run.hp, hpAfterRest(run)) : text.pick.skip}
           </Button>
         )}
       </div>
@@ -218,6 +220,24 @@ export function Meet({ run, onFight }: { run: Run; onFight: () => void }) {
           {text.meet.fight}
         </Button>
       </div>
+    </main>
+  )
+}
+
+/** 처음 하는 사람에게 첫 전투 전에 한 번만 보여 준다. */
+export function FirstGuide({ onFight }: { onFight: () => void }) {
+  const { theme, text } = useLook()
+  const t = text.settings
+  return (
+    <main className="screen first-guide">
+      <h2>{t.howTo}</h2>
+      <ol className="receipt">
+        {t.howToLines(CONFIG.heat.maxBurn).map((line) => <li key={line}>{line}</li>)}
+      </ol>
+      <p className="muted">{t.howToMore}</p>
+      <Button surface={theme.colors.primary} onClick={onFight}>
+        {text.meet.fight}
+      </Button>
     </main>
   )
 }

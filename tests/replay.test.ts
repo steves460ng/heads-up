@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Action } from '../src/core/ai.ts'
 import type { Battle } from '../src/core/battle.ts'
+import { CONFIG } from '../src/core/config.ts'
 import { newGame, step, type Game, type GameAction } from '../src/core/run.ts'
 import { parseSave, serialize, emptySave } from '../src/core/save.ts'
 import { foeAction, shownBattle, stagesOf } from '../src/ui/replay.ts'
@@ -32,6 +33,17 @@ describe('선후공 연출', () => {
     const follow = find((b) => b.first === 'ai' && !b.result)
     expect(stagesOf(act, battleOf(follow), battleOf(go(follow, act)))).toEqual(['mine', 'ponder', 'open'])
   })
+  it('상대가 새 라운드를 열면 선공 동전이 앉고 1.5초(보통 속도) 넘게 기다린 뒤 행동한다', () => {
+    const g = find((b) => b.first === 'ai' && !b.result)
+    expect(stagesOf({ type: 'fight' }, null, battleOf(g))).toEqual(['toss', 'settle', 'open'])
+    expect(CONFIG.speeds.normal.settle).toBeGreaterThanOrEqual(1500)
+    const seen = shownBattle(atMeet(0), battleOf(g), 'settle')
+    expect(seen.opened).toBeNull()
+    expect(seen.heat.ai).toBe(0)
+  })
+  it('내가 선공이면 동전을 기다리지 않고 고를 수 있다', () => {
+    expect(stagesOf({ type: 'fight' }, null, battleOf(find((b) => b.first === 'player')))).toEqual([])
+  })
   it('내가 물러나면 상대의 행동을 보여 주지 않는다', () => {
     for (const first of ['player', 'ai'] as const) {
       const g = find((b) => b.first === first && !b.result)
@@ -56,7 +68,7 @@ describe('선후공 연출', () => {
           expect(seen.hp).toEqual(old.hp)
           if (stage === 'mine' || stage === 'think') expect(seen.heat.ai).toBe(old.heat.ai)
           if (stage === 'mine') expect(foeAction(seen)).toEqual(old.opened)
-          if (stage === 'ponder') {
+          if (stage === 'toss' || stage === 'settle' || stage === 'ponder') {
             expect(seen.opened).toBeNull()
             expect(seen.heat.ai).toBe(seen.street === 0 ? now.heat.ai - (now.opened!.type === 'burn' ? now.opened!.amount : 0) : old.heat.ai)
           }

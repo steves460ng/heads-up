@@ -2,7 +2,7 @@
  * 전투 연출. 모두 자리를 차지하지 않게 겹쳐 그리므로 상태창이 움직이지 않는다.
  * 평소에는 숨어 있고 움직이는 동안에만 보인다. 움직임을 줄인 기기에서는 나오지 않는다.
  */
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Suit } from '../core/cards.ts'
 import type { SkillId } from '../core/config.ts'
 import { FlameArt, ItemArt } from './parts.tsx'
@@ -28,6 +28,22 @@ export function Eruption({ who, count }: { who: Who; count: number }) {
 export function Brace({ who }: { who: Who }) {
   const { text } = useLook()
   return <div className={`fx brace ${who}`} aria-hidden="true"><u /><u /><s /><b>{text.battle.hold}</b></div>
+}
+
+/** 새 라운드의 선공 동전. 테이블 위에서 돌다가 선공인 쪽의 자리로 날아가 앉는다. */
+export function Toss() {
+  const { text } = useLook()
+  const at = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    // 앉을 자리는 화면 모양마다 다르므로 그때 잰다.
+    const el = at.current!
+    const seat = el.closest('main')!.querySelector('.seat .coin')!.getBoundingClientRect()
+    const from = el.getBoundingClientRect()
+    el.style.setProperty('--dx', `${seat.left + seat.width / 2 - from.left - from.width / 2}px`)
+    el.style.setProperty('--dy', `${seat.top + seat.height / 2 - from.top - from.height / 2}px`)
+    el.style.setProperty('--to', `${seat.width / el.offsetWidth}`)
+  }, [])
+  return <div ref={at} className="fx toss" aria-hidden="true"><span className="coin">{text.battle.first}</span></div>
 }
 
 /** 타격. 터진 문양의 그림이, 문양의 힘이 없으면 투지가 덮친다. 솟는 장면과 할퀴는 장면으로 나뉜다. */
