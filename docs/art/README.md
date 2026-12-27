@@ -14,4 +14,4 @@
 
 `source/painted/`는 네 테마의 배경, 카드, 초상을 굽는 코드다. `npm run dev`를 켜 두고 `node docs/art/source/painted/bake.mjs 'theme=sf'`처럼 테마를 골라 실행한다. 인물의 몸짓은 같은 폴더의 `rig.html`에서 본다.
 
-`icon-concepts/`에는 앱 아이콘을 새로 그리려고 만든 시안 A, B, C와 A를 두 장으로 펼친 A2가 있다. 아직 고르지 않았고 게임에는 쓰지 않는다. `node docs/art/icon-concepts/sheet.mjs`로 비교표를 다시 만든다.
+`icon-concepts/`에는 앱 아이콘을 새로 그리려고 만든 시안 A, B, C와 A를 두 장으로 펼친 A2, 뒷장만 살짝 비치는 A3이 있다. 아직 고르지 않았고 게임에는 쓰지 않는다. `node docs/art/icon-concepts/sheet.mjs`로 비교표를 다시 만든다.

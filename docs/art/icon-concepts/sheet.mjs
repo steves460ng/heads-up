@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const uri = (path, type) => `data:${type};base64,${readFileSync(new URL(path, import.meta.url)).toString('base64')}`
 const rows = [
   ['지금', '금테 카드 위의 불꽃', uri('../../../public/apple-touch-icon.png', 'image/png'), uri('../../../public/favicon.svg', 'image/svg+xml')],
-  ...[['A', '타오르는 숨긴 카드', 'a-burning-card'], ['A2', '펼쳐 든 두 장', 'a2-fanned-cards'], ['B', '카드 뒤의 눈빛', 'b-poker-face'], ['C', '마주 선 두 얼굴', 'c-face-off']]
+  ...[['A', '타오르는 숨긴 카드', 'a-burning-card'], ['A2', '펼쳐 든 두 장', 'a2-fanned-cards'], ['A3', '살짝 비치는 둘째 장', 'a3-peeking-card'], ['B', '카드 뒤의 눈빛', 'b-poker-face'], ['C', '마주 선 두 얼굴', 'c-face-off']]
     .map(([id, name, file]) => [id, name, uri(`${file}.svg`, 'image/svg+xml')]),
 ]
 const tab = (src, dark) => `<div class="tab ${dark ? 'dark' : ''}"><img src="${src}" width="16" height="16">Heads-up</div>`
