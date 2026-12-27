@@ -17,8 +17,13 @@
   },
   "dependencies": {
     "@fontsource-variable/hahmlet": "^6.0.0",
+    "@fontsource/black-han-sans": "^6.0.0",
+    "@fontsource/black-ops-one": "^6.0.0",
     "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/do-hyeon": "^6.0.0",
     "@fontsource/gowun-dodum": "^6.0.0",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/song-myung": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.186.1"

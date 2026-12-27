@@ -6,6 +6,7 @@
 | --- | --- |
 | `prototype.png` | 프로토타입의 실제 화면 |
 | `painted.png` | 판타지의 실제 화면. 첫 화면, 상대 소개, 전투, 내가 투지 3, 상대가 투지 2 |
+| `painted-themes.png` | SF, 아포칼립스, 크툴루의 실제 화면. 상대 소개, 전투, 투지를 불태우는 순간 |
 | `full-run.png` | 판타지를 도트로 그리던 때의 실제 화면 |
 | `fantasy-expressions.png` | 게임에 들어간 판타지 10명의 표정 4가지 |
 | `sf-expressions.png`, `apocalypse-expressions.png` | 게임에 들어간 SF와 아포칼립스 10명씩의 표정 4가지 |
@@ -26,7 +27,7 @@
 
 `readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 도트에서 만든다. 족보 위력, 스킬, 테마를 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
 
-`source/painted/`는 판타지의 배경, 카드, 초상을 굽는 코드다. `npm run dev`를 켜 두고 `node docs/art/source/painted/bake.mjs`를 실행한다. 인물의 몸짓은 같은 폴더의 `rig.html`에서 본다.
+`source/painted/`는 네 테마의 배경, 카드, 초상을 굽는 코드다. `npm run dev`를 켜 두고 `node docs/art/source/painted/bake.mjs 'theme=sf'`처럼 테마를 골라 실행한다. 인물의 몸짓은 같은 폴더의 `rig.html`에서 본다.
 
 `source/`의 나머지는 이미지를 그린 Python 코드다. 얼굴의 도트 좌표와 색을 옮길 때 참고한다.
 

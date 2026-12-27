@@ -10,6 +10,8 @@ export interface StageKit {
   backdrop: (who: string) => string
   table: string
   cardBack: string
+  /** 식탁 테두리의 색 */
+  edge?: string
 }
 /** 인물을 담을 자리. 화면의 위아래 px, 옆으로 비키는 정도(폭의 비율), 가까이 당기는지 */
 export interface Shot {
@@ -84,7 +86,7 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
   const table = new THREE.Mesh(new THREE.CircleGeometry(RADIUS, 72), new THREE.MeshBasicMaterial({ map: load(kit.table) }))
   table.rotation.x = -P / 2
   table.position.set(0, TABLE, BRINK + RADIUS)
-  const edge = new THREE.Mesh(new THREE.TorusGeometry(RADIUS, 0.09, 8, 96), new THREE.MeshBasicMaterial({ color: '#5b3d1f' }))
+  const edge = new THREE.Mesh(new THREE.TorusGeometry(RADIUS, 0.09, 8, 96), new THREE.MeshBasicMaterial({ color: kit.edge ?? '#5b3d1f' }))
   edge.rotation.x = -P / 2
   edge.position.copy(table.position)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.2), new THREE.MeshBasicMaterial({ map: shade(), transparent: true, depthWrite: false }))

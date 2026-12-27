@@ -1,6 +1,6 @@
 /** 인물이 함께 쓰는 손과 몸의 틀. 부위마다 관절을 원점으로 두고 따로 빚는다. 얼굴은 +z를 본다. */
-import { cap, ell, mesh, tor, tube, type Parts } from '../../../../stage/sculpt.ts'
-import type { Figure, Rig } from '../../../../stage/types.ts'
+import { cap, ell, mesh, tor, tube, type Parts } from '../../../stage/sculpt.ts'
+import type { Figure, Rig } from '../../../stage/types.ts'
 
 type Node = [number, number, number, number]
 export interface HandLook {

@@ -1,5 +1,5 @@
 import { box, cap, ell, tor, tube } from '../../../../stage/sculpt.ts'
-import { figure } from './body.ts'
+import { figure } from '../../../common/painted/body.ts'
 
 const P = Math.PI
 const sub = { op: 'sub' } as const, paint = { op: 'paint' } as const

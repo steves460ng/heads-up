@@ -312,6 +312,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     '--pace': CONFIG.speeds[data.settings.speed].pace,
     marginLeft: theme.painted ? undefined : `${unit.left}px`,
     color: colors.text,
+    ...theme.painted?.skin,
   } as CSSProperties
   return (
     <LookProvider theme={theme} lang={lang}>

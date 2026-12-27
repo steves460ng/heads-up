@@ -2,28 +2,42 @@
 @import '@fontsource-variable/hahmlet/index.css';
 @import '@fontsource/gowun-dodum/400.css';
 @import '@fontsource/cinzel/latin-900.css';
+@import '@fontsource/do-hyeon/400.css';
+@import '@fontsource/orbitron/latin-900.css';
+@import '@fontsource/black-han-sans/400.css';
+@import '@fontsource/black-ops-one/latin-400.css';
+@import '@fontsource/song-myung/400.css';
 
 .painted {
+  /* 테마마다 다른 값은 themes/<테마>/painted/index.ts의 skin이 덮어쓴다 */
   --ink: #f3e6cb;
   --oak: #120a08;
   --brass: #c8913f;
+  --hearth: #3a2216;
+  --panel: #1d120d;
+  --edge: #6b4a22;
+  --plate: linear-gradient(#4a3020, #2a1810);
+  --frame: #f6d999 #b67d35 #6e4519 #d8a652;
+  --unlit: #3b2a22;
   /* 주황은 내 투지에만 쓴다. 상대 투지는 --foe, 인물마다 다르다. */
   --fire: #ff8a2a;
   --disp: 'Hahmlet Variable', 'Nanum Myeongjo', serif;
   --num: Cinzel, 'Hahmlet Variable', serif;
+  --synth: auto;
 
   position: relative;
   isolation: isolate;
   overflow-x: clip;
-  background: radial-gradient(120% 60% at 50% 0, #3a2216, var(--oak) 75%);
+  background: radial-gradient(120% 60% at 50% 0, var(--hearth), var(--oak) 75%);
   font: 16px/1.45 'Gowun Dodum', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-synthesis-weight: var(--synth);
 
   .stage {
     position: absolute; z-index: -1; inset: 0 0 auto; height: 100dvh; overflow: hidden; visibility: hidden;
     background: #0b0f12 center 30% / cover;
   }
   .stage.on { visibility: visible; }
-  .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a0707e6 20px, #0a070790 70px, #0a070700 130px), linear-gradient(0deg, var(--oak) 6%, #120a08c0 34%, #120a0800 60%); }
+  .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a0707e6 20px, #0a070790 70px, #0a070700 130px), linear-gradient(0deg, var(--oak) 6%, color-mix(in srgb, var(--oak) 75%, transparent) 34%, transparent 60%); }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .stage canvas.ready { opacity: 1; transition: opacity .35s; }
   .stand { position: relative; width: 100%; min-height: 0; }
@@ -56,22 +70,22 @@
 
   .item-art { width: 34px; height: 34px; stroke: #150a08; stroke-width: .8; paint-order: stroke; }
   .flame-art { width: 21px; height: 25px; fill: var(--fire); stroke: #5a1606; stroke-width: 1.5; }
-  .flame-art path + path { fill: #fff3c4; stroke: none; }
+  .flame-art path + path { fill: #fff3c4; fill-rule: evenodd; stroke: none; }
   .suit-art { display: block; flex: none; width: 48px; height: 48px; border: 3px solid; border-radius: 50%; background: center 30% / cover; }
   .portrait { width: 88px; height: 88px; border: 2px solid var(--brass); border-radius: 5px 16px 5px 16px; }
 
   /* --- 카드 --- */
   /* 여기에 filter를 쓰면 입체가 납작해져 뒷면이 보이지 않는다. 그림자는 앞뒷면에 준다 */
   .card { --w: 58px; position: relative; flex: none; width: var(--w); aspect-ratio: 5 / 7; transform-style: preserve-3d; }
-  .card > span { box-shadow: 0 4px 4px #000a; position: absolute; inset: 0; overflow: hidden; border: calc(var(--w) * .045) solid; border-color: #f6d999 #b67d35 #6e4519 #d8a652; border-radius: calc(var(--w) * .085); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .card > span { box-shadow: 0 4px 4px #000a; position: absolute; inset: 0; overflow: hidden; border: calc(var(--w) * .045) solid; border-color: var(--frame); border-radius: calc(var(--w) * .085); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .card-rear { transform: rotateY(180deg); }
   .card-front::after { content: ''; position: absolute; inset: auto 0 0; height: 11%; background: var(--suit); border-top: 1px solid #1a0d08; }
   .card-front b { position: absolute; left: .12em; top: 0; font: 900 calc(var(--w) * .5)/1 var(--num); letter-spacing: -.07em; color: #fff3d6; -webkit-text-stroke: calc(var(--w) * .085) #150a08; paint-order: stroke fill; }
   .card.marked .card-front { box-shadow: 0 0 0 2.5px var(--mark), 0 0 12px 3px var(--mark); }
   .card.unused .card-front img { filter: grayscale(.8) brightness(.45); }
-  .card.unused .card-front b { color: #c4ab86; }
-  .card.slot { border: 2px dashed #e0b06a80; border-radius: 6px; background: #120a0880; }
+  .card.unused .card-front b { color: var(--muted); }
+  .card.slot { border: 2px dashed color-mix(in srgb, var(--brass) 60%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--oak) 50%, transparent); }
 
   /* --- 전투: 줄마다 높이를 고정해 결과가 나와도 자리가 움직이지 않는다. 남는 높이는 인물이 쓴다 --- */
   .battle {
@@ -84,18 +98,18 @@
 
   .foe { position: relative; display: flex; flex-direction: column-reverse; min-height: 0; }
   .foe .stand { flex: 1; }
-  .hp-bar { position: relative; height: 20px; background: #1b0a09; border: 2px solid #6b4a22; border-radius: 9px 3px; overflow: hidden; }
+  .hp-bar { position: relative; height: 20px; background: #140b0b; border: 2px solid var(--edge); border-radius: 9px 3px; overflow: hidden; }
   .hp-bar i { position: absolute; inset: 0; transform-origin: 0 0; background: linear-gradient(#ffffff40, #0000 50%, #0005), var(--bar); transition: transform .35s; }
   .hp-bar .lost { background: #fff0c8; transition: transform .7s .45s; }
   /* 체력 숫자는 막대 위에 겹친다 */
   .foe-info > .line, .mine-info > .line:first-child { position: relative; z-index: 1; height: 20px; margin-bottom: -20px; padding: 0 9px; font: 800 13px/20px var(--disp); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
   .foe-heat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 26px; font-size: 14px; text-shadow: 0 1px 3px #000; }
-  .foe-heat > span:first-child { color: var(--foe) !important; }
+  .foe-heat > span:first-child { color: color-mix(in srgb, var(--foe) 60%, #fff) !important; }
   .foe-act { min-width: 82px; text-align: right; white-space: nowrap; font-weight: 700; }
   .heat-row { display: flex; gap: 1px; max-width: 200px; }
   .flame { flex: 1 1 0; }
   .flame .flame-art { width: 100%; height: 20px; }
-  .flame:not(.lit) .flame-art { fill: #3b2a22; stroke: #120a08; }
+  .flame:not(.lit) .flame-art { fill: var(--unlit); stroke: var(--oak); }
   .flame:not(.lit) path + path { fill: none; }
   .foe .flame.lit .flame-art { fill: var(--foe); stroke: #1a0d10; }
   .foe .flame.lit path + path { fill: #fff; }
@@ -127,9 +141,9 @@
   .skills { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .skills :is(.button, .auto) {
     display: grid; grid-template-columns: 26px minmax(0, 1fr); align-content: center; gap: 0 5px; width: 100%; height: 62px; min-height: 0; padding: 3px 5px; text-align: left;
-    background: linear-gradient(#4a3020, #2a1810); border: 2px solid var(--brass); border-radius: 4px 14px; box-shadow: none; color: var(--ink) !important; font: 12px/1.25 'Gowun Dodum', sans-serif;
+    background: var(--plate); border: 2px solid var(--brass); border-radius: 4px 14px; box-shadow: none; color: var(--ink) !important; font: 12px/1.25 'Gowun Dodum', sans-serif;
   }
-  .skills .auto { background: #1d120dd0; border-style: dotted; }
+  .skills .auto { background: color-mix(in srgb, var(--panel) 82%, transparent); border-style: dotted; }
   .skills .button:disabled { opacity: .5; pointer-events: none; }
   .skills .item-art { grid-row: 1 / 4; width: 26px; height: 26px; align-self: center; }
   .skills :is(.button, .auto) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -153,10 +167,10 @@
   .mini-card b { font: 900 28px/1 var(--num); }
   .mini-card .suit-art { width: 36px; height: 36px; }
 
-  .receipt { padding: 10px 14px; border: 2px solid #6b4a22; border-radius: 5px 16px; background: #1d120de6 !important; }
+  .receipt { padding: 10px 14px; border: 2px solid var(--edge); border-radius: 5px 16px; background: color-mix(in srgb, var(--panel) 90%, transparent) !important; }
   .round-title { text-align: center; white-space: nowrap; font-size: 22px; }
   .lower .receipt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 5px; padding: 0; border: 0; background: none !important; }
-  .lower .receipt .item { gap: 5px; padding: 1px 8px; background: #1d120de6; border: 1px solid #6b4a22; border-radius: 12px; font-size: 13px; white-space: nowrap; }
+  .lower .receipt .item { gap: 5px; padding: 1px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--edge); border-radius: 12px; font-size: 13px; white-space: nowrap; }
   .lower .receipt .total { padding: 0 12px; border-color: var(--brass) !important; }
   .total strong { font: 900 22px/1.2 var(--num); }
   .note { flex-basis: 100%; text-align: center; line-height: 1.3; }
@@ -194,7 +208,7 @@
   .big-hit .hurt { font-size: 124px; }
   .alarm { inset-inline: 0; top: 13%; text-align: center; }
   .alarm b { display: inline-block; font: 900 110px/1 var(--num); color: #ff5a3a; -webkit-text-stroke: 14px #150a08; paint-order: stroke fill; }
-  .banner { inset: 6px -12px; display: flex; align-items: center; justify-content: center; gap: 14px; border-block: 2px solid; visibility: hidden; background: linear-gradient(90deg, transparent, #120a08f2 18% 82%, transparent) !important; }
+  .banner { inset: 6px -12px; display: flex; align-items: center; justify-content: center; gap: 14px; border-block: 2px solid; visibility: hidden; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oak) 95%, transparent) 18% 82%, transparent) !important; }
   .banner > * { visibility: inherit; }
   .banner .item-art { width: 46px; height: 46px; }
 
@@ -222,7 +236,7 @@
   .row-head > :first-child { font: 800 17px/1.3 var(--disp); }
   .row-head > :last-child:not(:first-child) { flex: none; }
   .button.row, .row.incoming { flex-direction: row; gap: 12px; min-height: 84px; padding: 10px 12px; border-radius: 5px 16px; }
-  .row.incoming { display: flex; align-items: center; border: 3px solid; background: #1d120d; }
+  .row.incoming { display: flex; align-items: center; border: 3px solid; background: var(--panel); }
   .levels > section { width: 100%; margin-bottom: 18px; }
   .levels .big { flex: none; width: 26px; font-family: var(--num); }
   .exchange-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%; margin-top: 12px; text-align: left; }
@@ -245,7 +259,9 @@
     .skills :is(.button, .auto) .item-art + span { grid-area: 1 / 1 / 2 / -1; font-size: 13px; letter-spacing: -.02em; }
     .skills :is(.button, .auto) span ~ span { grid-column: 2; }
     .choice .button { padding-inline: 1px; font-size: 12.5px; letter-spacing: -.03em; }
-    .burns .button, .lower:has(.burns) > .wide { font-size: 14px; }
+    .burns .button { font-size: 14px; }
+    .burns .button:lang(en) { font-size: 12.5px; }
+    .lower:has(.burns) > .wide { font-size: 12.5px; }
   }
 
   @media (min-width: 900px) {

@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { SUITS } from '../src/core/cards.ts'
 import { OPPONENTS, SKILLS } from '../src/core/config.ts'
-import { ACTORS } from '../src/themes/fantasy/painted/actors.ts'
-import { painted } from '../src/themes/fantasy/painted/index.ts'
+import type { Actor } from '../src/stage/types.ts'
+import { THEMES } from '../src/themes/index.ts'
 
 /** 색상환에서의 각도(0~360) */
 function hue(hex: string): number {
@@ -14,16 +14,20 @@ function hue(hex: string): number {
   return (h * 60 + 360) % 360
 }
 
-describe('그린 테마', () => {
+const ACTORS = import.meta.glob<{ ACTORS: Record<string, Actor> }>('../src/themes/*/painted/actors.ts', { eager: true })
+
+describe.each(THEMES)('그린 테마 $id', ({ id, painted: maybe }) => {
+  const painted = maybe!, actors = ACTORS[`../src/themes/${id}/painted/actors.ts`]!.ACTORS
+
   it('쓰는 그림이 모두 있다', () => {
     const urls = [painted.cardBack, ...SUITS.map((s) => painted.suits[s].art), ...OPPONENTS.flatMap((who) => [painted.backdrop(who), painted.portrait(who)])]
     expect(urls.filter((url) => !existsSync(fileURLToPath(url)))).toEqual([])
-    expect(SKILLS.filter((s) => !painted.icons[s]?.length)).toEqual([])
+    expect(([...SKILLS, 'safeFirstAdd', 'fullEnergy'] as const).filter((s) => !painted.icons[s]?.length)).toEqual([])
   })
 
   it('상대 투지의 색은 내 투지의 주황과 헷갈리지 않는다', () => {
     for (const who of OPPONENTS) {
-      for (const color of [painted.flame[who], ACTORS[who]!.light.fire]) {
+      for (const color of [painted.flame[who], actors[who]!.light.fire]) {
         const gap = Math.abs(hue(color as string) - hue('#ff8a2a'))
         expect(Math.min(gap, 360 - gap), `${who} ${color}`).toBeGreaterThan(25)
       }

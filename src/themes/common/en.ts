@@ -36,7 +36,7 @@ export function enStrings(own: Own): Strings {
       changeSuit: { name: own.skills.changeSuit, short: 'New suit', description: (n) => `While up to ${n} table cards are out, change the suit of one card in your hand.` },
       swapCard: { name: own.skills.swapCard, short: 'New card', description: (n) => `While up to ${n} table cards are out, discard one card in your hand and draw a new one.` },
       peekCard: { name: own.skills.peekCard, short: 'See 1 card', description: () => 'See one of the foe\'s cards for this round. They will not notice.' },
-      extraDamage: { name: own.skills.extraDamage, short: 'More damage', description: (n) => `Win a showdown: +${n} damage` },
+      extraDamage: { name: own.skills.extraDamage, short: 'Hit harder', description: (n) => `Win a showdown: +${n} damage` },
       reduceDamage: { name: own.skills.reduceDamage, short: 'Less damage', description: (n) => `Lose a showdown: take 1/${n} less damage` },
       foldBonus: { name: own.skills.foldBonus, short: 'On retreat', description: (n) => `When the foe retreats: +${n} damage` },
       healOnWin: { name: own.skills.healOnWin, short: 'Win to heal', description: (n) => `Win a showdown: restore ${hp} equal to 1/${n} of your damage` },
