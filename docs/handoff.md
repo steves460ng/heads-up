@@ -69,6 +69,8 @@
 | [30](https://github.com/steves460ng/heads-up/pull/30) | 게임 안에서 테마를 바꾸면 3D 인물 대신 초상만 나오던 문제를 고침 |
 | [31](https://github.com/steves460ng/heads-up/pull/31) | README의 족보와 스킬 일람표를 새 그림으로 바꿈 |
 | [32](https://github.com/steves460ng/heads-up/pull/32) | 예전 도트 코드, 그림, 글꼴을 지우고 파비콘을 새로 그림 |
+| [33](https://github.com/steves460ng/heads-up/pull/33) | 자동 플레이로 찾은 버그를 고침 |
+| [34](https://github.com/steves460ng/heads-up/pull/34) | 휴대폰 가로 화면 배치 |
 
 확인한 것:
 
