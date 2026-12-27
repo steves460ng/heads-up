@@ -71,6 +71,7 @@
 | [32](https://github.com/steves460ng/heads-up/pull/32) | 예전 도트 코드, 그림, 글꼴을 지우고 파비콘을 새로 그림 |
 | [33](https://github.com/steves460ng/heads-up/pull/33) | 자동 플레이로 찾은 버그를 고침 |
 | [34](https://github.com/steves460ng/heads-up/pull/34) | 휴대폰 가로 화면 배치 |
+| [35](https://github.com/steves460ng/heads-up/pull/35) | 난이도 선택과 거래소의 가로 배치 |
 
 확인한 것:
 

@@ -324,6 +324,8 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId
             </div>
           )
         })}
+      </div>
+      <div className="menu leave">
         <p className="muted">{text.exchange.rule(CONFIG.exchange.minHpAfter)}</p>
         <Button surface={colors.primary} onClick={props.onLeave}>
           {text.exchange.leave}
