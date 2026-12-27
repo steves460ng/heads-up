@@ -1,70 +1,45 @@
 /**
  * README의 족보와 스킬 일람표를 만든다. 저장소 맨 위에서 `node docs/art/source/readme.ts`
  * 이름, 수치, 그림을 모두 게임에서 가져오므로 규칙이나 테마를 바꾸면 다시 실행하기만 하면 된다.
+ * 그림은 브라우저로 찍는다. Playwright와 Chromium이 있어야 한다. 카드 모양은 src/ui/painted.css의 .card와 같다.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { crc32, deflateSync } from 'node:zlib'
+import { createRequire } from 'node:module'
 import type { Rank, Suit } from '../../../src/core/cards.ts'
 import { CONFIG, isActive, RARE_SKILL, SKILLS, type HandCategory, type SkillId } from '../../../src/core/config.ts'
 import { CATEGORIES, handScore, madeCards, scoreCategory } from '../../../src/core/hand.ts'
 import { THEMES } from '../../../src/themes/index.ts'
-import type { FaceRank, Pix, Theme } from '../../../src/themes/types.ts'
-import { DIGITS } from '../../../src/ui/digits.ts'
+import type { FaceRank, Theme } from '../../../src/themes/types.ts'
 
 const ROOT = new URL('../../../', import.meta.url)
 const DIR = 'docs/art/readme'
 
-/** 도트 판. 빈칸은 투명하다. */
-class Canvas {
-  readonly dots: (string | undefined)[]
-  readonly width: number
-  readonly height: number
-  constructor(width: number, height: number) {
-    this.width = width
-    this.height = height
-    this.dots = Array(width * height)
-  }
-  rect(x: number, y: number, w: number, h: number, color: string | undefined) {
-    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.dots[j * this.width + i] = color
-  }
-  pix(x: number, y: number, { rows, colors }: Pix, color = '#ffffff') {
-    rows.forEach((row, j) =>
-      [...row].forEach((dot, i) => dot !== '.' && this.rect(x + i, y + j, 1, 1, colors[dot] ?? color)),
-    )
-  }
-  /** 네 귀퉁이를 한 도트씩 깎는다. */
-  notch(x: number, y: number, w: number, h: number) {
-    for (const i of [x, x + w - 1]) for (const j of [y, y + h - 1]) this.rect(i, j, 1, 1, undefined)
-  }
-  save(file: string, scale: number) {
-    const w = this.width * scale
-    const raw = Buffer.alloc((w * 4 + 1) * this.height * scale)
-    for (let y = 0, at = 0; y < this.height * scale; y++) {
-      at++
-      for (let x = 0; x < w; x++, at += 4) {
-        const color = this.dots[Math.floor(y / scale) * this.width + Math.floor(x / scale)]
-        if (color) raw.writeUInt32BE(parseInt(`${color.slice(1)}ff`, 16), at)
-      }
-    }
-    const head = Buffer.alloc(13)
-    head.writeUInt32BE(w, 0)
-    head.writeUInt32BE(this.height * scale, 4)
-    head.set([8, 6], 8)
-    const chunk = (type: string, data: Buffer) => {
-      const body = Buffer.concat([Buffer.from(type), data])
-      const size = Buffer.alloc(4)
-      const crc = Buffer.alloc(4)
-      size.writeUInt32BE(data.length)
-      crc.writeUInt32BE(crc32(body))
-      return Buffer.concat([size, body, crc])
-    }
-    const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-    writeFileSync(
-      new URL(`${DIR}/${file}`, ROOT),
-      Buffer.concat([signature, chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]),
-    )
-  }
+const { chromium } = createRequire(import.meta.url)('playwright')
+const browser = await chromium.launch()
+const sheet = await browser.newPage({ deviceScaleFactor: 2 })
+
+const inline = (url: string | URL, type: string) => `data:${type};base64,${readFileSync(new URL(url)).toString('base64')}`
+/** HTML 조각을 바탕이 투명한 PNG로 찍는다. */
+async function shoot(file: string, html: string) {
+  await sheet.setContent(`<style>${STYLE}</style>${html}`)
+  await sheet.evaluate('Promise.all([document.fonts.load("900 20px Cinzel"), ...[...document.images].map((i) => i.decode())])')
+  const png: Buffer = await sheet.locator('#art').screenshot({ omitBackground: true })
+  writeFileSync(new URL(`${DIR}/${file}`, ROOT), png)
 }
+
+const STYLE = `
+  @font-face { font-family: Cinzel; font-weight: 900; src: url(${inline(new URL('node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2', ROOT), 'font/woff2')}); }
+  body { margin: 0; }
+  .hand { --w: 49px; display: flex; justify-content: space-between; box-sizing: border-box; width: 296px; padding: 5px; }
+  .card { position: relative; box-sizing: border-box; width: var(--w); aspect-ratio: 5 / 7; overflow: hidden; border: calc(var(--w) * .045) solid; border-color: #f6d999 #b67d35 #6e4519 #d8a652; border-radius: calc(var(--w) * .085); }
+  .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .card::after { content: ''; position: absolute; inset: auto 0 0; height: 11%; background: var(--suit); border-top: 1px solid #1a0d08; }
+  .card b { position: absolute; left: .12em; top: 0; font: 900 calc(var(--w) * .5)/1 Cinzel; letter-spacing: -.07em; color: #fff3d6; -webkit-text-stroke: calc(var(--w) * .085) #150a08; paint-order: stroke fill; }
+  .made { box-shadow: 0 0 0 1px #150a08, 0 0 0 4px var(--mark), 0 0 0 5px #150a08; }
+  .rest { opacity: .4; }
+  .tile { display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; overflow: hidden; border-bottom: 4px solid; border-radius: 4px 12px; }
+  .tile svg { width: 36px; height: 36px; stroke: #150a08; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
+`
 
 const SUIT: Record<string, Suit> = { d: 'damage', r: 'resource', h: 'heal', x: 'disrupt' }
 /** 예시 다섯 장 */
@@ -88,40 +63,22 @@ function example(hand: HandCategory) {
   return cards.map((card, i) => ({ ...card, made: made.includes(i) }))
 }
 
-const CARD = { w: 28, h: 38, gap: 2 }
 function drawHand(theme: Theme, hand: HandCategory) {
-  const { card, rank: ink } = theme.colors
-  const art = new Canvas(CARD.w * 5 + CARD.gap * 4, CARD.h)
-  example(hand).forEach(({ rank, suit, made }, i) => {
-    const x = i * (CARD.w + CARD.gap)
-    if (made) {
-      art.rect(x, 0, CARD.w, CARD.h, theme.colors.accent)
-      art.rect(x + 2, 2, CARD.w - 4, CARD.h - 4, theme.colors.background)
-      art.rect(x + 3, 3, CARD.w - 6, CARD.h - 6, card.base)
-    } else {
-      art.rect(x, 0, CARD.w, CARD.h, card.base)
-      art.rect(x, CARD.h - 1, CARD.w, 1, card.edge)
-    }
-    const number = rank >= 11 ? theme.art.ranks[rank as FaceRank] : DIGITS[rank as Exclude<Rank, FaceRank>]
-    const symbol = theme.art.suits[suit]
-    art.pix(x + Math.floor((CARD.w - number.rows[0]!.length) / 2), 4, number, ink[suit])
-    art.pix(x + (CARD.w - symbol.rows[0]!.length) / 2, 19, symbol)
-    // 족보와 상관없는 카드는 바둑판으로 비워 흐리게 보인다
-    if (!made) for (let y = 0; y < CARD.h; y++) for (let k = y % 2; k < CARD.w; k += 2) art.rect(x + k, y, 1, 1, undefined)
-    art.notch(x, 0, CARD.w, CARD.h)
+  const cards = example(hand).map(({ rank, suit, made }) => {
+    const { art, color } = theme.painted!.suits[suit]
+    const number = rank >= 11 ? theme.text.ko.ranks[rank as FaceRank] : rank
+    return `<div class="card ${made ? 'made' : 'rest'}" style="--suit:${color}"><img src="${inline(art, 'image/webp')}"><b>${number}</b></div>`
   })
-  art.save(`hand-${hand}.png`, 4)
+  return shoot(`hand-${hand}.png`, `<div id="art" class="hand" style="--mark:${theme.colors.accent}">${cards.join('')}</div>`)
 }
 
-const TILE = { w: 24, h: 22 }
 function drawSkill(theme: Theme, skill: SkillId) {
-  const icon = theme.art.skills[skill]
-  const art = new Canvas(TILE.w, TILE.h)
-  art.rect(0, 0, TILE.w, TILE.h, theme.colors.panel.base)
-  art.rect(0, TILE.h - 2, TILE.w, 2, theme.colors.skills[skill].base)
-  art.pix((TILE.w - icon.rows[0]!.length) / 2, Math.floor((TILE.h - 2 - icon.rows.length) / 2), icon)
-  art.notch(0, 0, TILE.w, TILE.h)
-  art.save(`skill-${theme.id}-${skill}.png`, 4)
+  const { base } = theme.colors.skills[skill], { panel } = theme.colors
+  const paths = theme.painted!.icons[skill].map(([d, fill]) => `<path d="${d}" fill="${fill ?? base}"/>`)
+  return shoot(
+    `skill-${theme.id}-${skill}.png`,
+    `<div id="art" class="tile" style="background:linear-gradient(${panel.base},${panel.shade});border-color:${base}"><svg viewBox="0 0 32 32">${paths.join('')}</svg></div>`,
+  )
 }
 
 const image = (file: string, width: number, alt = '') => `<img src="${DIR}/${file}" width="${width}" alt="${alt}">`
@@ -170,8 +127,9 @@ function nameTable() {
 
 rmSync(new URL(DIR, ROOT), { recursive: true, force: true })
 mkdirSync(new URL(DIR, ROOT), { recursive: true })
-for (const hand of CATEGORIES) drawHand(main, hand)
-for (const theme of THEMES) for (const skill of SKILLS) drawSkill(theme, skill)
+for (const hand of CATEGORIES) await drawHand(main, hand)
+for (const theme of THEMES) for (const skill of SKILLS) await drawSkill(theme, skill)
+await browser.close()
 
 const readme = new URL('README.md', ROOT)
 let page = readFileSync(readme, 'utf8')

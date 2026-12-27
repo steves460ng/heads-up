@@ -25,7 +25,7 @@
 
 파비콘(`public/favicon.svg`, `favicon.png`, `apple-touch-icon.png`)은 `source/favicon.py`가 만든다. pillow만 있으면 된다.
 
-`readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 도트에서 만든다. 족보 위력, 스킬, 테마를 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
+`readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 카드 그림, 아이콘에서 만든다. 그림을 찍을 때 Playwright와 Chromium을 쓴다. 족보 위력, 스킬, 테마, 카드 그림을 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
 
 `source/painted/`는 네 테마의 배경, 카드, 초상을 굽는 코드다. `npm run dev`를 켜 두고 `node docs/art/source/painted/bake.mjs 'theme=sf'`처럼 테마를 골라 실행한다. 인물의 몸짓은 같은 폴더의 `rig.html`에서 본다.
 

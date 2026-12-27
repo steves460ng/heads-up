@@ -67,6 +67,7 @@
 | [28](https://github.com/steves460ng/heads-up/pull/28) | 판타지를 붓질 화풍과 3D 인물로 바꿈 |
 | [29](https://github.com/steves460ng/heads-up/pull/29) | SF, 아포칼립스, 크툴루도 붓질 화풍과 3D 인물로 바꿈 |
 | [30](https://github.com/steves460ng/heads-up/pull/30) | 게임 안에서 테마를 바꾸면 3D 인물 대신 초상만 나오던 문제를 고침 |
+| [31](https://github.com/steves460ng/heads-up/pull/31) | README의 족보와 스킬 일람표를 새 그림으로 바꿈 |
 
 확인한 것:
 
@@ -122,7 +123,7 @@ npm run sim -- 1000 1
 - 배포는 GitHub Actions의 `deploy.yml`을 직접 실행할 때만 된다. main에 병합해도 자동으로 배포되지 않는다.
 - PR에 걸린 자동 검사가 없다. 테스트와 빌드를 직접 돌려야 한다.
 - 테마는 이름, 그림, 색, 문구만 정한다. 스킬 효과와 수치는 모든 테마가 같다. 새 테마는 `src/themes/`에 폴더를 만들고 `index.ts`에 더하면 되고, 빠진 것은 타입 오류로 드러난다.
-- 족보 위력, 스킬, 테마를 바꾸면 `node docs/art/source/readme.ts`로 README의 일람표를 다시 만든다.
+- 족보 위력, 스킬, 테마, 카드 그림을 바꾸면 `node docs/art/source/readme.ts`로 README의 일람표를 다시 만든다.
 - 화면 점검에 쓴 Playwright 스크립트는 저장소에 없다. 화면을 바꾸면 360px 폭과 두 언어로 새로 확인한다.
 
 ## 참고
