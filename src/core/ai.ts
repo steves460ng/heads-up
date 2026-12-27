@@ -31,8 +31,10 @@ export interface AiView {
   mustHold: boolean
   myHeat: number
   foeHeat: number
-  /** 선후공 시험판: 이번 라운드에 상대가 투지를 골라 공개한 횟수. 동시에 고르면 null */
+  /** 이번 라운드에 상대가 스스로 투지를 골라 공개한 횟수. 동시에 고르면 null */
   foeChoices: number | null
+  /** 상대가 이번 라운드의 선공인가 */
+  foeLeads: boolean
   myHp: number
   foeHp: number
   memory: Memory
@@ -148,7 +150,7 @@ const playNow = (hand: readonly Card[], board: readonly Card[]) =>
   }))
 
 /**
- * 선후공 시험판: 상대가 이번 라운드에 태운 투지가 평소보다 얼마나 많은가. 양수면 강한 패, 음수면 약한 패의 낌새다.
+ * 상대가 이번 라운드에 태운 투지가 평소보다 얼마나 많은가. 양수면 강한 패, 음수면 약한 패의 낌새다.
  * 늘 세게 태우는 상대라면 평소 값이 올라가 겁먹지 않는다. 얼마나 믿을지는 성격(fear)이 정한다.
  */
 export function readTell(view: HabitView, fear: number): number {
@@ -158,12 +160,12 @@ export function readTell(view: HabitView, fear: number): number {
   return Math.round(((view.foeHeat * 100 - usualBurn(view) * choices) * weight * (fearBase + fear)) / 10000)
 }
 
-type HabitView = Pick<AiView, 'foeChoices' | 'foeHeat' | 'memory' | 'board'>
+type HabitView = Pick<AiView, 'foeChoices' | 'foeLeads' | 'foeHeat' | 'memory'>
 
 /** 상대가 지금 자리에서 한 번에 태우는 투지의 평소 값(0.01 단위). 처음에는 보통 상대로 보고 라운드마다 고쳐 간다. */
-export function usualBurn({ foeChoices, memory, board }: HabitView): number {
+export function usualBurn({ foeLeads, memory }: HabitView): number {
   const { usualBurn: first, usualChoices } = CONFIG.ai.tell
-  const seat = (foeChoices ?? 0) > STREETS.indexOf(board.length) ? 'lead' : 'follow'
+  const seat = foeLeads ? 'lead' : 'follow'
   const seen = memory.habit?.[seat] ?? { choices: 0, heat: 0 }
   return Math.round((seen.heat * 100 + first * usualChoices) / (seen.choices + usualChoices))
 }

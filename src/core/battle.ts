@@ -118,13 +118,14 @@ function remember(b: Battle): Memory {
 }
 
 /** 플레이어가 자리마다 투지를 얼마나 태우는지. 모두 화면에 공개된 것이다. */
-function rememberHabit({ first, street, heat, memory }: Battle, result: RoundResult) {
+function rememberHabit(b: Battle, result: RoundResult) {
+  const { first, heat, memory } = b
   const seat = first === 'player' ? 'lead' : 'follow'
   const finished = result.kind === 'showdown' || result.kind === 'tie'
   const acted = finished || (first === 'player' && result.kind === 'fold' && result.loser === 'ai')
   const old = memory.habit ?? { lead: { choices: 0, heat: 0 }, follow: { choices: 0, heat: 0 } }
   const burned = heat.player - leadHeat(first, 'player')
-  return { ...old, [seat]: { choices: old[seat].choices + street + (acted ? 1 : 0), heat: old[seat].heat + burned } }
+  return { ...old, [seat]: { choices: old[seat].choices + freeChoices(b, 'player', acted), heat: old[seat].heat + burned } }
 }
 
 function dealRound(b: Battle, who?: Personality): Battle {
@@ -268,6 +269,10 @@ export function useSkill(b: Battle, use: SkillUse): Battle {
 
 // --- 행동 ---
 
+/** 이번 라운드에 스스로 고른 횟수. 방해받아 참을 수밖에 없던 선택은 약하다는 낌새가 아니므로 세지 않는다. */
+export const freeChoices = (b: Battle, side: Side, acted: boolean) =>
+  Math.max(0, b.street + (acted ? 1 : 0) - (b.held === side ? 1 : 0))
+
 /** AI에게 넘길 정보만 골라 담는다. */
 export function aiView(b: Battle): AiView {
   return {
@@ -277,7 +282,8 @@ export function aiView(b: Battle): AiView {
     mustHold: isHeld(b, 'ai'),
     myHeat: b.heat.ai,
     foeHeat: b.heat.player,
-    foeChoices: b.first ? b.street + (b.first === 'player' ? 1 : 0) : null,
+    foeChoices: b.first ? freeChoices(b, 'player', b.first === 'player') : null,
+    foeLeads: b.first === 'player',
     myHp: b.hp.ai,
     foeHp: b.hp.player,
     memory: b.memory,
@@ -300,7 +306,7 @@ export function act(
   if (b.first === 'ai') return closeStreet(takeTurn(b, 'player', action), { player: action, ai: b.opened! }, personality)
   if (b.first === 'player') {
     const led = takeTurn(b, 'player', action)
-    if (led.result || action.type === 'fold') return led
+    if (led.result) return led
     const ai = choose(led, personality)
     return closeStreet(takeTurn(led, 'ai', ai), { player: action, ai }, personality)
   }
@@ -324,7 +330,8 @@ function takeTurn(b: Battle, side: Side, action: Action): Battle {
   if (action.type === 'burn') return { ...b, heat: { ...b.heat, [side]: addHeat(b.heat[side], action) } }
   const foe = otherSide(side)
   const damage = foldDamage(b.heat[foe], b.street) + bonus(b, foe, 'foldBonus')
-  return hurt(b, side, { kind: 'fold', loser: side, damage, survived: false })
+  // 선공이 물러나면 후공은 행동하지 않으므로 직전 선택의 행동을 남기지 않는다. 후공이 물러나면 closeStreet가 채운다.
+  return hurt({ ...b, lastActions: null }, side, { kind: 'fold', loser: side, damage, survived: false })
 }
 
 function closeStreet(b: Battle, lastActions: Record<Side, Action>, who: Personality): Battle {

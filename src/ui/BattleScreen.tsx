@@ -78,7 +78,7 @@ export function BattleScreen(props: Props) {
   const [picking, setPicking] = useState<ActiveSkillId | null>(null)
   const { colors } = theme
   const main = useRef<HTMLElement>(null)
-  const fresh = b.round === 1 && !b.lastActions && !b.opened && !b.usedSkill
+  const fresh = b.round === 1 && !b.lastActions && !b.opened && !b.usedSkill && !b.result
   useLayoutEffect(() => {
     // 설정에 다녀오거나 이어 할 때는 이미 본 카드 돌리기와 피해 연출을 되풀이하지 않는다.
     if (!fresh && stage === 'choose') main.current!.getAnimations({ subtree: true }).forEach((a) => a.finish())
@@ -498,11 +498,13 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
       }
     case 'fold': {
       const mine = r.loser === 'player'
-      const heat = b.heat[otherSide(r.loser)]
+      const bonus = !mine && b.skills.includes('foldBonus') ? CONFIG.autoSkills.foldBonus.amount : 0
+      const base = CONFIG.retreat.base[b.street]!
+      // 투지 몫은 실제로 준 피해에서 거꾸로 구한다. 예전 규칙으로 저장한 결과도 합계와 맞는다.
       const lines: Receipt['lines'] = [
-        [t.foldBase, `${CONFIG.retreat.base[b.street]}`], [mine ? t.foeHeatFold : t.myHeatFold, `+${Math.ceil(heat / CONFIG.retreat.heatDivisor)}`],
+        [t.foldBase, `${base}`], [mine ? t.foeHeatFold : t.myHeatFold, `+${r.damage - base - bonus}`],
       ]
-      if (!mine && b.skills.includes('foldBonus')) lines.push([text.skills.foldBonus.name, `+${CONFIG.autoSkills.foldBonus.amount}`])
+      if (bonus) lines.push([text.skills.foldBonus.name, `+${bonus}`])
       return {
         title: mine ? t.youFolded : t.foeFolded,
         good: !mine,

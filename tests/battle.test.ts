@@ -426,7 +426,7 @@ describe('AI', () => {
   it('넘기는 정보의 목록이 고정되어 있다', () => {
     expect(Object.keys(battle().memory).sort()).toEqual(['foeFolds', 'foeLastHeat', 'lostLast', 'rounds'])
     expect(Object.keys(aiView(battle())).sort()).toEqual(
-      ['board', 'canFold', 'foeChoices', 'foeHeat', 'foeHp', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
+      ['board', 'canFold', 'foeChoices', 'foeHeat', 'foeHp', 'foeLeads', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
   })
   it('같은 상황에서도 선택이 달라진다', () => {
     const view = aiView(battle({ street: 2 }))
@@ -514,6 +514,9 @@ describe('선후공', () => {
     const b = act(turns('player', { heat: { player: 0, ai: 4 } }), FOLD)
     expect(b.result).toMatchObject({ kind: 'fold', loser: 'player', damage: foldDamage(4, 0) })
     expect(b.heat.ai).toBe(4)
+    // 직전 선택의 행동이 남아 이번 것처럼 보이지 않게 한다.
+    const later = act({ ...turns('player'), street: 1, lastActions: { player: burn(3), ai: burn(2) } }, FOLD)
+    expect(later.lastActions).toBeNull()
   })
   it('후공의 후퇴 피해에는 방금 공개된 투지도 들어간다', () => {
     const b = turns('ai', { heat: { player: 0, ai: 3 }, opened: burn(3) })
@@ -598,6 +601,19 @@ describe('선후공의 판단', () => {
     expect(aiView(b).foeChoices).toBeNull()
     expect(readTell(aiView(b), 70)).toBe(0)
     expect(nextRound({ ...b, result: { kind: 'tie' } }).memory.habit).toBeUndefined()
+  })
+  it('방해받아 참을 수밖에 없던 선택은 낌새로도 버릇으로도 세지 않는다', () => {
+    for (const first of ['player', 'ai'] as const) {
+      const b = { ...takeTurns(battle(), first), heat: { player: 0, ai: 0 }, result: null }
+      const held = { ...b, held: 'player' as const }
+      expect(readTell({ ...aiView(held) }, 70)).toBe(0)
+      const later = { street: 2, heat: { player: 3, ai: 0 } }
+      expect(aiView({ ...held, ...later }).foeChoices).toBe(aiView({ ...b, ...later }).foeChoices! - 1)
+      const seat = first === 'player' ? 'lead' : 'follow'
+      const tied = { street: 3, heat: { player: 6, ai: 0 }, result: { kind: 'tie' as const } }
+      expect(nextRound({ ...held, ...tied }).memory.habit![seat]).toEqual({ choices: 3, heat: 6 })
+      expect(nextRound({ ...b, ...tied }).memory.habit![seat]).toEqual({ choices: 4, heat: 6 })
+    }
   })
   it('플레이어가 공개한 투지만 자리별로 기억한다', () => {
     const b = { ...takeTurns(battle(), 'player'), street: 2, heat: { player: 5, ai: 0 } }

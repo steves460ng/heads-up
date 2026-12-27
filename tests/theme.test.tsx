@@ -5,14 +5,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Battle, RoundResult } from '../src/core/battle.ts'
 import { SUITS } from '../src/core/cards.ts'
-import { OPPONENTS, SKILLS, type SkillId } from '../src/core/config.ts'
+import { CONFIG, OPPONENTS, SKILLS, type SkillId } from '../src/core/config.ts'
 import { newGame, step, type Run } from '../src/core/run.ts'
 import { newRecords, type Records } from '../src/core/records.ts'
 import { LANGS, type Lang } from '../src/core/save.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
-import { BattleScreen, type Scene } from '../src/ui/BattleScreen.tsx'
+import { BattleScreen, receiptOf, type Scene } from '../src/ui/BattleScreen.tsx'
 import type { Stage } from '../src/ui/replay.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
@@ -242,6 +242,20 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
 describe.each(others)('%s 카드', (_, theme) => {
   it('카드 바탕색이 판타지와 다르다', () => {
     expect(theme.colors.card.base).not.toBe(fantasy.colors.card.base)
+  })
+})
+
+describe('후퇴 피해 내역', () => {
+  it('예전 규칙으로 저장한 결과도 내역을 더하면 합계가 된다', () => {
+    const sum = (lines: [string, string][]) => lines.reduce((n, [, value]) => n + Number(value), 0)
+    for (const damage of [7, 9]) {
+      const b = battle({ street: 2, heat: { player: 0, ai: 9 }, result: { kind: 'fold', loser: 'player', damage, survived: false } })
+      expect(sum(receiptOf(b, fantasy.text.ko).lines)).toBe(damage)
+    }
+    const b = battle({ street: 2, heat: { player: 5, ai: 0 }, result: { kind: 'fold', loser: 'ai', damage: 6 + CONFIG.autoSkills.foldBonus.amount, survived: false } }, { skills: ['foldBonus'] })
+    const { lines, total } = receiptOf(b, fantasy.text.ko)
+    expect(lines).toHaveLength(3)
+    expect(sum(lines)).toBe(total!.damage)
   })
 })
 
