@@ -77,10 +77,11 @@
 | [35](https://github.com/steves460ng/heads-up/pull/35) | 난이도 선택과 거래소의 가로 배치 |
 | [36](https://github.com/steves460ng/heads-up/pull/36) | 참기 연출, 투지 숫자 표시, 스킬 고르기·설정·기록의 가로 배치 |
 | [38](https://github.com/steves460ng/heads-up/pull/38) | 선후공, 새 피해 규칙과 상대 체력, 새 AI 판단, 화면 버그 4개와 이슈 37의 수정 |
+| [40](https://github.com/steves460ng/heads-up/pull/40) | [이슈 39](https://github.com/steves460ng/heads-up/issues/39)의 버그 5개: 사라지던 내 불꽃, 좁은 화면의 잘림과 자리 이동 |
 
 확인한 것:
 
-- 테스트 246개와 빌드 통과
+- 테스트 247개와 빌드 통과
 - 배포 주소에서 폭 360px의 Chromium으로 테마마다 두 언어로 확인. 카드 교환, 상대 카드 보기, 스킬 교체, 쉬기, 스킬 소개 팝업(마우스와 터치), 라운드마다 바뀌는 숨긴 카드까지 눌러 봤고 넘침과 오류 없음
 - 새 버전을 배포해도 하던 런이 이어짐(저장 버전 7과 8)
 - 지금 난이도별 성공률은 [balance.md](balance.md)의 첫 절에 있다

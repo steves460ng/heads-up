@@ -71,6 +71,29 @@ describe('선후공 연출', () => {
     expect(openings).toBeGreaterThan(100)
     expect(folds).toBeGreaterThan(0)
   })
+  it('내 답을 본 뒤 상대가 새 카드에서 바로 물러나도 내 행동이 연출에 남는다', () => {
+    let folds = 0
+    for (const seed of seeds) {
+      let g = fight(seed)
+      for (let i = 0; i < 30 && g.run!.phase === 'battle'; i++) {
+        const old = battleOf(g)
+        const action: GameAction = old.result ? { type: 'continue' } : { type: 'act', action: burn((seed + i) % 2) }
+        const before = g
+        g = go(g, action)
+        // 방해받아 태울 수 없으면 아무 일도 없다. 참고 넘어간다.
+        if (g === before) g = go(g, { type: 'act', action: burn(0) })
+        if (g === before || action.type !== 'act' || battleOf(before).held === 'player' || g.run!.phase !== 'battle') continue
+        const now = battleOf(g)
+        if (!stagesOf(action, old, now).includes('mine')) continue
+        expect(now.lastActions!.player).toEqual(action.action)
+        if (now.opened?.type === 'fold') {
+          folds++
+          expect(foeAction(now)).toEqual({ type: 'fold' })
+        }
+      }
+    }
+    expect(folds).toBeGreaterThan(10)
+  })
   it('상대가 새 라운드를 열자마자 물러나도 라운드 수와 기록에 남는다', () => {
     let opened = 0
     for (const seed of seeds) {

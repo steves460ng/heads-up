@@ -306,7 +306,8 @@ export function act(
   if (b.first === 'ai') return closeStreet(takeTurn(b, 'player', action), { player: action, ai: b.opened! }, personality)
   if (b.first === 'player') {
     const led = takeTurn(b, 'player', action)
-    if (led.result) return led
+    // 내가 선공으로 물러나면 상대는 행동하지 않으므로 직전 선택의 행동을 남기지 않는다.
+    if (led.result) return { ...led, lastActions: null }
     const ai = choose(led, personality)
     return closeStreet(takeTurn(led, 'ai', ai), { player: action, ai }, personality)
   }
@@ -322,6 +323,7 @@ const choose = (b: Battle, who: Personality) =>
 function openStreet(b: Battle, who: Personality = PERSONALITIES[b.opponent]): Battle {
   if (b.first !== 'ai') return b
   const opened = choose(b, who)
+  // lastActions에는 방금 끝난 선택의 행동이 남아 있어야 한다. 상대가 바로 물러나도 화면이 내 불꽃을 이 값으로 그린다.
   return { ...takeTurn(b, 'ai', opened), opened }
 }
 
@@ -330,8 +332,7 @@ function takeTurn(b: Battle, side: Side, action: Action): Battle {
   if (action.type === 'burn') return { ...b, heat: { ...b.heat, [side]: addHeat(b.heat[side], action) } }
   const foe = otherSide(side)
   const damage = foldDamage(b.heat[foe], b.street) + bonus(b, foe, 'foldBonus')
-  // 선공이 물러나면 후공은 행동하지 않으므로 직전 선택의 행동을 남기지 않는다. 후공이 물러나면 closeStreet가 채운다.
-  return hurt({ ...b, lastActions: null }, side, { kind: 'fold', loser: side, damage, survived: false })
+  return hurt(b, side, { kind: 'fold', loser: side, damage, survived: false })
 }
 
 function closeStreet(b: Battle, lastActions: Record<Side, Action>, who: Personality): Battle {

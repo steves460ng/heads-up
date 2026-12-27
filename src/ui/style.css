@@ -128,8 +128,11 @@ button:disabled { cursor: default; }
     grid-template-rows: 42px minmax(0, 1fr) auto 102px 190px; gap: 5px; padding: 0 12px 8px;
   }
   .stage:has(~ .battle) { height: clamp(596px, 100dvh, 1000px); }
-  .top { display: flex; align-items: center; gap: 12px; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+  .top { display: flex; align-items: center; min-width: 0; gap: 12px; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
   .top > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 20px/1.2 var(--disp); }
+
+  @media (max-width: 389px) { .top { gap: 7px; } .top > :first-child { font-size: 18px; } }
+  @media (max-width: 374px) { .top > :first-child { font-size: 16px; } }
 
   .foe { position: relative; display: flex; flex-direction: column-reverse; min-height: 0; }
   .foe .stand { flex: 1; }
@@ -359,7 +362,8 @@ button:disabled { cursor: default; }
     .table > .card { --w: min(15dvh, (100vw - var(--half) - 60px) / 5); }
     .foe-cards .card { --w: min(15dvh, 58px); }
     .mine { grid-area: mine; padding-top: 4px; }
-    .mine .card { --w: clamp(48px, 17dvh, 76px); }
+    /* 카드를 줄여서라도 내 체력과 자동 스킬 글자가 설 자리를 138px쯤 남긴다 */
+    .mine .card { --w: clamp(48px, min(17dvh, (var(--half) - 162px) / 3), 76px); }
     .mine-info { gap: 3px 8px; }
     .lower { grid-area: lower; gap: 4px; }
     .lower:has(.burns) { grid-template-rows: 22px minmax(50px, 62px) minmax(18px, 26px) minmax(46px, 62px); align-content: end; }
@@ -465,6 +469,7 @@ button:disabled { cursor: default; }
       .choice .button { padding-inline: 0; font-size: 12px; letter-spacing: -.04em; }
       .controls .button { min-height: 36px; padding-block: 2px; }
       .controls > .button { grid-row: 1; padding-inline: 10px; font-size: 14px; }
+      @media (max-width: 639px) { .controls h2 { font-size: 16px; } .controls > .button { padding-inline: 7px; font-size: 12.5px; } .choice .button { font-size: 11px; } }
     }
     .records {
       grid-template: auto auto 1fr / minmax(0, 4fr) minmax(0, 6fr) !important; column-gap: 14px !important;
