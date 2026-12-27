@@ -7,7 +7,7 @@ import { browserLang, storage } from './device.ts'
 import { Button } from './parts.tsx'
 import { LookProvider, useLook } from './theme.tsx'
 
-/** 전투의 자리를 밀지 않게 화면 위쪽에 겹쳐 띄운다. */
+/** 첫 화면의 자리를 밀지 않게 위쪽에 겹쳐 띄운다. */
 function Notice({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
   const { theme, text } = useLook()
   return (
@@ -31,7 +31,7 @@ export function SaveFailed({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** 첫 화면에만 띄운다. 누르지 않아도 다음에 열 때 바뀐다. */
+/** 누르지 않아도 다음에 열 때 바뀐다. */
 export function UpdateReady({ onUpdate }: { onUpdate: () => void }) {
   const { theme, text } = useLook()
   return (
@@ -44,7 +44,7 @@ export function UpdateReady({ onUpdate }: { onUpdate: () => void }) {
   )
 }
 
-/** 첫 화면에만 띄운다. onInstall이 없으면 iPhone의 공유 버튼 그림과 메뉴 이름으로 방법을 알려 준다. */
+/** onInstall이 없으면 iPhone의 공유 버튼 그림과 메뉴 이름으로 방법을 알려 준다. */
 export function InstallOffer({ onInstall, onClose }: { onInstall: (() => void) | null; onClose: () => void }) {
   const { theme, text } = useLook()
   return (
