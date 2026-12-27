@@ -277,9 +277,9 @@
     .target { animation: p-hop calc(350ms * var(--pace)) 2; }
     .rumble { animation: p-shake calc(450ms * var(--pace)); }
     .rumble-foe { animation: p-shake-foe calc(450ms * var(--pace)); }
-    .eruption::before { animation: p-glow calc(680ms * var(--pace)); }
-    .eruption > span { animation: p-erupt calc(620ms * var(--pace)) calc(var(--i) * 60ms * var(--pace)) both; }
-    .eruption > b { animation: p-count calc(680ms * var(--pace)) both; }
+    .eruption::before { animation: p-glow calc(1500ms * var(--pace)); }
+    .eruption > span { animation: p-erupt calc(1380ms * var(--pace)) calc(var(--i) * 60ms * var(--pace)) both; }
+    .eruption > b { animation: p-count calc(1500ms * var(--pace)) both; }
     .rising > * { animation: p-rise calc(400ms * var(--pace)) both; }
     .hitting > :first-child { animation: p-pounce calc(420ms * var(--pace)) both; }
     .hitting > svg { animation: p-claw calc(480ms * var(--pace)) calc(80ms * var(--pace)) both; }
@@ -294,7 +294,7 @@
   @media (prefers-reduced-motion: reduce) {
     .hp-bar i { transition: none !important; }
     /* 움직이지 않아도 누가 얼마나 태웠는지는 숫자로 보인다 */
-    .eruption > b { visibility: visible; color: var(--hue); }
+    .eruption > b { color: var(--hue); animation: p-stay calc(1500ms * var(--pace)); }
   }
 }
 
@@ -304,9 +304,10 @@
 @keyframes p-hop { 40% { transform: translateY(-14px) scale(1.1) rotate(-4deg); } }
 @keyframes p-shake { 0%, 100% { translate: 0; } 20% { translate: 0 9px; } 40% { translate: -6px -7px; } 60% { translate: 5px 5px; } 80% { translate: -3px -2px; } }
 @keyframes p-shake-foe { 0%, 100% { translate: 0; } 20% { translate: 0 -9px; } 40% { translate: 6px 7px; } 60% { translate: -5px -5px; } 80% { translate: 3px 2px; } }
-@keyframes p-glow { 25%, 60% { opacity: .6; } }
-@keyframes p-erupt { 0% { visibility: visible; transform: translateY(60px) scale(.3); opacity: 0; } 30% { opacity: 1; transform: scale(1.15, 1.25); } 65% { opacity: 1; transform: none; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateY(-40px) scale(.8, 1.3); opacity: 0; } }
-@keyframes p-count { 0% { visibility: visible; transform: scale(2.4); opacity: 0; } 22% { transform: scale(.92); opacity: 1; } 32%, 80% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
+@keyframes p-stay { 0%, 99% { visibility: visible; } }
+@keyframes p-glow { 10%, 80% { opacity: .6; } }
+@keyframes p-erupt { 0% { visibility: visible; transform: translateY(60px) scale(.3); opacity: 0; } 12% { opacity: 1; transform: scale(1.15, 1.25); } 28%, 82% { opacity: 1; transform: none; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateY(-40px) scale(.8, 1.3); opacity: 0; } }
+@keyframes p-count { 0% { visibility: visible; transform: scale(2.4); opacity: 0; } 10% { transform: scale(.92); opacity: 1; } 15%, 88% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
 @keyframes p-rise { 0% { visibility: visible; transform: translateY(40%) scale(.6); opacity: 0; } 50% { opacity: 1; } 100% { visibility: visible; transform: none; opacity: 1; } }
 @keyframes p-pounce { 0% { visibility: visible; } 45% { opacity: 1; transform: scale(1.2); } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; transform: scale(1.35); } }
 @keyframes p-claw { 0% { visibility: visible; opacity: 0; clip-path: inset(0 100% 100% 0); } 35% { opacity: 1; clip-path: inset(0); } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; clip-path: inset(0); } }

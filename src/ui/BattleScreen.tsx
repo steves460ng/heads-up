@@ -95,6 +95,13 @@ export function BattleScreen(props: Props) {
     player: stage === 'think' && scene ? scene.myBurn : 0,
     ai: stage === 'reveal' && b.lastActions ? burnOf(b.lastActions.ai) : 0,
   }
+  // 그린 화면의 불꽃은 1.5초 탄다. 상대의 불꽃은 버튼이 열린 뒤에도 마저 타고, 내가 다음 행동을 하면 사라진다.
+  const [ember, setEmber] = useState<{ count: number; round: number; stand: Standing } | null>(null)
+  const standing = standOf(b, stage, scene)
+  if (theme.painted && burned.ai > 0 && !ember) setEmber({ count: burned.ai, round: b.round, stand: standing })
+  if (ember && (stage === 'think' || stage === 'skill' || stage === 'strike' || ember.round !== b.round)) setEmber(null)
+  const foeFlames = burned.ai || (ember?.count ?? 0)
+  const stand = ember && stage === 'choose' && !b.result ? { ...ember.stand, heat: b.heat.ai } : standing
   const big = hurt !== null && hurt.damage >= CONFIG.bigHit
   // 둘 다 끝까지 태우면 두 번 흔들리도록 상대 쪽은 다른 이름을 쓴다.
   const shaking = burned.ai === CONFIG.heat.maxBurn ? 'rumble-foe' : big || burned.player === CONFIG.heat.maxBurn ? 'rumble' : ''
@@ -129,7 +136,7 @@ export function BattleScreen(props: Props) {
       </header>
 
       <section className="foe">
-        <Face who={b.opponent} mood={moodOf(b, stage)} down={b.hp.ai === 0} stand={standOf(b, stage, scene)} />
+        <Face who={b.opponent} mood={moodOf(b, stage)} down={b.hp.ai === 0} stand={stand} />
         <div className="foe-info">
           <p className="line">
             <span>{text.resources.hp}</span>
@@ -166,7 +173,7 @@ export function BattleScreen(props: Props) {
           )
         })}
         {burned.player > 0 && <Eruption who="player" count={burned.player} />}
-        {burned.ai > 0 && <Eruption who="ai" count={burned.ai} />}
+        {foeFlames > 0 && <Eruption who="ai" count={foeFlames} />}
         {stage === 'skill' && scene?.use && <SkillBanner skill={scene.use.skill} />}
         {hurt?.survived && <SkillBanner skill="surviveOnce" />}
         {b.hp.ai === 0 && <DownBanner />}

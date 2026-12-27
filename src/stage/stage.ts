@@ -143,6 +143,7 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
   let pose: Pose = { ...BASE_POSE }
   const speed = { ...BASE_POSE }
   /** 방금 태운 투지. 누가 얼마나 태웠는지와 남은 시간(초) */
+  const BURN = 1.5
   let surge: { by: 'me' | 'foe'; n: number; left: number } | null = null
   let heat = 0, heatNow = 0, dim = 0, kick = 0, shake = 0, blink = 2, close = 0, side = 0, pace = 1
   const look = { x: 0, y: 0 }
@@ -346,7 +347,7 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
     for (const f of flames) {
       const want = f.at === 'me' ? (f.order < byMe ? 0.5 + byMe * 0.15 : 0)
         : f.at === 'pillar' ? (byFoe > 1 ? byFoe * 0.32 : 0)
-        : f.at === 'palm' ? Math.max(0, pose.fire) * (0.55 + Math.max(1, byFoe) * 0.16)
+        : f.at === 'palm' ? Math.max(0, pose.fire, byFoe ? 0.9 : 0) * (0.55 + Math.max(1, byFoe) * 0.16)
         : fallen || heatNow <= 0.05 ? 0 : 0.36 + (heatNow / 9) * 0.6 + kick * 0.18 + (byFoe === 3 ? 0.35 : 0)
       f.amount.value += (want - f.amount.value) * Math.min(1, dt * 7)
       f.mesh.scale.x = 0.35 + f.amount.value * 0.75
@@ -410,7 +411,7 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
     /** 새로 태운 투지. 하나면 불꽃 하나, 둘이면 불기둥, 셋이면 무대를 덮는다 */
     burn(by: 'me' | 'foe', n: number) {
       if (!n) return
-      surge = { by, n, left: 1.1 }
+      surge = { by, n, left: BURN }
       if (!still && n > 1) shake = Math.max(shake, n * 0.06)
     },
     shake: (n: number) => { if (!still) shake = Math.max(shake, n) },
