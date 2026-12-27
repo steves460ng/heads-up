@@ -199,7 +199,7 @@ AI 상대와 카드 조합으로 싸우는 1:1 전투 로그라이크. 서로 �
 
 ### 테마별 카드 심볼
 
-![테마별 카드 심볼](art/theme-suits.png)
+![테마별 카드 심볼](art/readme/suits.jpg)
 
 | 역할 | 판타지 | SF | 아포칼립스 | 크툴루 | 색 |
 | --- | --- | --- | --- | --- | --- |
@@ -212,4 +212,4 @@ AI 상대와 카드 조합으로 싸우는 1:1 전투 로그라이크. 서로 �
 
 영어 이름은 SF가 Laser, Reactor, Nanobot, Hack이고 아포칼립스가 Molotov, Fuel Can, Med Kit, Trap, 크툴루가 Tentacle, Grimoire, Red Lantern, Dread Eye다.
 
-카드 그림을 만드는 코드는 [art/source/painted/](art/source/painted/)에 있다. 위 그림은 예전 도트 심볼이다.
+카드 그림을 만드는 코드는 [art/source/painted/](art/source/painted/)에 있다.

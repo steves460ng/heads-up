@@ -49,7 +49,6 @@ export function koStrings(own: Own): Strings {
       cancel: '취소',
       settings: '설정',
       outOf: (now, max) => `${now} / ${max}`,
-      hiddenCard: '뒤집힌 카드',
       emptySlot: '빈칸',
     },
     intro: {

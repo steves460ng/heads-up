@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#d02838" d="M2 0h12v1h-12zM1 1h14v1h-14zM1 2h2v1h-2zM13 2h2v1h-2zM1 3h2v1h-2zM13 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM13 5h2v1h-2zM1 6h2v1h-2zM13 6h2v1h-2zM1 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM13 9h2v1h-2zM1 10h2v1h-2zM13 10h2v1h-2zM1 11h2v1h-2zM13 11h2v1h-2zM1 12h2v1h-2zM13 12h2v1h-2zM1 13h2v1h-2zM13 13h2v1h-2zM1 14h14v1h-14zM2 15h12v1h-12z"/><path fill="#901020" d="M3 2h4v1h-4zM8 2h5v1h-5zM3 3h4v1h-4zM9 3h4v1h-4zM3 4h4v1h-4zM10 4h3v1h-3zM3 5h2v1h-2zM6 5h1v1h-1zM11 5h2v1h-2zM3 6h2v1h-2zM11 6h2v1h-2zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h2v1h-2zM11 12h2v1h-2zM3 13h3v1h-3zM10 13h3v1h-3z"/><path fill="#e85010" d="M7 2h1v1h-1zM7 3h2v1h-2zM7 4h3v1h-3zM5 5h1v1h-1zM7 5h4v1h-4zM5 6h6v1h-6zM4 7h3v1h-3zM8 7h4v1h-4zM4 8h2v1h-2zM9 8h3v1h-3zM4 9h2v1h-2zM10 9h2v1h-2zM4 10h2v1h-2zM10 10h2v1h-2zM4 11h2v1h-2zM10 11h2v1h-2zM5 12h2v1h-2zM9 12h2v1h-2zM6 13h4v1h-4z"/><path fill="#f0a020" d="M7 7h1v1h-1zM6 8h3v1h-3zM6 9h4v1h-4zM6 10h1v1h-1zM9 10h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1z"/><path fill="#f8f0a0" d="M7 10h2v1h-2zM7 11h2v1h-2zM7 12h2v1h-2z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="f" x2="1" y2="1"><stop stop-color="#f6d999"/><stop offset=".5" stop-color="#b67d35"/><stop offset="1" stop-color="#d8a652"/></linearGradient>
+    <radialGradient id="b" cy=".65"><stop stop-color="#7a2a14"/><stop offset="1" stop-color="#1d0d08"/></radialGradient>
+  </defs>
+  <rect x="9" y="2" width="46" height="60" rx="7" fill="#150a08"/>
+  <rect x="11" y="4" width="42" height="56" rx="5" fill="url(#f)"/>
+  <rect x="15" y="8" width="34" height="48" rx="3" fill="url(#b)"/>
+  <g transform="translate(14.6 10.5) scale(1.45)">
+    <path d="M12 1c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 3-6 4-10 2 2 3 3 3 5 2-3 3-7 2-12Z" fill="#ff8a2a" stroke="#150a08" stroke-width="1.4" stroke-linejoin="round" paint-order="stroke"/>
+    <path d="M12 14c2 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7Z" fill="#fff3c4"/>
+  </g>
+</svg>

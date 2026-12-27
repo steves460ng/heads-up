@@ -1,6 +1,5 @@
 import type { Theme } from '../types.ts'
 import { skillColors, white } from '../common/colors.ts'
-import { art } from './art.ts'
 import { cthulhuCards } from './cards.ts'
 import { en } from './en.ts'
 import { ko } from './ko.ts'
@@ -29,13 +28,10 @@ export const cthulhu: Theme = {
       { base: '#b34414', shade: '#74200b', text: white },
       { base: '#c44a10', shade: '#951f0a', text: white },
     ],
-    bar: { player: '#48c050', ai: '#e03038', empty: '#202020', frame: '#587070', gloss: '#f0f0f0' },
+    bar: { player: '#48c050', ai: '#e03038' },
     energy: { on: '#e8c860', off: '#383838' },
     heat: '#f08828',
     ...cthulhuCards.colors,
-    cardBack: { base: '#143830', edge: '#409080', dot: '#a088e8' },
-    stripes: ['#102838', '#186068', '#48e0a8', '#6040b8', '#302058'],
   },
-  art,
   text: { ko, en },
 }

@@ -1,12 +1,12 @@
 /**
- * README의 족보와 스킬 일람표를 만든다. 저장소 맨 위에서 `node docs/art/source/readme.ts`
+ * README의 족보와 스킬 일람표, 문서에 넣는 인물과 문양 그림을 만든다. 저장소 맨 위에서 `node docs/art/source/readme.ts`
  * 이름, 수치, 그림을 모두 게임에서 가져오므로 규칙이나 테마를 바꾸면 다시 실행하기만 하면 된다.
- * 그림은 브라우저로 찍는다. Playwright와 Chromium이 있어야 한다. 카드 모양은 src/ui/painted.css의 .card와 같다.
+ * 그림은 브라우저로 찍는다. Playwright와 Chromium이 있어야 한다. 카드 모양은 src/ui/style.css의 .card와 같다.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { Rank, Suit } from '../../../src/core/cards.ts'
-import { CONFIG, isActive, RARE_SKILL, SKILLS, type HandCategory, type SkillId } from '../../../src/core/config.ts'
+import { CONFIG, isActive, OPPONENTS, RARE_SKILL, SKILLS, type HandCategory, type SkillId } from '../../../src/core/config.ts'
 import { CATEGORIES, handScore, madeCards, scoreCategory } from '../../../src/core/hand.ts'
 import { THEMES } from '../../../src/themes/index.ts'
 import type { FaceRank, Theme } from '../../../src/themes/types.ts'
@@ -23,8 +23,8 @@ const inline = (url: string | URL, type: string) => `data:${type};base64,${readF
 async function shoot(file: string, html: string) {
   await sheet.setContent(`<style>${STYLE}</style>${html}`)
   await sheet.evaluate('Promise.all([document.fonts.load("900 20px Cinzel"), ...[...document.images].map((i) => i.decode())])')
-  const png: Buffer = await sheet.locator('#art').screenshot({ omitBackground: true })
-  writeFileSync(new URL(`${DIR}/${file}`, ROOT), png)
+  const image: Buffer = await sheet.locator('#art').screenshot(file.endsWith('.jpg') ? { type: 'jpeg', quality: 82 } : { omitBackground: true })
+  writeFileSync(new URL(`${DIR}/${file}`, ROOT), image)
 }
 
 const STYLE = `
@@ -39,6 +39,11 @@ const STYLE = `
   .rest { opacity: .4; }
   .tile { display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; overflow: hidden; border-bottom: 4px solid; border-radius: 4px 12px; }
   .tile svg { width: 36px; height: 36px; stroke: #150a08; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
+  .sheet { display: grid; grid-template-columns: repeat(5, 150px); gap: 8px; width: max-content; padding: 10px; background: #120a08; }
+  .sheet.suits { grid-template-columns: repeat(4, 100px); }
+  .sheet figure { position: relative; margin: 0; overflow: hidden; border-radius: 4px 14px; }
+  .sheet img { display: block; width: 100%; }
+  .sheet figcaption { position: absolute; inset: auto 0 0; padding: 14px 4px 4px; background: linear-gradient(transparent, #000c 45%); color: #fff; font: 700 13px sans-serif; text-align: center; }
 `
 
 const SUIT: Record<string, Suit> = { d: 'damage', r: 'resource', h: 'heal', x: 'disrupt' }
@@ -65,7 +70,7 @@ function example(hand: HandCategory) {
 
 function drawHand(theme: Theme, hand: HandCategory) {
   const cards = example(hand).map(({ rank, suit, made }) => {
-    const { art, color } = theme.painted!.suits[suit]
+    const { art, color } = theme.painted.suits[suit]
     const number = rank >= 11 ? theme.text.ko.ranks[rank as FaceRank] : rank
     return `<div class="card ${made ? 'made' : 'rest'}" style="--suit:${color}"><img src="${inline(art, 'image/webp')}"><b>${number}</b></div>`
   })
@@ -74,12 +79,18 @@ function drawHand(theme: Theme, hand: HandCategory) {
 
 function drawSkill(theme: Theme, skill: SkillId) {
   const { base } = theme.colors.skills[skill], { panel } = theme.colors
-  const paths = theme.painted!.icons[skill].map(([d, fill]) => `<path d="${d}" fill="${fill ?? base}"/>`)
+  const paths = theme.painted.icons[skill].map(([d, fill]) => `<path d="${d}" fill="${fill ?? base}"/>`)
   return shoot(
     `skill-${theme.id}-${skill}.png`,
     `<div id="art" class="tile" style="background:linear-gradient(${panel.base},${panel.shade});border-color:${base}"><svg viewBox="0 0 32 32">${paths.join('')}</svg></div>`,
   )
 }
+
+const figure = (art: string, name: string) => `<figure><img src="${inline(art, 'image/webp')}"><figcaption>${name}</figcaption></figure>`
+const drawCast = (theme: Theme) =>
+  shoot(`cast-${theme.id}.jpg`, `<div id="art" class="sheet">${OPPONENTS.map((who) => figure(theme.painted.portrait(who), theme.text.ko.opponents[who].name)).join('')}</div>`)
+const drawSuits = () =>
+  shoot('suits.jpg', `<div id="art" class="sheet suits">${THEMES.flatMap((theme) => Object.values(SUIT).map((suit) => figure(theme.painted.suits[suit].art, theme.text.ko.suits[suit].name))).join('')}</div>`)
 
 const image = (file: string, width: number, alt = '') => `<img src="${DIR}/${file}" width="${width}" alt="${alt}">`
 /** 좁은 화면에서 칸이 이보다 좁아져 이름이 글자마다 쪼개지지 않게, 머리글에 붙는 빈칸을 단다. */
@@ -129,6 +140,8 @@ rmSync(new URL(DIR, ROOT), { recursive: true, force: true })
 mkdirSync(new URL(DIR, ROOT), { recursive: true })
 for (const hand of CATEGORIES) await drawHand(main, hand)
 for (const theme of THEMES) for (const skill of SKILLS) await drawSkill(theme, skill)
+for (const theme of THEMES) await drawCast(theme)
+await drawSuits()
 await browser.close()
 
 const readme = new URL('README.md', ROOT)
