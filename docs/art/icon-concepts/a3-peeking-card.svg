@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 시안 A3: 불꽃 카드 뒤로 살짝 비치는 둘째 장 -->
+  <defs>
+    <radialGradient id="bg" cy=".6" r=".75"><stop stop-color="#2f6b78"/><stop offset=".55" stop-color="#173a4c"/><stop offset="1" stop-color="#0b1a2a"/></radialGradient>
+    <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#ffe3a0"/><stop offset=".5" stop-color="#c98a3a"/><stop offset="1" stop-color="#efbf68"/></linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h512v512H0Z"/>
+  <path fill="#3f8792" opacity=".28" d="M0 330 150 270 60 400 0 430ZM512 210 390 260 470 130 512 110ZM70 0 160 90 40 60ZM512 400 420 420 512 340Z"/>
+  <g transform="translate(236 256) scale(.95) translate(-256 -256)">
+  <g transform="translate(293 271) rotate(-4) scale(1.06) translate(-256 -298)">
+    <rect x="112" y="112" width="288" height="372" rx="38" fill="#0c0d16"/>
+    <rect x="124" y="124" width="264" height="348" rx="28" fill="url(#gold)"/>
+    <rect x="150" y="150" width="212" height="296" rx="14" fill="#5b1a1c"/>
+    <path fill="#7d2820" d="M150 300 256 190 362 300V446H150Z"/>
+    <path fill="#3a0f18" d="M150 164a14 14 0 0 1 14-14h50l-64 78ZM362 164a14 14 0 0 0-14-14h-50l64 78Z"/>
+    <path fill="#fff4cf" d="M124 170v-18a28 28 0 0 1 28-28h70l-8 9h-54a26 26 0 0 0-26 26Z"/>
+    <rect x="124" y="124" width="264" height="348" rx="28" fill="#0c0d16" opacity=".32"/>
+  </g>
+  <g transform="translate(256 262) rotate(-11) scale(1.06) translate(-256 -298)">
+    <rect x="112" y="112" width="288" height="372" rx="38" fill="#0c0d16"/>
+    <rect x="124" y="124" width="264" height="348" rx="28" fill="url(#gold)"/>
+    <rect x="150" y="150" width="212" height="296" rx="14" fill="#5b1a1c"/>
+    <path fill="#7d2820" d="M150 300 256 190 362 300V446H150Z"/>
+    <path fill="#3a0f18" d="M150 164a14 14 0 0 1 14-14h50l-64 78ZM362 164a14 14 0 0 0-14-14h-50l64 78Z"/>
+    <path fill="#fff4cf" d="M124 170v-18a28 28 0 0 1 28-28h70l-8 9h-54a26 26 0 0 0-26 26Z"/>
+  </g>
+  <g transform="translate(262 258) scale(.76) translate(-257 -238)">
+  <path d="M270 28c26 78 128 134 128 262a141 141 0 0 1-282 0c0-58 36-94 54-152 30 24 42 48 44 78 36-46 62-104 56-188Z" fill="#0c0d16" stroke="#0c0d16" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M270 28c26 78 128 134 128 262a141 141 0 0 1-282 0c0-58 36-94 54-152 30 24 42 48 44 78 36-46 62-104 56-188Z" fill="#f2601d"/>
+  <path d="M276 84c26 70 102 122 102 206a121 121 0 0 1-190 98c-30-60-14-100 26-144 40-42 64-92 62-160Z" fill="#ff962e"/>
+  <path d="M170 160c18 22 24 48 22 76-26 26-48 46-50 80-22-60 14-96 28-156Z" fill="#ff962e"/>
+  <path d="M262 214c8 46 70 72 70 134a75 75 0 0 1-150 0c0-44 30-60 42-92 10 8 14 18 14 28 14-20 22-42 24-70Z" fill="#ffd564"/>
+  <path d="M260 300c8 26 34 36 34 66a37 37 0 0 1-74 0c0-28 30-38 40-66Z" fill="#fffbe6"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 시안 A2: 부채처럼 펼쳐 든 두 장의 패와 투지 -->
+  <defs>
+    <radialGradient id="bg" cy=".6" r=".75"><stop stop-color="#2f6b78"/><stop offset=".55" stop-color="#173a4c"/><stop offset="1" stop-color="#0b1a2a"/></radialGradient>
+    <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#ffe3a0"/><stop offset=".5" stop-color="#c98a3a"/><stop offset="1" stop-color="#efbf68"/></linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h512v512H0Z"/>
+  <path fill="#3f8792" opacity=".28" d="M0 330 150 270 60 400 0 430ZM512 210 390 260 470 130 512 110ZM70 0 160 90 40 60ZM512 400 420 420 512 340Z"/>
+  <g transform="translate(256 262) scale(.94) translate(-256 -282)">
+  <g transform="rotate(-17 256 500)">
+    <rect x="126" y="92" width="260" height="352" rx="38" fill="#0c0d16"/>
+    <rect x="139" y="105" width="234" height="326" rx="27" fill="url(#gold)"/>
+    <rect x="163" y="129" width="186" height="278" rx="13" fill="#4a1519"/>
+    <path fill="#64201d" d="M163 268 256 170l93 98v126a13 13 0 0 1-13 13H176a13 13 0 0 1-13-13Z"/>
+    <path fill="#300c15" d="M163 142a13 13 0 0 1 13-13h42l-55 68ZM349 142a13 13 0 0 0-13-13h-42l55 68Z"/>
+    <path fill="#fff4cf" d="M139 160v-28a27 27 0 0 1 27-27h64l-8 9h-48a26 26 0 0 0-26 26Z"/>
+    <path fill="#0c0d16" opacity=".35" d="M139 105h234v326H139Z" clip-path="inset(0 round 27px)"/>
+  </g>
+  <g transform="rotate(13 256 500)">
+    <rect x="126" y="92" width="260" height="352" rx="38" fill="#0c0d16"/>
+    <rect x="139" y="105" width="234" height="326" rx="27" fill="url(#gold)"/>
+    <rect x="163" y="129" width="186" height="278" rx="13" fill="#5b1a1c"/>
+    <path fill="#7d2820" d="M163 268 256 170l93 98v126a13 13 0 0 1-13 13H176a13 13 0 0 1-13-13Z"/>
+    <path fill="#3a0f18" d="M163 142a13 13 0 0 1 13-13h42l-55 68ZM349 142a13 13 0 0 0-13-13h-42l55 68Z"/>
+    <path fill="#fff4cf" d="M139 160v-28a27 27 0 0 1 27-27h64l-8 9h-48a26 26 0 0 0-26 26Z"/>
+  </g>
+  </g>
+  <g transform="translate(256 296) scale(.7) translate(-257 -238)">
+    <path d="M270 28c26 78 128 134 128 262a141 141 0 0 1-282 0c0-58 36-94 54-152 30 24 42 48 44 78 36-46 62-104 56-188Z" fill="#0c0d16" stroke="#0c0d16" stroke-width="30" stroke-linejoin="round"/>
+    <path d="M270 28c26 78 128 134 128 262a141 141 0 0 1-282 0c0-58 36-94 54-152 30 24 42 48 44 78 36-46 62-104 56-188Z" fill="#f2601d"/>
+    <path d="M276 84c26 70 102 122 102 206a121 121 0 0 1-190 98c-30-60-14-100 26-144 40-42 64-92 62-160Z" fill="#ff962e"/>
+    <path d="M170 160c18 22 24 48 22 76-26 26-48 46-50 80-22-60 14-96 28-156Z" fill="#ff962e"/>
+    <path d="M262 214c8 46 70 72 70 134a75 75 0 0 1-150 0c0-44 30-60 42-92 10 8 14 18 14 28 14-20 22-42 24-70Z" fill="#ffd564"/>
+    <path d="M260 300c8 26 34 36 34 66a37 37 0 0 1-74 0c0-28 30-38 40-66Z" fill="#fffbe6"/>
+  </g>
+</svg>
