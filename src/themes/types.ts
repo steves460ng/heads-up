@@ -273,6 +273,9 @@ export interface Strings {
     language: string
     speed: string
     speeds: Record<Speed, string>
+    /** 3D를 초당 몇 번 그릴지. null은 화면이 되는 만큼 */
+    frameRate: string
+    frameRates: (n: number | null) => string
     handGuide: string
     suitGuide: string
     suitRule: string
@@ -287,6 +290,10 @@ export interface Strings {
     importAsk: string
     importYes: string
     importBad: string
+    /** 더 새 버전에서 내보낸 파일 */
+    importNewer: string
+    install: string
+    installLines: readonly string[]
     howTo: string
     howToLines: (maxBurn: number) => readonly string[]
     howToMore: string
@@ -294,6 +301,26 @@ export interface Strings {
     resetAsk: string
     resetYes: string
     home: string
+  }
+  /** 게임 밖의 일을 알리는 문구 */
+  system: {
+    /** 첫 화면에 띄우는 설치 권유. 설치 창을 열 수 없는 iPhone과 iPad에서는 방법을 알려 준다 */
+    installAsk: string
+    installHow: string
+    install: string
+    updateReady: string
+    update: string
+    updating: string
+    saveFailed: string
+    close: string
+    /** 이 게임보다 새 버전이 쓴 저장을 만났을 때 */
+    newerTitle: string
+    newerBody: string
+    startOver: string
+    /** 오류로 화면을 그리지 못할 때 */
+    crashTitle: string
+    crashBody: string
+    reopen: string
   }
 }
 

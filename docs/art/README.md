@@ -8,7 +8,7 @@
 | `painted-themes.png` | SF, 아포칼립스, 크툴루의 실제 화면. 상대 소개, 전투, 투지를 불태우는 순간 |
 | `readme/` | 저장소 `README.md`의 족보와 스킬 일람표, 문서에 넣는 인물(`cast-*.jpg`)과 문양(`suits.jpg`) 그림 |
 
-파비콘은 `public/favicon.svg`를 고친 뒤 `node docs/art/source/favicon.mjs`로 PNG를 다시 만든다.
+파비콘과 앱 아이콘은 `public/favicon.svg`를 고친 뒤 `node docs/art/source/favicon.mjs`로 PNG를 다시 만든다. 안드로이드용 `icon-maskable-512.png`는 둥글게 잘려도 되게 카드를 줄인 것이다.
 
 `readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 카드 그림, 아이콘에서 만든다. 그림을 찍을 때 Playwright와 Chromium을 쓴다. 족보 위력, 스킬, 테마, 카드 그림을 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
 

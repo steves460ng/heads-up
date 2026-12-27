@@ -1,5 +1,6 @@
 /** 3D 무대: 인물의 관절, 움직임, 불꽃, 배경. 화면 문구와 규칙은 모른다. */
 import * as THREE from 'three'
+import { createPacer, tooSlow } from './frames.ts'
 import { flameMaterial, inkMaterial, paintMaterial } from './materials.ts'
 import { BASE_POSE, type Actor, type Cue, type Eye, type Figure, type Key, type MeshData, type Pose } from './types.ts'
 
@@ -375,14 +376,17 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
   }
 
   let last = performance.now(), slow = 0, frames = 0, dead = false, shown = true, awake = true
+  let rate: number | null = null
+  const due = createPacer()
   function loop(now: number) {
+    if (!awake || !shown || !cur || !size.w) return void (last = now)
+    if (!due(now, rate)) return
     const raw = now - last
     const dt = Math.min(0.05, raw / 1000)
     last = now
-    if (!awake || !shown || !cur || !size.w) return
     // 버거운 기기에서는 해상도를 낮춘다
     if (raw < 500 && ++frames > 60) {
-      if (raw > 30) slow++
+      if (raw > tooSlow(rate)) slow++
       if (frames > 150) {
         if (slow > 45 && ratio > 1) {
           ratio = Math.max(1, ratio - 0.5)
@@ -425,6 +429,11 @@ export function createStage(canvas: HTMLCanvasElement, kit: StageKit) {
     shake: (n: number) => { if (!still) shake = Math.max(shake, n) },
     frame: (s: Shot) => { shot = { side: 0, close: false, ...s } },
     pace: (n: number) => { pace = n },
+    /** 초당 그릴 횟수. null이면 화면이 되는 만큼 */
+    frameRate: (n: number | null) => {
+      rate = n
+      frames = slow = 0
+    },
     /** 인물이 나오지 않는 화면에서는 쉰다 */
     awake: (on: boolean) => { awake = on },
     /** 점검용: 시간을 직접 흘린다 */

@@ -90,6 +90,7 @@ npm run dev
 | `src/themes/` | 테마의 타입(`types.ts`), 네 테마(`fantasy/`, `sf/`, `apocalypse/`, `cthulhu/`), 함께 쓰는 문구와 몸짓(`common/`) |
 | `src/stage/` | 3D 인물을 빚고 움직이는 무대. 인물은 테마가 넘겨줌 |
 | `src/ui/` | React 화면. 문구, 색, 그림은 테마에서만 받음 |
+| `pwa/` | 설치와 오프라인 실행: 서비스 워커와 그 파일 목록을 만드는 빌드 플러그인 |
 | `sim/` | 균형 시뮬레이션 |
 | `tests/` | 테스트 |
 | `docs/` | 기획서, 캐릭터 설정, 예시 이미지 |

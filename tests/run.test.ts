@@ -8,7 +8,7 @@ import { makeRng } from '../src/core/rng.ts'
 import {
   canBuy, isFull, itemsOnShelf, localDate, newGame, noUses, skillOfItem, revivesLeftToday, step, type Game, type GameAction, type Run,
 } from '../src/core/run.ts'
-import { emptySave, loadSave, parseSave, readSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
+import { emptySave, isNewer, KEPT_KEY, loadSave, SAVE_KEY, setAside, parseSave, readSave, SAVE_VERSION, serialize, writeSave } from '../src/core/save.ts'
 import { cards } from './helpers.ts'
 
 const TODAY = '2026-05-01'
@@ -359,9 +359,10 @@ describe('저장', () => {
     old.run.battle.street -= 1
     delete old.records
     delete old.settings.sound
+    delete old.settings.frameRate
     delete old.revives
   }
-  const settings = { lang: 'en', speed: 'fast', sound: false, theme: 'any' } as const
+  const settings = { lang: 'en', speed: 'fast', sound: false, theme: 'any', frameRate: 30 } as const
   const reload = (g: Game): Game => {
     const data = parseSave(serialize({ ...g, settings, learned: true }))
     expect(data.settings).toEqual(settings)
@@ -399,7 +400,7 @@ describe('저장', () => {
     old.version = 2
     asVersion4(old)
     delete old.settings.theme
-    const settingsThen = { ...settings, theme: null, sound: true }
+    const settingsThen = { ...settings, theme: null, sound: true, frameRate: 60 } as const
     delete old.cleared
     delete old.run.level
     delete old.run.battle.level
@@ -415,7 +416,7 @@ describe('저장', () => {
     old.version = 3
     asVersion4(old)
     delete old.settings.theme
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, settings: { ...settings, theme: null, sound: true } })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, settings: { ...settings, theme: null, sound: true, frameRate: 60 } })
   })
   it('버전 4의 저장은 공개된 카드와 투지를 그대로 두고 잇는다', () => {
     const now = { ...patchBattle(inBattle(), { street: 3, heat: { player: 6, ai: 4 } }), cleared: 2 }
@@ -423,7 +424,7 @@ describe('저장', () => {
     old.version = 4
     asVersion4(old)
     expect(old.run.battle.street).toBe(2)
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, settings: { ...settings, sound: true } })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, settings: { ...settings, sound: true, frameRate: 60 } })
   })
   it('버전 5의 저장은 부활 횟수만 기본값으로 채운다', () => {
     const now = { ...inBattle(), cleared: 2, settings, learned: true }
@@ -527,7 +528,42 @@ describe('저장', () => {
   it('저장소가 막혀 있어도 오류가 나지 않는다', () => {
     const blocked = () => { throw new Error('denied') }
     expect(loadSave(blocked)).toEqual(emptySave())
-    expect(() => writeSave(blocked, emptySave())).not.toThrow()
+    expect(writeSave(blocked, emptySave())).toBe('failed')
+    expect(setAside(blocked)).toBe(false)
+  })
+  it('설정은 없거나 망가진 항목만 기본값으로 채운다', () => {
+    const { frameRate, ...before } = settings
+    const read = (settings: unknown) => parseSave(JSON.stringify({ version: SAVE_VERSION, ...emptySave(), settings })).settings
+    expect(frameRate).toBe(30)
+    expect(read(before)).toEqual({ ...before, frameRate: 60 })
+    expect(read({ ...settings, frameRate: 7, speed: 'x' })).toEqual({ ...settings, frameRate: 60, speed: 'normal' })
+    expect(read({ ...settings, frameRate: null }).frameRate).toBeNull()
+    expect(read('x')).toEqual(emptySave().settings)
+  })
+  it('더 새 버전의 저장은 덮어쓰지 않고, 읽지 못한 저장은 남긴 뒤 덮어쓴다', () => {
+    const kept = new Map<string, string>()
+    const box = () => ({
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    })
+    const newer = JSON.stringify({ version: SAVE_VERSION + 1, cleared: 4 })
+    kept.set(SAVE_KEY, newer)
+    expect(isNewer(newer)).toBe(true)
+    expect(writeSave(box, emptySave())).toBe('newer')
+    expect(kept.get(SAVE_KEY)).toBe(newer)
+    expect(setAside(box)).toBe(true)
+    expect(kept.get(KEPT_KEY)).toBe(newer)
+    expect(writeSave(box, emptySave())).toBe('saved')
+    for (const broken of ['{', JSON.stringify({ version: 1 })]) {
+      expect(isNewer(broken)).toBe(false)
+      kept.set(SAVE_KEY, broken)
+      expect(writeSave(box, emptySave())).toBe('saved')
+      expect(kept.get(KEPT_KEY)).toBe(broken)
+      expect(kept.get(SAVE_KEY)).toBe(serialize(emptySave()))
+    }
+    expect(writeSave(box, { ...emptySave(), cleared: 2 })).toBe('saved')
+    expect(kept.get(KEPT_KEY)).toBe(JSON.stringify({ version: 1 }))
   })
 })
 

@@ -30,6 +30,10 @@ class Director {
   private now: { el: HTMLElement; scene: Placed } | null = null
   private next: OpponentId | null = null
   private pace = 1
+  private rate: number | null = null
+  /** 인물이 무대에 서 있는지, 그래픽 연결이 끊겼는지 */
+  private there: OpponentId | null = null
+  private lost = false
   private watch: ResizeObserver
   private readonly canvas: HTMLCanvasElement
   /** 무대에 나온 인물. null이면 아직 */
@@ -40,16 +44,31 @@ class Director {
     this.onCast = onCast
     this.watch = new ResizeObserver(() => this.frame())
     this.watch.observe(canvas)
+    canvas.addEventListener('webglcontextlost', this.onLost)
+    canvas.addEventListener('webglcontextrestored', this.onBack)
+  }
+  /** 끊긴 동안에는 초상을 보여 주고, 돌아오면 three.js가 다시 그린 인물로 바꾼다. */
+  private onLost = () => {
+    this.lost = true
+    this.onCast(null)
+  }
+  private onBack = () => {
+    this.lost = false
+    this.onCast(this.there)
   }
   open(stage: Stage) {
     this.stage = stage
     stage.pace(this.pace)
+    stage.frameRate(this.rate)
     stage.awake(this.now !== null)
     this.frame()
     if (this.now) this.call(this.now.scene)
     if (this.next) stage.prepare(this.next)
   }
   close() {
+    // 무대를 치우면서 일부러 끊는 것은 알리지 않는다.
+    this.canvas.removeEventListener('webglcontextlost', this.onLost)
+    this.canvas.removeEventListener('webglcontextrestored', this.onBack)
     this.watch.disconnect()
     this.stage?.dispose()
     this.stage = null
@@ -57,6 +76,10 @@ class Director {
   setPace(pace: number) {
     this.pace = pace
     this.stage?.pace(pace)
+  }
+  setRate(rate: number | null) {
+    this.rate = rate
+    this.stage?.frameRate(rate)
   }
   prepare(who: OpponentId | null) {
     this.next = who
@@ -83,11 +106,13 @@ class Director {
     this.stage?.awake(false)
   }
   private call(scene: Placed) {
+    this.there = null
     this.onCast(null)
     this.stage?.cast(scene.who).then((there) => {
       if (!there || !this.now || this.now.scene.who !== scene.who) return
       this.act(this.now.scene)
-      this.onCast(scene.who)
+      this.there = scene.who
+      if (!this.lost) this.onCast(scene.who)
     }, (e: unknown) => console.warn('인물을 빚지 못해 초상을 보여 준다', e))
   }
   private act({ cue, heat = 0, burn }: Placed) {
@@ -111,7 +136,12 @@ interface Hall {
 const HallContext = createContext<Hall | null>(null)
 
 /** next는 곧 만날 상대. 미리 빚어 둔다 */
-export function StageHost({ pace, next, children }: { pace: number; next: OpponentId | null; children: ReactNode }) {
+export function StageHost({ pace, frameRate, next, children }: {
+  pace: number
+  frameRate: number | null
+  next: OpponentId | null
+  children: ReactNode
+}) {
   const { id, painted } = useLook().theme
   const canvas = useRef<HTMLCanvasElement>(null)
   const director = useRef<Director | null>(null)
@@ -141,6 +171,7 @@ export function StageHost({ pace, next, children }: { pace: number; next: Oppone
     }
   }, [painted])
   useEffect(() => director.current?.setPace(pace), [pace, painted])
+  useEffect(() => director.current?.setRate(frameRate), [frameRate, painted])
   useEffect(() => director.current?.prepare(next), [next, painted])
 
   const [hall] = useState(() => (el: HTMLElement, scene: Placed | null) => {
