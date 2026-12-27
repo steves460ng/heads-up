@@ -277,6 +277,7 @@ button:disabled { cursor: default; }
   .exchange-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%; margin-top: 12px; text-align: left; }
   .next-foe { text-align: right; }
   .goods { display: flex; align-items: center; gap: 10px; padding: 10px; border-left: 5px solid; border-radius: 4px 16px; }
+  .menu.leave { margin-top: 10px; }
   .price { flex: none; width: 66px; padding-inline: 2px; font-size: 15px; }
   .settings { gap: 14px; }
   .settings .receipt { display: flex; flex-direction: column; gap: 6px; }
@@ -370,6 +371,49 @@ button:disabled { cursor: default; }
     .hurt { font-size: 64px; }
     .big-hit .hurt { font-size: 88px; }
     .alarm b { font-size: 80px; }
+
+    /* 난이도는 두 줄로 늘어놓고 여섯째 칸에 돌아가기를 둔다 */
+    .levels {
+      max-width: 920px !important; min-height: 100dvh; padding-block: 8px !important; gap: 4px;
+      > section { display: flex; align-items: center; gap: 12px; margin: 0; }
+      > section > .choice { flex: 1; margin: 0; }
+      .choice .button { min-height: 36px; padding-block: 2px; }
+      h2 { font-size: 20px; }
+      .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(58px, auto); gap: 6px; margin-top: 2px; }
+      .menu > p { grid-column: 1 / -1; font-size: 13px; line-height: 1.2; }
+      .menu:has(> p) { grid-template-rows: auto; }
+      .button.row { min-height: 0; padding: 4px 10px; gap: 8px; }
+      .row-text { gap: 0; font-size: 12.5px; line-height: 1.3; }
+      .row-head > :first-child { font-size: 15px; }
+    }
+    /* 거래소는 왼쪽에 내 체력과 다음 상대, 오른쪽에 물건 */
+    .exchange {
+      display: grid !important; grid-template: auto auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr); align-content: center; gap: 4px 16px;
+      max-width: 920px !important; padding-block: 8px !important; font-size: 14px;
+      > * { grid-column: 1; }
+      h2 { font-size: 21px; }
+      .exchange-top { margin-top: 2px; gap: 8px; }
+      .portrait { width: 60px; height: 60px; }
+      .menu { gap: 6px; margin: 0; }
+      > .menu:not(.leave) { grid-column: 2; grid-row: 1 / -1; justify-content: center; }
+      .leave { align-self: end; }
+      .goods { flex: 0 1 auto; gap: 8px; padding: 4px 8px; text-align: left; }
+      .icon { width: 32px; }
+      .icon .item-art { width: 32px; height: 32px; }
+      .row-text { gap: 0; font-size: 12.5px; line-height: 1.25; }
+      .row-head > :first-child { font-size: 15px; }
+      .price { min-height: 42px; line-height: 1.1; }
+    }
+
+    @media (max-height: 320px) {
+      .levels .menu { grid-auto-rows: minmax(54px, auto); gap: 5px; }
+      .levels .row-head { line-height: 1; }
+      .levels .button.row { padding-block: 0; }
+      :is(.levels, .exchange) .row-text { font-size: 12px; line-height: 1.18; }
+      .exchange .menu { gap: 4px; }
+      .exchange .goods { padding-block: 2px; }
+      .exchange .price { min-height: 38px; }
+    }
 
     /* 인물이 나오는 다른 화면도 인물을 왼쪽에 세운다 */
     .screen:has(> .stand):not(.battle) { position: relative; justify-content: center; max-width: none; padding: 10px max(16px, env(safe-area-inset-right)) 10px calc(100% - var(--half)); }
