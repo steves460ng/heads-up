@@ -259,6 +259,7 @@
     .skills :is(.button, .auto) .item-art + span { grid-area: 1 / 1 / 2 / -1; font-size: 13px; letter-spacing: -.02em; }
     .skills :is(.button, .auto) span ~ span { grid-column: 2; }
     .choice .button { padding-inline: 1px; font-size: 12.5px; letter-spacing: -.03em; }
+    .choice .button:lang(en) { font-size: 10.5px; }
     .burns .button { font-size: 14px; }
     .burns .button:lang(en) { font-size: 12.5px; }
     .lower:has(.burns) > .wide { font-size: 12.5px; }

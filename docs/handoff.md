@@ -66,6 +66,7 @@
 | [22](https://github.com/steves460ng/heads-up/pull/22) | 숨긴 카드를 라운드마다 새로 받음 |
 | [28](https://github.com/steves460ng/heads-up/pull/28) | 판타지를 붓질 화풍과 3D 인물로 바꿈 |
 | [29](https://github.com/steves460ng/heads-up/pull/29) | SF, 아포칼립스, 크툴루도 붓질 화풍과 3D 인물로 바꿈 |
+| [30](https://github.com/steves460ng/heads-up/pull/30) | 게임 안에서 테마를 바꾸면 3D 인물 대신 초상만 나오던 문제를 고침 |
 
 확인한 것:
 
