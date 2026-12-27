@@ -5,6 +5,7 @@
 import type { Suit } from '../core/cards.ts'
 import type { HandCategory, ItemId, OpponentId, SkillId, Speed } from '../core/config.ts'
 import type { Lang } from '../core/save.ts'
+import type { StageKit } from '../stage/stage.ts'
 
 /** 도트 배열. 한 글자가 도트 한 개이고 '.'은 빈칸이다. */
 export interface Pix {
@@ -27,8 +28,26 @@ interface Surface {
   text: string
 }
 
+/** 32×32 그림. 조각마다 [SVG path, 색]. 색이 없으면 스킬의 색 */
+export type Icon = readonly (readonly [d: string, fill?: string])[]
+
+/** 그린 화면에 쓰는 것. 있으면 도트 대신 그림 카드와 3D 인물로 보여 준다. */
+export interface Painted {
+  suits: Record<Suit, { art: string; color: string }>
+  cardBack: string
+  icons: Record<SkillId | GoodsId, Icon>
+  backdrop: (who: OpponentId) => string
+  /** 3D를 쓰지 않는 곳과 쓸 수 없는 기기에 보일 그림 */
+  portrait: (who: OpponentId) => string
+  /** 상대 투지의 색 */
+  flame: Record<OpponentId, string>
+  /** 무거우므로 필요할 때 불러온다 */
+  openStage: () => Promise<{ kit: StageKit; close: () => void }>
+}
+
 export interface Theme {
   id: string
+  painted?: Painted
   colors: {
     background: string
     text: string

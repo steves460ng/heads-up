@@ -8,9 +8,9 @@ import { CATEGORIES } from '../core/hand.ts'
 import { canBuy, currentFoe, hpAfterRest, isFull, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
 import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
-import type { Strings, Theme } from '../themes/types.ts'
+import type { GoodsId, Strings, Theme } from '../themes/types.ts'
 import { Fireworks } from './effects.tsx'
-import { Button, Face, HpBar, Pixels, SkillInfo, skillText, Stripes, suitEffectText, SuitRow } from './parts.tsx'
+import { Button, Face, HpBar, ItemArt, SkillInfo, skillText, Stripes, SuitArt, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
 /** 언어 이름은 어느 언어로 보고 있든 그 언어로 쓴다. */
@@ -32,11 +32,15 @@ export function Intro(props: {
       <Stripes />
       <h1>{text.title}</h1>
       <p className="muted">{text.tagline}</p>
-      <div className="intro-faces">
-        {[...new Set(STAGES.map(({ pool }) => pool))].map((pool) => (
-          <Face key={pool[0]} who={pool[0]!} mood="idle" />
-        ))}
-      </div>
+      {theme.painted ? (
+        <Face who={STAGES.at(-1)!.pool[0]!} mood="idle" stand={{ cue: 'idle' }} />
+      ) : (
+        <div className="intro-faces">
+          {[...new Set(STAGES.map(({ pool }) => pool))].map((pool) => (
+            <Face key={pool[0]} who={pool[0]!} mood="idle" />
+          ))}
+        </div>
+      )}
       <SuitRow />
       <p className="muted story">{text.intro.story}</p>
       <div className="menu">
@@ -210,7 +214,7 @@ export function Meet({ run, onFight }: { run: Run; onFight: () => void }) {
       <p className="muted">
         {text.level.label} {run.level} · {text.meet.count(run.stage + 1, STAGES.length)}
       </p>
-      <Face who={who} mood="idle" scale={2} />
+      <Face who={who} mood="idle" scale={2} stand={{ cue: 'idle', close: true }} />
       <h2>{foe.name}</h2>
       <p style={{ color: colors.accent }}>{foe.title}</p>
       <p>{foe.intro}</p>
@@ -237,7 +241,7 @@ function useItemView(run: Run) {
         name: text.skills[skill].name,
         tag: skill === RARE_SKILL ? text.pick.rare : isActive(skill) ? text.pick.cost(CONFIG.skills[skill].cost) : text.pick.auto,
         description: skillText(text, skill),
-        pix: theme.art.skills[skill],
+        art: skill as SkillId | GoodsId,
         color: theme.colors.skills[skill].base,
       }
     }
@@ -246,7 +250,7 @@ function useItemView(run: Run) {
       name: text.items[item].name,
       tag: null,
       description: text.items[item].description(amount),
-      pix: theme.art.items[item],
+      art: item,
       color: theme.colors.items[item],
     }
   }
@@ -306,7 +310,7 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId
           return (
             <div key={item} className="goods" style={{ background: colors.panel.base, borderColor: v.color }}>
               <span className="icon">
-                <Pixels pix={v.pix} />
+                <ItemArt id={v.art} />
               </span>
               <span className="row-text">
                 <span className="row-head">
@@ -355,7 +359,7 @@ export function Revive(props: {
   return (
     <main className="screen revive">
       <h2 style={{ color: theme.colors.danger }}>{text.revive.title}</h2>
-      <Face who={currentFoe(props.run)} mood="idle" />
+      <Face who={currentFoe(props.run)} mood="idle" stand={{ cue: 'win' }} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(props.run)].victory)}</p>
       <p>{text.revive.body(CONFIG.revive.hp)}</p>
       <p className="muted">{text.revive.left(props.leftInRun, props.leftToday)}</p>
@@ -385,7 +389,7 @@ export function Result(props: { run: Run; records: Records; onNext: () => void; 
       {run.won && <Fireworks />}
       <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{run.won ? t.won : t.lost}</h2>
       {run.won && <p>{run.level === MAX_LEVEL ? t.beatAll : t.beat(STAGES.length)}</p>}
-      <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} />
+      <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} stand={{ cue: run.won ? 'fall' : 'win' }} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(run)][run.won ? 'defeat' : 'victory'])}</p>
       <div className="receipt" style={{ background: colors.panel.base }}>
         <Fact label={text.level.label} value={`${run.level} ${text.level.names[run.level - 1]}`} />
@@ -618,7 +622,6 @@ function Box({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Guide({ text }: { text: Strings }) {
-  const { theme } = useLook()
   const t = text.settings
   const box = (title: string, children: ReactNode) => <Box title={title}>{children}</Box>
   return (
@@ -633,7 +636,7 @@ function Guide({ text }: { text: Strings }) {
         <>
           {SUITS.map((suit) => (
             <div className="suit-guide" key={suit}>
-              <Pixels pix={theme.art.suits[suit]} />
+              <SuitArt suit={suit} />
               <p>
                 {text.suits[suit].name}
                 <br />

@@ -2,7 +2,7 @@
 
 숨은 패로 서로를 읽고 속이는 1:1 카드 전투 로그라이크입니다. 투지를 불태워 상대를 몰아붙이거나, 약한 패로 겁을 줘 물러나게 합니다.
 
-![게임 화면](docs/art/full-run.png)
+![게임 화면](docs/art/painted.png)
 
 성격이 다른 상대 10명 중 5명과 차례로 싸웁니다. 난이도는 5단계이고, 이기면 다음이 열립니다. 난이도별 기록이 남고, 저장 데이터를 파일로 옮길 수 있습니다. 판타지, SF, 아포칼립스, 크툴루 중에서 테마를 고를 수 있습니다.
 
@@ -88,6 +88,7 @@ npm run dev
 | --- | --- |
 | `src/core/` | 화면과 분리된 순수 로직. 조정할 수치는 모두 `config.ts`에 있음 |
 | `src/themes/` | 테마의 타입(`types.ts`), 네 테마(`fantasy/`, `sf/`, `apocalypse/`, `cthulhu/`), 함께 쓰는 문구와 붓(`common/`) |
+| `src/stage/` | 3D 인물을 빚고 움직이는 무대. 인물은 테마가 넘겨줌 |
 | `src/ui/` | React 화면. 문구, 색, 그림은 테마에서만 받음 |
 | `sim/` | 균형 시뮬레이션 |
 | `tests/` | 테스트 |
@@ -99,3 +100,5 @@ npm run dev
 
 - 코드: MIT ([LICENSE](LICENSE))
 - 글꼴: [Galmuri11](https://github.com/quiple/galmuri) 2.40.3, Copyright (c) Lee Minseo, SIL Open Font License 1.1 ([전문](public/fonts/Galmuri-LICENSE.txt))
+- 판타지 테마의 글꼴: Hahmlet ([전문](public/fonts/Hahmlet-LICENSE.txt)), 고운돋움 ([전문](public/fonts/GowunDodum-LICENSE.txt)), Cinzel ([전문](public/fonts/Cinzel-LICENSE.txt)). 모두 SIL Open Font License 1.1
+- 3D: [three.js](https://threejs.org), MIT

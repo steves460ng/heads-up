@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { ell, cap, tube, tor, mesh, paintMaterial, inkMaterial } from './sculpt.js'
+import { ell, cap, tube, tor, mesh } from '/src/stage/sculpt.ts'
+import { paintMaterial, inkMaterial } from '/src/stage/materials.ts'
+import { createStage } from '/src/stage/stage.ts'
+import { painted } from '/src/themes/fantasy/painted/index.ts'
 
 let seed = 7
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -173,7 +176,7 @@ function wall(o) {
   g.fillStyle = k; g.fillRect(0, 0, W, H)
   stones(g, [o.wall[0], o.stone, o.wall[2]], 1500, 0, F)
   // 뒤로 겹친 아치 세 겹: 멀수록 밝다
-  o.depth.forEach((col, i) => {
+  if (!o.open) o.depth.forEach((col, i) => {
     g.fillStyle = col; g.beginPath()
     const w = [760, 560, 380][i], h = [900, 720, 560][i]
     for (const x of [-1, 0, 1]) arch(g, W / 2 + x * [900, 830, 760][i], F, w, h, o.pointed)
@@ -242,6 +245,87 @@ const WALLS = {
       for (let i = 0; i < 40; i++) { const x = 640 + rnd() * 770, y = F - 10 - rnd() * 36; g.fillStyle = ['#8f9688', '#6d7470', '#aab09c'][i % 3]; g.beginPath(); g.arc(x, y, 19, 0, 7); g.fill(); g.fillStyle = '#12101e'; g.beginPath(); g.arc(x - 7, y, 5, 0, 7); g.arc(x + 7, y, 5, 0, 7); g.fill() }
     },
   },
+  bluffer: {
+    wall: ['#2a1238', '#4a1c4a', '#160a1e'], stone: '#6a3560', edge: '#d08a5a', depth: ['#3c1648', '#7a2448', '#e0a050'], glow: '#ffb060',
+    props(g, F) {
+      // 무대 막과 전구
+      for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = W / 2 + s * (250 + i * 44); g.fillStyle = i % 2 ? '#a81e34' : '#d8b48a'; g.beginPath(); g.moveTo(x - 24, 0); g.lineTo(x + 24, 0); g.quadraticCurveTo(x + 24 + s * 26, F * 0.6, x + 30 + s * 34, F); g.lineTo(x - 30 + s * 34, F); g.quadraticCurveTo(x - 24 + s * 26, F * 0.6, x - 24, 0); g.fill() }
+      for (let i = 0; i < 9; i++) { const x = 620 + i * 101; g.fillStyle = i % 2 ? '#7a2f8a' : '#c02a3a'; g.beginPath(); g.moveTo(x - 50, 40); g.lineTo(x + 50, 40); g.lineTo(x, 190); g.fill(); g.fillStyle = '#e8b84a'; g.beginPath(); g.arc(x, 194, 13, 0, 7); g.fill() }
+      for (let i = 0; i < 13; i++) { const x = 620 + i * 67, y = 290 + Math.sin((i / 12) * P) * 90; glow(g, x, y, 80, '#ffd070', 0.8); g.fillStyle = '#fff2c0'; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill() }
+    },
+    front(g, F) { for (const [x, r, c] of [[690, 62, '#c02a3a'], [1370, 74, '#7a2f8a'], [1270, 44, '#e0a83a']]) { g.fillStyle = c; g.beginPath(); g.arc(x, F - r, r, 0, 7); g.fill(); g.fillStyle = '#f4e2b8'; g.beginPath(); g.moveTo(x, F - r); g.arc(x, F - r, r, -0.5, 0.5); g.moveTo(x, F - r); g.arc(x, F - r, r, 1.6, 2.6); g.fill() } },
+  },
+  honest: {
+    wall: ['#1c2a40', '#34465e', '#0e1624'], stone: '#5a6c84', edge: '#b8c4c8', depth: ['#2a3c56', '#54708c', '#c8d8d0'], pointed: true, glow: '#cfe8ff',
+    props(g, F) {
+      // 둥근 색유리 창
+      const y = 330, R = 190
+      glow(g, W / 2, y, 420, '#a8d8ff', 0.8); g.fillStyle = '#16202e'; g.beginPath(); g.arc(W / 2, y, R + 20, 0, 7); g.fill()
+      for (let i = 0; i < 12; i++) for (const [a, b, c] of [[70, 125, ['#d8a640', '#c23a34']], [130, R, ['#3f7ad0', '#7ec0e8', '#e8d48a']]]) { g.fillStyle = c[i % c.length]; g.beginPath(); g.arc(W / 2, y, b, i * 0.5236 + 0.04, (i + 1) * 0.5236 - 0.04); g.arc(W / 2, y, a, (i + 1) * 0.5236 - 0.04, i * 0.5236 + 0.04, true); g.fill() }
+      g.fillStyle = '#fff4d0'; g.beginPath(); g.arc(W / 2, y, 60, 0, 7); g.fill()
+      g.globalAlpha = 0.1; g.fillStyle = '#e8f4ff'; for (const d of [-360, -120, 120, 360]) { g.beginPath(); g.moveTo(W / 2 - 60, y); g.lineTo(W / 2 + 60, y); g.lineTo(W / 2 + d + 130, F); g.lineTo(W / 2 + d - 130, F); g.fill() } g.globalAlpha = 1
+      for (const x of [690, 1358]) { g.fillStyle = '#e6dfcc'; g.beginPath(); g.moveTo(x - 72, 250); g.lineTo(x + 72, 250); g.lineTo(x + 72, 700); g.lineTo(x, 770); g.lineTo(x - 72, 700); g.fill(); g.fillStyle = '#2c55a0'; g.fillRect(x - 15, 290, 30, 380); g.fillRect(x - 56, 400, 112, 30); g.fillStyle = '#d8a640'; g.fillRect(x - 84, 236, 168, 16) }
+      for (const x of [830, 1218]) { g.fillStyle = '#8a6a34'; g.fillRect(x - 6, F - 210, 12, 210); flameAt(g, x, F - 214, 24, '#ffb040', '#ffe9a0') }
+    },
+  },
+  rock: {
+    open: true, wall: ['#121a34', '#2c3c64', '#0a0e1c'], stone: '#46546e', edge: '#8fa2c0', depth: ['#1c2848', '#24345a', '#304470'], pointed: true, glow: '#a8bcff',
+    props(g, F) {
+      // 달과 지붕 너머의 첨탑
+      glow(g, 1230, 270, 480, '#b8ccff', 0.85); g.fillStyle = '#f2f0dc'; g.beginPath(); g.arc(1230, 270, 128, 0, 7); g.fill(); g.fillStyle = '#d6d6cc'; for (const [x, y, r] of [[1190, 230, 26], [1262, 310, 34], [1250, 220, 14]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+      for (let i = 0; i < 70; i++) { g.globalAlpha = 0.3 + rnd() * 0.7; g.fillStyle = '#e8eeff'; g.beginPath(); g.arc(rnd() * W, rnd() * 520, 1.5 + rnd() * 2.5, 0, 7); g.fill() } g.globalAlpha = 1
+      for (const [x, w, h, c] of [[700, 120, 700, '#1a2442'], [860, 90, 520, '#22305a'], [1120, 70, 430, '#2a3a66'], [1400, 150, 610, '#1a2442'], [1000, 110, 360, '#22305a']]) { g.fillStyle = c; g.fillRect(x - w / 2, F - h, w, h); g.beginPath(); g.moveTo(x - w * 0.62, F - h); g.lineTo(x, F - h - w * 2.1); g.lineTo(x + w * 0.62, F - h); g.fill(); g.fillStyle = '#ffce6a'; for (let k = 0; k < 3; k++) g.fillRect(x - 8, F - h + 50 + k * 120, 16, 36) }
+      for (let i = 0; i < 9; i++) { g.globalAlpha = 0.2; g.fillStyle = '#9ab0d8'; g.beginPath(); g.ellipse(rnd() * W, F - 60 - rnd() * 240, 260 + rnd() * 160, 26, 0, 0, 7); g.fill() } g.globalAlpha = 1
+    },
+    front(g, F) { g.fillStyle = '#2c3850'; g.fillRect(500, F - 90, 1048, 90); for (let i = 0; i < 9; i++) { g.fillStyle = '#3c4a66'; g.fillRect(520 + i * 118, F - 158, 72, 80); g.fillStyle = '#5f7d3a'; if (i % 2) { g.beginPath(); g.ellipse(556 + i * 118, F - 156, 44, 13, 0, 0, 7); g.fill() } } },
+  },
+  ambusher: {
+    wall: ['#26101c', '#451828', '#12080e'], stone: '#5c2a38', edge: '#a8584a', depth: ['#34121f', '#5a1c2c', '#8a3038'], pointed: true, glow: '#ff6a50',
+    props(g, F) {
+      // 달빛 드는 긴 창과 촛대
+      for (const x of [780, W / 2, 1268]) { const k = g.createLinearGradient(0, 240, 0, F); k.addColorStop(0, '#dcd4ff'); k.addColorStop(1, '#4a3a7a'); g.fillStyle = k; g.beginPath(); arch(g, x, F - 180, 128, 620, true); g.fill(); g.strokeStyle = '#1a0a14'; g.lineWidth = 11; g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(x, 240); g.lineTo(x, F - 180); for (let y = 380; y < F - 180; y += 105) { g.moveTo(x - 64, y); g.lineTo(x + 64, y) } g.stroke() }
+      for (const x of [650, 902, 1146, 1398]) { g.fillStyle = '#8a1424'; g.beginPath(); g.moveTo(x - 58, 90); g.lineTo(x + 58, 90); g.quadraticCurveTo(x + 14, 520, x + 40, F - 60); g.lineTo(x - 40, F - 60); g.quadraticCurveTo(x - 14, 520, x - 58, 90); g.fill(); g.fillStyle = '#5a0c18'; g.fillRect(x - 5, 90, 12, F - 150); g.fillStyle = '#d6a540'; g.fillRect(x - 26, 555, 52, 14) }
+      chain(g, W / 2, 0, 150); g.strokeStyle = '#d6a540'; g.lineWidth = 12; g.beginPath(); g.ellipse(W / 2, 196, 210, 40, 0, 0, 7); g.stroke(); for (let i = 0; i < 7; i++) { const x = W / 2 - 200 + i * 67, y = 196 + Math.sin((i / 6) * P) * 36; g.fillStyle = '#efe6e0'; g.fillRect(x - 7, y - 44, 14, 44); flameAt(g, x, y - 44, 20, '#ff7a3a', '#ffe0a0') }
+    },
+    front(g, F) { for (const x of [740, 1310]) { g.fillStyle = '#c8903a'; g.fillRect(x - 5, F - 200, 10, 200); g.fillRect(x - 54, F - 200, 108, 9); for (const d of [-50, 0, 50]) { g.fillStyle = '#efe6e0'; g.fillRect(x + d - 7, F - 246, 14, 46); flameAt(g, x + d, F - 246, 18, '#ff7a3a', '#ffe0a0') } } },
+  },
+  fickle: {
+    wall: ['#20301e', '#3c4a26', '#10180e'], stone: '#5c5a30', edge: '#a89a50', depth: ['#2a3a20', '#4a5a2a', '#8aa040'], glow: '#a8e85a',
+    props(g, F) {
+      // 물약 선반
+      const cs = ['#e8452c', '#49c8e8', '#e8c83a', '#a85ae0', '#5ae07a', '#e87ab0']
+      for (const y of [330, 520, 700]) { g.fillStyle = '#4a2c18'; g.fillRect(610, y, 830, 22); g.fillStyle = '#22120a'; g.fillRect(610, y + 22, 830, 8); for (let i = 0; i < 15; i++) { const x = 645 + i * 55 + rnd() * 10, h = 46 + rnd() * 56, w = 15 + rnd() * 9, c = cs[(rnd() * 6) | 0]; if (rnd() < 0.18) { g.fillStyle = ['#8a5a30', '#6a2f3a', '#3a4a6a'][i % 3]; g.fillRect(x - 20, y - h - 14, 16, h + 14); g.fillRect(x - 2, y - h, 18, h); continue } glow(g, x, y - h / 2, 70, c, 0.4); g.fillStyle = c; g.beginPath(); g.ellipse(x, y - h * 0.36, w, h * 0.38, 0, 0, 7); g.fill(); g.fillRect(x - 5, y - h, 10, h * 0.4); g.fillStyle = '#c9a36a'; g.fillRect(x - 7, y - h - 8, 14, 11); g.fillStyle = '#ffffffaa'; g.fillRect(x - w * 0.5, y - h * 0.5, 4, h * 0.22) } }
+      // 말린 풀
+      for (let i = 0; i < 12; i++) { const x = 640 + i * 70; g.strokeStyle = i % 2 ? '#7a8a34' : '#a8743a'; g.lineWidth = 8; for (let k = -2; k < 3; k++) { g.beginPath(); g.moveTo(x, 60); g.quadraticCurveTo(x + k * 6, 110, x + k * 15, 190 + rnd() * 30); g.stroke() } g.fillStyle = '#5a3a1c'; g.fillRect(x - 9, 66, 18, 16) }
+    },
+    front(g, F) { const x = 1330; glow(g, x, F - 200, 300, '#8aff5a', 0.9); g.fillStyle = '#17140f'; g.beginPath(); g.ellipse(x, F - 100, 142, 112, 0, 0, 7); g.fill(); g.fillStyle = '#8aff5a'; g.beginPath(); g.ellipse(x, F - 190, 112, 26, 0, 0, 7); g.fill(); g.fillStyle = '#e0ffc0'; for (const [a, b, r] of [[-50, 200, 17], [20, 222, 23], [66, 196, 13], [-10, 262, 11], [40, 290, 8]]) { g.beginPath(); g.arc(x + a, F - b, r, 0, 7); g.fill() } },
+  },
+  avenger: {
+    wall: ['#16222c', '#2c3e48', '#0a1016'], stone: '#4a5c64', edge: '#8aa0a0', depth: ['#1e2e3a', '#34505c', '#7aa0a4'], glow: '#9ad8e8',
+    props(g, F) {
+      glow(g, W / 2, 330, 420, '#c8ecf4', 0.7); g.fillStyle = '#e4f2ee'; g.beginPath(); g.arc(W / 2, 330, 92, 0, 7); g.fill()
+      // 마른 나무
+      const limb = (x, y, a, l, w) => { if (w < 2.5) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; g.strokeStyle = '#0e161c'; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); limb(X, Y, a - 0.3 - rnd() * 0.35, l * 0.76, w * 0.66); limb(X, Y, a + 0.25 + rnd() * 0.4, l * 0.72, w * 0.62) }
+      limb(720, F, -1.45, 190, 40); limb(1350, F, -1.75, 170, 34)
+      // 묘비
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const x = 620 + i * 104 + rnd() * 36 - r * 14, h = 90 + rnd() * 60 + r * 20, y = F - 170 + r * 70; g.save(); g.translate(x, y); g.rotate((rnd() - 0.5) * 0.24); g.fillStyle = ['#3c545e', '#4e666c', '#677c7c'][r]; g.beginPath(); if (i % 3 === 1) { g.rect(-9, -h, 18, h); g.rect(-34, -h * 0.76, 68, 18) } else { g.roundRect(-34, -h, 68, h + 20, [34, 34, 0, 0]) } g.fill(); g.strokeStyle = '#16222c'; g.lineWidth = 5; g.stroke(); g.restore() }
+      for (let i = 0; i < 14; i++) { g.globalAlpha = 0.17; g.fillStyle = '#b8e0e4'; g.beginPath(); g.ellipse(560 + rnd() * 940, F - rnd() * 230, 200 + rnd() * 140, 22 + rnd() * 16, 0, 0, 7); g.fill() } g.globalAlpha = 1
+    },
+    front(g, F) { for (const x of [830, 1222]) { g.fillStyle = '#5a3820'; g.save(); g.translate(x, F - 70); g.rotate(x < W / 2 ? -0.3 : 0.25); g.fillRect(-7, -170, 14, 240); g.fillStyle = '#8a9298'; g.beginPath(); g.moveTo(-34, -240); g.lineTo(34, -240); g.lineTo(28, -170); g.lineTo(-28, -170); g.fill(); g.restore() } },
+  },
+  mimic: {
+    wall: ['#0e2a34', '#1a4850', '#071820'], stone: '#2c5e62', edge: '#6ab0a0', depth: ['#143840', '#1f5a5e', '#4aa090'], glow: '#6affd8',
+    props(g, F) {
+      // 종유석
+      for (let i = 0; i < 26; i++) { const x = 540 + i * 39 + rnd() * 20, h = 90 + rnd() * 280 * (0.35 + Math.abs(i - 13) / 13), w = 22 + rnd() * 24; g.fillStyle = i % 2 ? '#12363e' : '#1f5258'; g.beginPath(); g.moveTo(x - w, 0); g.lineTo(x + w, 0); g.lineTo(x, h); g.fill() }
+      // 삼켰다가 남긴 물건들의 산
+      for (let i = 0; i < 520; i++) { const x = W / 2 + (rnd() + rnd() - 1) * 440, top = 210 - Math.abs(x - W / 2) * 0.32, y = F - rnd() * Math.max(30, top); g.fillStyle = ['#e0aa3c', '#c08428', '#f4d070', '#9a6420'][i % 4]; g.beginPath(); g.ellipse(x, y, 17, 10, rnd() * 3, 0, 7); g.fill() }
+      const stick = (x, y, a, f) => { g.save(); g.translate(x, y); g.rotate(a); f(); g.restore() }
+      for (const [x, y, a] of [[800, F - 80, -0.35], [1190, F - 150, 0.2], [1300, F - 60, 0.5], [900, F - 160, -0.1]]) stick(x, y, a, () => { g.fillStyle = '#c8d4dc'; g.beginPath(); g.moveTo(-11, 0); g.lineTo(-9, -190); g.lineTo(0, -214); g.lineTo(9, -190); g.lineTo(11, 0); g.fill(); g.fillStyle = '#c08428'; g.fillRect(-38, -8, 76, 14); g.fillStyle = '#5a3820'; g.fillRect(-7, 4, 14, 56) })
+      for (const [x, y, a, c] of [[730, F - 66, -0.3, '#8a96a4'], [1120, F - 190, 0.1, '#e0aa3c'], [960, F - 200, -0.15, '#e0aa3c'], [1390, F - 40, 0.3, '#8a96a4']]) stick(x, y, a, () => { g.fillStyle = c; g.beginPath(); if (c === '#e0aa3c') { g.moveTo(-40, 0); g.lineTo(-46, -56); g.lineTo(-20, -28); g.lineTo(0, -66); g.lineTo(20, -28); g.lineTo(46, -56); g.lineTo(40, 0) } else { g.arc(0, 0, 44, P, 0); g.rect(-44, 0, 88, 18) } g.fill() })
+      for (const [x, y, r] of [[660, 560, 60], [1400, 480, 46], [1330, 640, 34], [740, 420, 28]]) { glow(g, x, y, r * 4, '#5affd8', 0.6); g.fillStyle = '#5ae0c0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#d8fff0'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.35, r * 0.22, 0, 7); g.fill() }
+    },
+  },
 }
 
 function tableTop() {
@@ -273,7 +357,31 @@ function cardBack() {
   const p = brush(c, [9, 5], 0.5), o = mk(300, 420); o.getContext('2d').drawImage(p, 0, 0, 300, 420)
   save(o, 'back.webp')
 }
-for (const id in BEAST) beast(id)
-for (const id in WALLS) save(wall(WALLS[id]), `bg-${id}.webp`, 0.8)
-tableTop(); cardBack()
+// ── 초상: 3D 인물을 배경 앞에 세워 찍는다. 3D를 쓰지 않는 곳에 쓴다 ──
+async function portraits(ids) {
+  const cv = mk(900, 900)
+  cv.style.cssText = 'width:900px;height:900px;position:fixed;left:0;top:0'
+  document.body.append(cv)
+  const { kit, close } = await painted.openStage()
+  const s = createStage(cv, kit)
+  s.awake(false)
+  s.frame({ top: 0, bottom: 837 })
+  for (const id of ids) {
+    await s.cast(id)
+    await new Promise((r) => setTimeout(r, 600)) // 배경 그림을 읽는 동안
+    s.advance(1.4)
+    const o = mk(320, 320)
+    o.getContext('2d').drawImage(cv, 200, 110, 500, 500, 0, 0, 320, 320) // 얼굴 둘레만
+    save(o, `face-${id}.webp`, 0.84)
+  }
+  s.dispose(); close()
+}
+
+// ?suits, ?walls=rock,mimic, ?table, ?faces=rock 처럼 고르면 그것만 굽는다
+const want = new URLSearchParams(location.search)
+const pick = (key, all) => (!want.size ? all : want.has(key) ? want.get(key)?.split(',').filter(Boolean).concat(want.get(key) ? [] : all) : [])
+for (const id of pick('suits', Object.keys(BEAST))) beast(id)
+for (const id of pick('walls', Object.keys(WALLS))) save(wall(WALLS[id]), `bg-${id}.webp`, 0.8)
+if (!want.size || want.has('table')) { tableTop(); cardBack() }
+await portraits(pick('faces', Object.keys(WALLS)))
 window.done = true

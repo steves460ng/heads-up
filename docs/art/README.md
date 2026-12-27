@@ -5,7 +5,8 @@
 | 파일 | 내용 |
 | --- | --- |
 | `prototype.png` | 프로토타입의 실제 화면 |
-| `full-run.png` | 지금 게임의 실제 화면 |
+| `painted.png` | 판타지의 실제 화면. 첫 화면, 상대 소개, 전투, 내가 투지 3, 상대가 투지 2 |
+| `full-run.png` | 판타지를 도트로 그리던 때의 실제 화면 |
 | `fantasy-expressions.png` | 게임에 들어간 판타지 10명의 표정 4가지 |
 | `sf-expressions.png`, `apocalypse-expressions.png` | 게임에 들어간 SF와 아포칼립스 10명씩의 표정 4가지 |
 | `cthulhu-expressions.png` | 게임에 들어간 크툴루 10명의 표정 4가지 |
@@ -25,6 +26,8 @@
 
 `readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 도트에서 만든다. 족보 위력, 스킬, 테마를 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
 
-`source/`는 이미지를 그린 Python 코드다. 얼굴의 도트 좌표와 색을 옮길 때 참고한다.
+`source/painted/`는 판타지의 배경, 카드, 초상을 굽는 코드다. `npm run dev`를 켜 두고 `node docs/art/source/painted/bake.mjs`를 실행한다. 인물의 몸짓은 같은 폴더의 `rig.html`에서 본다.
+
+`source/`의 나머지는 이미지를 그린 Python 코드다. 얼굴의 도트 좌표와 색을 옮길 때 참고한다.
 
 실행하려면 `source/`에서 `pip install pillow`, `npm pack galmuri`를 한 뒤 압축을 `font/`에 풀어 `font/package/dist/Galmuri11.ttf`가 있게 한다. `python draw2.py`, `python mon.py`, `python cast.py`, `python suits.py`가 이미지를 만든다. 결과 파일 이름은 위 표와 다르다. `draw.py`는 이전 포커판 그림이지만 다른 코드가 앞부분을 가져다 쓰므로 필요하다.

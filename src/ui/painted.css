@@ -1,0 +1,317 @@
+/* 그린 테마의 화면. 구조(DOM)는 도트 화면과 같고 모양과 배치만 다르다. three.js 무대는 stage.tsx 참고 */
+@import '@fontsource-variable/hahmlet/index.css';
+@import '@fontsource/gowun-dodum/400.css';
+@import '@fontsource/cinzel/latin-900.css';
+
+.painted {
+  --ink: #f3e6cb;
+  --oak: #120a08;
+  --brass: #c8913f;
+  /* 주황은 내 투지에만 쓴다. 상대 투지는 --foe, 인물마다 다르다. */
+  --fire: #ff8a2a;
+  --disp: 'Hahmlet Variable', 'Nanum Myeongjo', serif;
+  --num: Cinzel, 'Hahmlet Variable', serif;
+
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: radial-gradient(120% 60% at 50% 0, #3a2216, var(--oak) 75%);
+  font: 16px/1.45 'Gowun Dodum', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+
+  .stage {
+    position: absolute; z-index: -1; inset: 0 0 auto; height: 100dvh; overflow: hidden; visibility: hidden;
+    background: #0b0f12 center 30% / cover;
+  }
+  .stage.on { visibility: visible; }
+  .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a0707e6 20px, #0a070790 70px, #0a070700 130px), linear-gradient(0deg, var(--oak) 6%, #120a08c0 34%, #120a0800 60%); }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .stage canvas.ready { opacity: 1; transition: opacity .35s; }
+  .stand { position: relative; width: 100%; min-height: 0; }
+  .stand img { position: absolute; bottom: 0; left: 50%; height: 100%; max-height: 320px; translate: -50%; mask: radial-gradient(closest-side, #000 70%, transparent); }
+
+  h1, h2, h3 { font-family: var(--disp); font-weight: 800; line-height: 1.15; }
+  h1 { font-size: 46px; text-shadow: 0 3px 12px #000; }
+  h2 { font-size: 26px; text-shadow: 0 2px 6px #000; }
+  h3 { font-size: 19px; margin-bottom: 6px; }
+  b, strong { font-weight: 800; }
+  svg { display: block; flex: none; }
+  .muted { color: var(--muted); }
+  .big { font: 800 26px/1.2 var(--disp); }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 0; min-height: 50px; padding: 6px 10px;
+    background: linear-gradient(var(--base), var(--shade));
+    border: 2px solid #0d0605; border-radius: 5px;
+    box-shadow: inset 0 0 0 2px #ffffff26, 0 3px 0 #0a0504;
+    font: 800 17px/1.25 var(--disp); text-align: center;
+    transition: translate .1s;
+  }
+  .button:active:enabled { translate: 0 3px; }
+  .button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #fff3c4, 0 3px 0 #0a0504; }
+  .button.wide { width: 100%; }
+  .link { background: none; min-width: 44px; height: 44px; text-align: right; color: var(--muted); }
+
+  .item-art { width: 34px; height: 34px; stroke: #150a08; stroke-width: .8; paint-order: stroke; }
+  .flame-art { width: 21px; height: 25px; fill: var(--fire); stroke: #5a1606; stroke-width: 1.5; }
+  .flame-art path + path { fill: #fff3c4; stroke: none; }
+  .suit-art { display: block; flex: none; width: 48px; height: 48px; border: 3px solid; border-radius: 50%; background: center 30% / cover; }
+  .portrait { width: 88px; height: 88px; border: 2px solid var(--brass); border-radius: 5px 16px 5px 16px; }
+
+  /* --- 카드 --- */
+  /* 여기에 filter를 쓰면 입체가 납작해져 뒷면이 보이지 않는다. 그림자는 앞뒷면에 준다 */
+  .card { --w: 58px; position: relative; flex: none; width: var(--w); aspect-ratio: 5 / 7; transform-style: preserve-3d; }
+  .card > span { box-shadow: 0 4px 4px #000a; position: absolute; inset: 0; overflow: hidden; border: calc(var(--w) * .045) solid; border-color: #f6d999 #b67d35 #6e4519 #d8a652; border-radius: calc(var(--w) * .085); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .card-rear { transform: rotateY(180deg); }
+  .card-front::after { content: ''; position: absolute; inset: auto 0 0; height: 11%; background: var(--suit); border-top: 1px solid #1a0d08; }
+  .card-front b { position: absolute; left: .12em; top: 0; font: 900 calc(var(--w) * .5)/1 var(--num); letter-spacing: -.07em; color: #fff3d6; -webkit-text-stroke: calc(var(--w) * .085) #150a08; paint-order: stroke fill; }
+  .card.marked .card-front { box-shadow: 0 0 0 2.5px var(--mark), 0 0 12px 3px var(--mark); }
+  .card.unused .card-front img { filter: grayscale(.8) brightness(.45); }
+  .card.unused .card-front b { color: #c4ab86; }
+  .card.slot { border: 2px dashed #e0b06a80; border-radius: 6px; background: #120a0880; }
+
+  /* --- 전투: 줄마다 높이를 고정해 결과가 나와도 자리가 움직이지 않는다. 남는 높이는 인물이 쓴다 --- */
+  .battle {
+    position: relative; display: grid; height: 100dvh; min-height: 596px; max-height: 1000px; overflow: hidden;
+    grid-template-rows: 42px minmax(0, 1fr) auto 102px 190px; gap: 5px; padding: 0 12px 8px;
+  }
+  .stage:has(~ .battle) { height: clamp(596px, 100dvh, 1000px); }
+  .top { display: flex; align-items: center; gap: 12px; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+  .top > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 20px/1.2 var(--disp); }
+
+  .foe { position: relative; display: flex; flex-direction: column-reverse; min-height: 0; }
+  .foe .stand { flex: 1; }
+  .hp-bar { position: relative; height: 20px; background: #1b0a09; border: 2px solid #6b4a22; border-radius: 9px 3px; overflow: hidden; }
+  .hp-bar i { position: absolute; inset: 0; transform-origin: 0 0; background: linear-gradient(#ffffff40, #0000 50%, #0005), var(--bar); transition: transform .35s; }
+  .hp-bar .lost { background: #fff0c8; transition: transform .7s .45s; }
+  /* 체력 숫자는 막대 위에 겹친다 */
+  .foe-info > .line, .mine-info > .line:first-child { position: relative; z-index: 1; height: 20px; margin-bottom: -20px; padding: 0 9px; font: 800 13px/20px var(--disp); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .foe-heat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 26px; font-size: 14px; text-shadow: 0 1px 3px #000; }
+  .foe-heat > span:first-child { color: var(--foe) !important; }
+  .foe-act { min-width: 82px; text-align: right; white-space: nowrap; font-weight: 700; }
+  .heat-row { display: flex; gap: 1px; max-width: 200px; }
+  .flame { flex: 1 1 0; }
+  .flame .flame-art { width: 100%; height: 20px; }
+  .flame:not(.lit) .flame-art { fill: #3b2a22; stroke: #120a08; }
+  .flame:not(.lit) path + path { fill: none; }
+  .foe .flame.lit .flame-art { fill: var(--foe); stroke: #1a0d10; }
+  .foe .flame.lit path + path { fill: #fff; }
+  .foe-cards { position: absolute; z-index: 1; left: 0; bottom: 2px; display: flex; gap: 6px; perspective: 700px; }
+
+  .table { position: relative; display: flex; justify-content: center; gap: 5px; background: none !important; border: 0; perspective: 700px; }
+  .table:has(.fx) { z-index: 2; }
+  .table > .card { --w: min(64px, (100vw - 44px) / 5); }
+
+  .mine { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 10px; }
+  .mine-cards { display: grid; grid-template-columns: repeat(3, auto); align-content: start; gap: 2px 4px; perspective: 800px; }
+  .slots { grid-column: 1 / -1; height: 17px; font-size: 13px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+  .third { outline: 0 !important; }
+  .mine-info { flex: 1; min-width: 0; max-width: 260px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 6px 8px; font-size: 14px; }
+  .mine-info > :is(.line:first-child, .hp-bar, .energy, .autos) { grid-column: 1 / -1; }
+  .mine-info > :is(.line:first-child, .hp-bar) { grid-row: 1; margin: 0; }
+  .energy-row { display: flex; flex: 1; gap: 3px; }
+  .energy-row span { flex: 1; max-width: 24px; height: 17px; clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%); }
+  .autos { display: flex; gap: 8px; height: 17px; font-size: 13px; line-height: 17px; white-space: nowrap; }
+
+  .lower { display: flex; flex-direction: column; gap: 6px; min-height: 0; font-size: 14px; }
+  .lower > .wide { margin-top: auto; min-height: 46px; }
+  .lower:has(.burns) { display: grid; grid-template: 24px 62px 1fr 62px / repeat(5, minmax(0, 1fr)); }
+  .lower:has(.burns) > * { grid-column: 1 / -1; }
+  .lower:has(.burns) > .burns { grid-column: 1 / 5; }
+  .lower:has(.burns) > .wide { grid-column: 5; margin: 0; height: 62px; padding: 4px 2px; font-size: 15px; }
+  .hand-line { white-space: nowrap; }
+  .hand-line > :first-child { font: 800 18px/1.1 var(--disp); }
+  .skills { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .skills :is(.button, .auto) {
+    display: grid; grid-template-columns: 26px minmax(0, 1fr); align-content: center; gap: 0 5px; width: 100%; height: 62px; min-height: 0; padding: 3px 5px; text-align: left;
+    background: linear-gradient(#4a3020, #2a1810); border: 2px solid var(--brass); border-radius: 4px 14px; box-shadow: none; color: var(--ink) !important; font: 12px/1.25 'Gowun Dodum', sans-serif;
+  }
+  .skills .auto { background: #1d120dd0; border-style: dotted; }
+  .skills .button:disabled { opacity: .5; pointer-events: none; }
+  .skills .item-art { grid-row: 1 / 4; width: 26px; height: 26px; align-self: center; }
+  .skills :is(.button, .auto) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skills :is(.button, .auto) .item-art + span { font: 800 13.5px/1.25 var(--disp); }
+  .skills :is(.button, .auto) span ~ span { color: var(--muted); }
+  .skills .empty { display: flex; align-items: center; justify-content: center; height: 62px; border: 2px dashed; border-radius: 4px 14px; }
+  .skill-tip { position: absolute; z-index: 3; inset: auto 0 calc(100% + 6px); display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid; border-radius: 5px 16px; pointer-events: none; }
+  .burns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .burns .button { height: 62px; padding: 4px 2px; }
+  .flames { display: flex; }
+  .flames .flame-art { margin: 0 -2px; }
+
+  .versus { display: grid; align-content: center; height: 100%; text-align: center; }
+  .versus p:nth-child(3) { margin-top: 10px; }
+  .picker-title { min-height: 24px; font-size: 15px; }
+  .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .options:is(.raiseRank, .swapCard) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .options:is(.addCard, .peekCard) { grid-template-columns: 1fr; }
+  .options .button { min-height: 46px; padding-block: 3px; }
+  .mini-card { display: flex; align-items: center; gap: 8px; }
+  .mini-card b { font: 900 28px/1 var(--num); }
+  .mini-card .suit-art { width: 36px; height: 36px; }
+
+  .receipt { padding: 10px 14px; border: 2px solid #6b4a22; border-radius: 5px 16px; background: #1d120de6 !important; }
+  .round-title { text-align: center; white-space: nowrap; font-size: 22px; }
+  .lower .receipt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 5px; padding: 0; border: 0; background: none !important; }
+  .lower .receipt .item { gap: 5px; padding: 1px 8px; background: #1d120de6; border: 1px solid #6b4a22; border-radius: 12px; font-size: 13px; white-space: nowrap; }
+  .lower .receipt .total { padding: 0 12px; border-color: var(--brass) !important; }
+  .total strong { font: 900 22px/1.2 var(--num); }
+  .note { flex-basis: 100%; text-align: center; line-height: 1.3; }
+
+  /* --- 전투 연출: 겹쳐 그리고, 움직이는 동안에만 보인다 --- */
+  .fx { position: absolute; z-index: 2; pointer-events: none; }
+  .fx > * { visibility: hidden; }
+  /*
+   * 불태우기. 나는 화면 아래에서 주황으로, 상대는 인물 둘레에서 그 인물의 색으로 솟는다.
+   * --n이 불꽃과 숫자의 크기를 정한다. 셋이면 화면 절반을 뒤덮는다.
+   */
+  .eruption { --n: 1; inset-inline: -12px; display: flex; justify-content: center; align-items: center; height: 0; }
+  .eruption { --f: 78px; }
+  .eruption.size2 { --n: 1.5; --f: 92px; }
+  .eruption.size3 { --n: 2.1; --f: 122px; }
+  .eruption.player { --hue: var(--fire); --core: #fff3c4; top: calc(100% + 56px); }
+  .eruption.ai { --hue: var(--foe); --core: #fff; top: -46px; }
+  .eruption::before { content: ''; position: absolute; inset-inline: 0; height: calc(150px * var(--n)); opacity: 0; background: radial-gradient(closest-side, var(--hue), transparent); }
+  .eruption .flame-art { width: var(--f); height: calc(var(--f) * 1.2); margin-inline: calc(var(--f) * -.08); fill: var(--hue); stroke: #150a08; }
+  .eruption .flame-art path + path { fill: var(--core); }
+  .eruption b { position: absolute; font: 900 calc(46px * var(--n))/1 var(--num); color: #fff; -webkit-text-stroke: calc(9px * var(--n)) #150a08; paint-order: stroke fill; }
+
+  .beast { inset: 0; overflow: hidden; }
+  .beast > img, .beast > .blaze { position: absolute; left: 50%; top: 14%; width: min(92vw, 460px); translate: -50%; mask: radial-gradient(closest-side, #000 48%, transparent); }
+  .beast.ai > img, .beast.ai > .blaze { top: 34%; }
+  .beast > .blaze { display: flex; justify-content: center; mask: none; }
+  .beast .blaze .flame-art { width: 34%; height: auto; margin-inline: -3%; }
+  .beast.ai .blaze .flame-art { fill: var(--foe); }
+  .beast.ai .blaze path + path { fill: #fff; }
+  .beast > svg { position: absolute; left: 50%; top: 12%; width: min(74vw, 380px); translate: -50%; fill: #fff4c8; stroke: #ff7a1c; stroke-width: 3; }
+  .beast.ai > svg { top: 40%; }
+  .impact { inset-inline: 0; top: 24%; text-align: center; }
+  .impact.player { top: 52%; }
+  .hurt { display: inline-block; font: 900 84px/1 var(--num); color: #ffe9b0; -webkit-text-stroke: 13px #7a130c; paint-order: stroke fill; }
+  .big-hit .hurt { font-size: 124px; }
+  .alarm { inset-inline: 0; top: 13%; text-align: center; }
+  .alarm b { display: inline-block; font: 900 110px/1 var(--num); color: #ff5a3a; -webkit-text-stroke: 14px #150a08; paint-order: stroke fill; }
+  .banner { inset: 6px -12px; display: flex; align-items: center; justify-content: center; gap: 14px; border-block: 2px solid; visibility: hidden; background: linear-gradient(90deg, transparent, #120a08f2 18% 82%, transparent) !important; }
+  .banner > * { visibility: inherit; }
+  .banner .item-art { width: 46px; height: 46px; }
+
+  /* --- 나머지 화면 --- */
+  .screen:not(.battle) { display: flex; flex-direction: column; max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: 20px 16px 24px; }
+  :is(.intro, .levels, .pick, .meet, .exchange, .revive, .result) { align-items: center; text-align: center; }
+  .menu { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pick, .levels { justify-content: center; }
+  .intro .stand { flex: 1; min-height: 210px; }
+  .intro h1 + p { color: var(--ink); text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+  :is(.intro, .meet, .revive, .result) > p { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+  .intro .suit-row { margin-top: 8px; }
+  .suit-row { display: flex; gap: 14px; }
+  .story { margin-top: 12px; }
+  .meet { gap: 4px; }
+  .meet .stand { flex: 1; min-height: 260px; margin-bottom: 8px; }
+  .meet h2 { font-size: 38px; }
+  .revive .stand, .result .stand { flex: 1; min-height: 230px; margin-bottom: 8px; }
+  .result .receipt { width: 100%; margin-top: 12px; }
+  .icon { display: flex; flex: none; justify-content: center; width: 46px; }
+  .icon .item-art { width: 44px; height: 44px; }
+  .row-text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; text-align: left; font: 15px/1.4 'Gowun Dodum', sans-serif; }
+  .row-head { display: flex; justify-content: space-between; gap: 8px; }
+  .row-head > :first-child { font: 800 17px/1.3 var(--disp); }
+  .row-head > :last-child:not(:first-child) { flex: none; }
+  .button.row, .row.incoming { flex-direction: row; gap: 12px; min-height: 84px; padding: 10px 12px; border-radius: 5px 16px; }
+  .row.incoming { display: flex; align-items: center; border: 3px solid; background: #1d120d; }
+  .levels > section { width: 100%; margin-bottom: 18px; }
+  .levels .big { flex: none; width: 26px; font-family: var(--num); }
+  .exchange-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%; margin-top: 12px; text-align: left; }
+  .next-foe { text-align: right; }
+  .goods { display: flex; align-items: center; gap: 10px; padding: 10px; border-left: 5px solid; border-radius: 4px 16px; }
+  .price { flex: none; width: 66px; }
+  .settings { gap: 14px; }
+  .settings .receipt { display: flex; flex-direction: column; gap: 6px; }
+  .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+  .choice .button { padding-inline: 4px; font-size: 15px; }
+  .suit-guide { display: flex; align-items: center; gap: 12px; }
+
+  .fireworks { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+  .fireworks div { position: absolute; }
+  .fireworks i { position: absolute; width: 14px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0; }
+
+  &:lang(en) {
+    /* 영어 이름은 길어서 칸 전체를 쓴다 */
+    .skills :is(.button, .auto) .item-art { grid-row: 2 / 4; }
+    .skills :is(.button, .auto) .item-art + span { grid-area: 1 / 1 / 2 / -1; font-size: 13px; letter-spacing: -.02em; }
+    .skills :is(.button, .auto) span ~ span { grid-column: 2; }
+    .choice .button { padding-inline: 1px; font-size: 12.5px; letter-spacing: -.03em; }
+    .burns .button, .lower:has(.burns) > .wide { font-size: 14px; }
+  }
+
+  @media (min-width: 900px) {
+    .battle {
+      max-width: 1280px; margin: 0 auto; padding: 0 32px 16px; gap: 8px 36px;
+      grid-template: 'top top top' 48px 'foe foe foe' minmax(0, 1fr) 'table table table' auto 'mine mine lower' 214px / minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+    .top { grid-area: top; font-size: 16px; }
+    .foe { grid-area: foe; }
+    .foe-info { width: 520px; margin: 0 auto; }
+    .table { grid-area: table; gap: 10px; }
+    .table > .card { --w: 82px; }
+    .mine { grid-area: mine; justify-content: flex-start; gap: 36px; }
+    .mine .card { --w: 118px; }
+    .mine-info { max-width: 340px; margin-left: auto; font-size: 16px; }
+    .lower { grid-area: lower; }
+    .eruption.player { inset-inline: 0 45%; top: calc(100% + 110px); }
+    .foe-cards { left: calc(50% + 190px); }
+    .foe-cards .card { --w: 82px; }
+    .screen:not(.battle) h1 { font-size: 60px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* --pace는 게임 속도, --i는 여럿 중 몇 번째인지 */
+    .deal { animation: p-deal .5s cubic-bezier(.2, .9, .3, 1) backwards; }
+    .flip, .morph { animation: p-turn calc(450ms * var(--pace)) cubic-bezier(.2, .8, .3, 1) backwards; }
+    .flip.n1 { animation-delay: calc(350ms * var(--pace)); }
+    .late { animation: p-in .2s calc(650ms * var(--pace)) backwards; }
+    .target { animation: p-hop calc(350ms * var(--pace)) 2; }
+    .rumble { animation: p-shake calc(450ms * var(--pace)); }
+    .rumble-foe { animation: p-shake-foe calc(450ms * var(--pace)); }
+    .eruption::before { animation: p-glow calc(680ms * var(--pace)); }
+    .eruption > span { animation: p-erupt calc(620ms * var(--pace)) calc(var(--i) * 60ms * var(--pace)) both; }
+    .eruption > b { animation: p-count calc(680ms * var(--pace)) both; }
+    .rising > * { animation: p-rise calc(400ms * var(--pace)) both; }
+    .hitting > :first-child { animation: p-pounce calc(420ms * var(--pace)) both; }
+    .hitting > svg { animation: p-claw calc(480ms * var(--pace)) calc(80ms * var(--pace)) both; }
+    .hurt, .alarm b { animation: p-hurt calc(1100ms * var(--pace)) both; }
+    .big-hit .hurt { animation-duration: calc(1500ms * var(--pace)); }
+    .banner { animation: p-banner calc(700ms * var(--pace)); }
+    .fired { animation: p-blink calc(300ms * var(--pace)) 3; }
+    .item { animation: p-in .15s calc((var(--i) + 1) * 90ms * var(--pace)) backwards; }
+    .flame.lit { animation: p-lit calc(500ms * var(--pace)) calc(var(--i) * 90ms * var(--pace)); }
+    .fireworks i { animation: p-spark 2.8s calc(var(--k) * 400ms) 3 both; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hp-bar i { transition: none !important; }
+    /* 움직이지 않아도 누가 얼마나 태웠는지는 숫자로 보인다 */
+    .eruption > b { visibility: visible; color: var(--hue); }
+  }
+}
+
+@keyframes p-deal { 0% { transform: translateY(-150px) rotateY(180deg) rotateZ(-20deg) scale(.6); } 60% { transform: translateY(-10px) rotateY(150deg) scale(1.1); } }
+@keyframes p-turn { 0% { transform: rotateY(180deg) scale(1.12); } }
+@keyframes p-in { 0% { opacity: 0; } }
+@keyframes p-hop { 40% { transform: translateY(-14px) scale(1.1) rotate(-4deg); } }
+@keyframes p-shake { 0%, 100% { translate: 0; } 20% { translate: 0 9px; } 40% { translate: -6px -7px; } 60% { translate: 5px 5px; } 80% { translate: -3px -2px; } }
+@keyframes p-shake-foe { 0%, 100% { translate: 0; } 20% { translate: 0 -9px; } 40% { translate: 6px 7px; } 60% { translate: -5px -5px; } 80% { translate: 3px 2px; } }
+@keyframes p-glow { 25%, 60% { opacity: .6; } }
+@keyframes p-erupt { 0% { visibility: visible; transform: translateY(60px) scale(.3); opacity: 0; } 30% { opacity: 1; transform: scale(1.15, 1.25); } 65% { opacity: 1; transform: none; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateY(-40px) scale(.8, 1.3); opacity: 0; } }
+@keyframes p-count { 0% { visibility: visible; transform: scale(2.4); opacity: 0; } 22% { transform: scale(.92); opacity: 1; } 32%, 80% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
+@keyframes p-rise { 0% { visibility: visible; transform: translateY(40%) scale(.6); opacity: 0; } 50% { opacity: 1; } 100% { visibility: visible; transform: none; opacity: 1; } }
+@keyframes p-pounce { 0% { visibility: visible; } 45% { opacity: 1; transform: scale(1.2); } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; transform: scale(1.35); } }
+@keyframes p-claw { 0% { visibility: visible; opacity: 0; clip-path: inset(0 100% 100% 0); } 35% { opacity: 1; clip-path: inset(0); } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; clip-path: inset(0); } }
+@keyframes p-hurt { 0% { visibility: visible; transform: scale(2.6); opacity: 0; } 14% { transform: scale(.92); opacity: 1; } 22% { transform: scale(1.06); } 75% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateY(-40px); opacity: 0; } }
+@keyframes p-banner { 0% { visibility: visible; transform: translateX(-30%); opacity: 0; } 18%, 80% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateX(30%); opacity: 0; } }
+@keyframes p-blink { 50% { opacity: .15; } }
+@keyframes p-lit { 0% { transform: scale(.4); } 45% { transform: scale(1.8); filter: brightness(2); } }
+@keyframes p-spark { 0%, 14% { opacity: 0; transform: rotate(var(--a)) translateX(4px); } 16% { opacity: 1; } 34% { opacity: 1; transform: rotate(var(--a)) translateX(var(--r)); } 46%, 100% { opacity: 0; transform: translateY(24px) rotate(var(--a)) translateX(calc(var(--r) * 1.1)); } }

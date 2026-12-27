@@ -1,0 +1,11 @@
+<!-- 인물 점검: npm run dev 뒤 /docs/art/source/painted/rig.html을 열고 콘솔에서 s.cast('rock'), s.play('burn') -->
+<body style="margin:0;background:#123"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script type="module">
+  import { createStage } from '/src/stage/stage.ts'
+  import { painted } from '/src/themes/fantasy/painted/index.ts'
+  const { kit } = await painted.openStage()
+  window.s = createStage(document.getElementById('c'), kit)
+  s.awake(false)
+  s.frame({ top: 0, bottom: innerHeight * 0.93 })
+  window.ok = true
+</script>
