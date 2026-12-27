@@ -7,17 +7,8 @@ import type { HandCategory, ItemId, OpponentId, SkillId, Speed } from '../core/c
 import type { Lang } from '../core/save.ts'
 import type { StageKit } from '../stage/stage.ts'
 
-/** 도트 배열. 한 글자가 도트 한 개이고 '.'은 빈칸이다. */
-export interface Pix {
-  rows: readonly string[]
-  /** 글자 → 색 */
-  colors: Readonly<Record<string, string>>
-}
-
 /** 이름과 표시를 테마가 정하는 숫자: 11, 12, 13, 14 */
 export type FaceRank = 11 | 12 | 13 | 14
-/** 상대 표정. 패의 세기와는 무관하다. */
-export type Mood = 'idle' | 'thinking' | 'caught' | 'hit'
 export type ResourceId = 'hp' | 'energy' | 'heat'
 /** 거래소 품목 중 스킬을 뺀 것. 스킬 품목은 스킬의 이름과 그림을 쓴다. */
 export type GoodsId = Exclude<ItemId, 'skill' | 'rareSkill'>
@@ -31,14 +22,14 @@ interface Surface {
 /** 32×32 그림. 조각마다 [SVG path, 색]. 색이 없으면 스킬의 색 */
 export type Icon = readonly (readonly [d: string, fill?: string])[]
 
-/** 그린 화면에 쓰는 것. 있으면 도트 대신 그림 카드와 3D 인물로 보여 준다. */
+/** 그림 카드와 3D 인물 */
 export interface Painted {
   suits: Record<Suit, { art: string; color: string }>
   cardBack: string
   icons: Record<SkillId | GoodsId, Icon>
   /** 투지 불꽃의 속 그림. 24×28 안의 path. 겉 불꽃과 내 투지의 주황색은 모든 테마가 같다 */
   spark: string
-  /** 화면의 색과 글꼴. painted.css의 CSS 변수를 덮어쓴다 */
+  /** 화면의 색과 글꼴. style.css의 CSS 변수를 덮어쓴다 */
   skin?: Readonly<Record<`--${string}`, string>>
   backdrop: (who: OpponentId) => string
   /** 3D를 쓰지 않는 곳과 쓸 수 없는 기기에 보일 그림 */
@@ -51,7 +42,7 @@ export interface Painted {
 
 export interface Theme {
   id: string
-  painted?: Painted
+  painted: Painted
   colors: {
     background: string
     text: string
@@ -70,26 +61,10 @@ export interface Theme {
     items: Record<GoodsId, string>
     /** 투지 1, 2, 3 버튼 */
     burn: readonly [Surface, Surface, Surface]
-    bar: { player: string; ai: string; empty: string; frame: string; gloss: string }
+    bar: { player: string; ai: string }
     energy: { on: string; off: string }
     heat: string
     card: { base: string; edge: string }
-    cardBack: { base: string; edge: string; dot: string }
-    /** 카드 숫자 색 */
-    rank: Record<Suit, string>
-    /** 화면 위쪽 줄무늬 */
-    stripes: readonly string[]
-  }
-  art: {
-    suits: Record<Suit, Pix>
-    ranks: Record<FaceRank, Pix>
-    opponents: Record<OpponentId, Record<Mood, Pix>>
-    skills: Record<SkillId, Pix>
-    items: Record<GoodsId, Pix>
-    /** 투지 칸 하나. on은 두 장면을 번갈아 보여 준다. */
-    heat: { on: readonly [Pix, Pix]; off: Pix }
-    /** 투지 버튼에 쓰는 큰 그림 */
-    heatLarge: Pix
   }
   text: Record<Lang, Strings>
 }
@@ -119,7 +94,6 @@ export interface Strings {
     cancel: string
     settings: string
     outOf: (now: number, max: number) => string
-    hiddenCard: string
     emptySlot: string
   }
   intro: {
@@ -311,7 +285,6 @@ export interface Strings {
 
 /** 테마에서 카드에 관한 것만 떼어 낸 조각 */
 export interface CardPack {
-  colors: Pick<Theme['colors'], 'card' | 'rank'>
-  suits: Theme['art']['suits']
+  colors: Pick<Theme['colors'], 'card'>
   text: Record<Lang, Pick<Strings, 'suits'> & { round: Pick<Strings['round'], 'suitForYou' | 'suitForFoe'> }>
 }

@@ -1,6 +1,5 @@
 import type { Theme } from '../types.ts'
 import { skillColors, white } from '../common/colors.ts'
-import { art } from './art.ts'
 import { sfCards } from './cards.ts'
 import { en } from './en.ts'
 import { ko } from './ko.ts'
@@ -29,13 +28,10 @@ export const sf: Theme = {
       { base: '#b34414', shade: '#74200b', text: white },
       { base: '#c44a10', shade: '#951f0a', text: white },
     ],
-    bar: { player: '#48c050', ai: '#e03038', empty: '#202020', frame: '#606878', gloss: '#f0f0f0' },
+    bar: { player: '#48c050', ai: '#e03038' },
     energy: { on: '#f0c838', off: '#383838' },
     heat: '#f08828',
     ...sfCards.colors,
-    cardBack: { base: '#102850', edge: '#50a0e0', dot: '#50e0f0' },
-    stripes: ['#203070', '#3060d8', '#50e0f0', '#a82088', '#581848'],
   },
-  art,
   text: { ko, en },
 }

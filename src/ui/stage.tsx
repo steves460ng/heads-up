@@ -1,5 +1,5 @@
 /**
- * 그린 테마의 3D 무대를 화면과 잇는다. 캔버스는 테마마다 하나만 두고 화면이 바뀌어도 계속 쓴다.
+ * 3D 무대를 화면과 잇는다. 캔버스는 테마마다 하나만 두고 화면이 바뀌어도 계속 쓴다.
  * 화면은 인물이 설 자리에 Stand를 놓기만 한다. three.js는 처음 필요할 때 불러온다.
  * 3D를 쓸 수 없으면 그 자리에 초상이 걸리고 게임은 그대로 된다.
  */
@@ -7,7 +7,6 @@ import { createContext, useContext, useEffect, useRef, useState, type CSSPropert
 import type { OpponentId } from '../core/config.ts'
 import type { Stage } from '../stage/stage.ts'
 import type { Cue } from '../stage/types.ts'
-import type { Painted } from '../themes/types.ts'
 import { useLook } from './theme.tsx'
 
 export interface Standing {
@@ -114,10 +113,6 @@ const HallContext = createContext<Hall | null>(null)
 /** next는 곧 만날 상대. 미리 빚어 둔다 */
 export function StageHost({ pace, next, children }: { pace: number; next: OpponentId | null; children: ReactNode }) {
   const { id, painted } = useLook().theme
-  return painted ? <PaintedHost id={id} painted={painted} pace={pace} next={next}>{children}</PaintedHost> : children
-}
-
-function PaintedHost({ id, painted, pace, next, children }: { id: string; painted: Painted; pace: number; next: OpponentId | null; children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const director = useRef<Director | null>(null)
   const waiting = useRef<[HTMLElement, Placed] | null>(null)
@@ -185,8 +180,8 @@ export function Stand({ who, cue, beat, heat = 0, burn, close = false }: Placed)
     return () => place?.(el, null)
   }, [place])
   return (
-    <div ref={spot} className="stand" style={{ '--foe': painted!.flame[who] } as CSSProperties}>
-      {hall?.cast !== who && <img src={painted!.portrait(who)} alt="" />}
+    <div ref={spot} className="stand" style={{ '--foe': painted.flame[who] } as CSSProperties}>
+      {hall?.cast !== who && <img src={painted.portrait(who)} alt="" />}
     </div>
   )
 }

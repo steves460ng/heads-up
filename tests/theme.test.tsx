@@ -29,7 +29,7 @@ function placeholder<T>(value: T, path: string): T {
 const fake: Theme = {
   id: 'placeholder',
   colors: placeholder(fantasy.colors, 'color'),
-  art: fantasy.art,
+  painted: placeholder(fantasy.painted, 'color'),
   text: { ko: placeholder(fantasy.text.ko, 'ko'), en: placeholder(fantasy.text.en, 'en') },
 }
 for (const lang of LANGS) fake.text[lang].settings.howToLines = () => [`[${lang}.howTo]`]
@@ -126,15 +126,6 @@ const contrast = (a: string, b: string) => {
   return (light! + 0.05) / (dark! + 0.05)
 }
 
-/** 그림이 반듯한 사각형이고 정해진 색만 쓰는지 본다. */
-function checkPix(value: unknown, path: string): void {
-  if (!value || typeof value !== 'object') return
-  if (!('rows' in value)) return Object.entries(value).forEach(([k, v]) => checkPix(v, `${path}.${k}`))
-  const { rows, colors } = value as { rows: string[]; colors: Record<string, string> }
-  expect(new Set(rows.map((r) => r.length)).size, path).toBe(1)
-  for (const dot of new Set(rows.join(''))) expect(dot === '.' || dot === '#' || dot in colors, `${path} ${dot}`).toBe(true)
-}
-
 describe('스킬 칸', () => {
   /** 칸마다 스킬 이름이나 빈칸 */
   const slots = (owned: readonly SkillId[]) => {
@@ -191,39 +182,9 @@ describe('테마', () => {
       expect(new Set(THEMES.map((theme) => theme.text[lang].title)).size).toBe(1)
     }
   })
-
-  it('얼굴은 테마를 통틀어 모두 다르다', () => {
-    const faces = THEMES.flatMap((theme) => Object.values(theme.art.opponents).flatMap((moods) => Object.values(moods)))
-    expect(new Set(faces.map((pix) => pix.rows.join(''))).size).toBe(THEMES.length * OPPONENTS.length * 4)
-  })
 })
 
 describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_, theme) => {
-  it('상대마다 표정 네 가지가 모두 다르고 폭이 배치에 맞는다', () => {
-    const seen = new Set<string>()
-    for (const who of OPPONENTS) {
-      for (const pix of Object.values(theme.art.opponents[who])) {
-        seen.add(pix.rows.join(''))
-        expect([pix.rows[0]!.length, pix.rows.length]).toEqual([48, 49])
-      }
-    }
-    expect(seen.size).toBe(OPPONENTS.length * 4)
-  })
-
-  it('도트 그림은 반듯한 사각형이고 정해진 색만 쓴다', () => {
-    checkPix(theme.art, 'art')
-  })
-
-  it('투지 칸과 스킬 그림의 크기가 배치에 맞는다', () => {
-    const size = ({ rows }: { rows: readonly string[] }) => [rows[0]!.length, rows.length]
-    for (const pix of [...theme.art.heat.on, theme.art.heat.off]) expect(size(pix)).toEqual([5, 7])
-    expect(size(theme.art.heatLarge)).toEqual([9, 11])
-    for (const pix of [...Object.values(theme.art.skills), ...Object.values(theme.art.items)]) {
-      expect(pix.rows[0]!.length).toBeLessThanOrEqual(16)
-      expect(pix.rows.length).toBeLessThanOrEqual(14)
-    }
-  })
-
   it('버튼의 글자가 바탕과 충분히 구분된다', () => {
     const { panel, primary, fold, price, disabled, skills, burn } = theme.colors
     for (const s of [panel, primary, fold, price, disabled, ...Object.values(skills), ...burn]) {
@@ -249,10 +210,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
     expect(third(draw({ ...held, hidden: null, hands: { ...held.hands, player: [first!, second!, hidden!] } }))).toBe(card.base)
   })
 
-  it('심볼 네 개는 크기가 같고 모양과 이름이 모두 다르다', () => {
-    const pixes = SUITS.map((suit) => theme.art.suits[suit])
-    for (const pix of pixes) expect([pix.rows[0]!.length, pix.rows.length]).toEqual([18, 16])
-    expect(new Set(pixes.map((p) => p.rows.join('').replace(/[^.]/g, '#'))).size).toBe(4)
+  it('문양 네 개의 이름이 모두 다르다', () => {
     for (const lang of LANGS) expect(new Set(suitNames(theme, lang)).size).toBe(4)
   })
 
@@ -280,8 +238,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
 })
 
 describe.each(others)('%s 카드', (_, theme) => {
-  it('숫자 색은 판타지와 같고 카드 바탕색은 다르다', () => {
-    expect(theme.colors.rank).toEqual(fantasy.colors.rank)
+  it('카드 바탕색이 판타지와 다르다', () => {
     expect(theme.colors.card.base).not.toBe(fantasy.colors.card.base)
   })
 })

@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { CONFIG } from '../core/config.ts'
 import { canRevive, currentFoe, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
 import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
 import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
-import { fitPixels } from './pixels.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
 import { play, wakeSound, type Cue } from './sound.ts'
 import { StageHost } from './stage.tsx'
@@ -114,7 +113,6 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const timers = useRef<number[]>([])
   /** 연출이 끝날 때 낼 소리 */
   const ending = useRef<Cue | null>(null)
-  const unit = usePixelUnit()
 
   const lang = data.settings.lang ?? browserLang()
   const saved = themes.find(({ id }) => id === data.settings.theme) ?? themes[0]
@@ -305,38 +303,17 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
 
   const { colors } = theme
   const style = {
-    '--u': `${unit.size}px`,
     '--muted': colors.muted,
-    '--focus': colors.text,
-    '--mark-ink': colors.background,
     '--pace': CONFIG.speeds[data.settings.speed].pace,
-    marginLeft: theme.painted ? undefined : `${unit.left}px`,
     color: colors.text,
-    ...theme.painted?.skin,
+    ...theme.painted.skin,
   } as CSSProperties
   return (
     <LookProvider theme={theme} lang={lang}>
       {/* 스킬과 카드 공개는 아무 데나 눌러 건너뛴다. 상대의 행동은 놓치지 않게 끝까지 보여 준다. */}
-      <div className={`app ${theme.painted ? 'painted' : 'dots'}`} style={style} onPointerDown={wakeSound} onClickCapture={wakeSound} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
+      <div className="app" style={style} onPointerDown={wakeSound} onClickCapture={wakeSound} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
         <StageHost pace={CONFIG.speeds[data.settings.speed].pace} next={hasRun ? currentFoe(run) : null}>{screen()}</StageHost>
       </div>
     </LookProvider>
   )
-}
-
-const measure = () =>
-  fitPixels(document.documentElement.clientWidth, window.innerHeight, window.devicePixelRatio || 1)
-
-function usePixelUnit() {
-  const [unit, setUnit] = useState(measure)
-  useLayoutEffect(() => {
-    const update = () => setUnit((old) => {
-      const next = measure()
-      return next.size === old.size && next.left === old.left ? old : next
-    })
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [])
-  return unit
 }

@@ -1,10 +1,8 @@
 # 테마별 카드 심볼 적용 (SF, 아포칼립스)
 
-**끝남.** 결과는 `src/themes/sf/cards.ts`와 `src/themes/apocalypse/cards.ts`에 있다. 이후 두 테마가 완성되어 게임에 들어갔다.
+**끝남.** 결과는 `src/themes/sf/cards.ts`와 `src/themes/apocalypse/cards.ts`에 있다. 이후 두 테마가 완성되어 게임에 들어갔다. 여기서 만든 도트 심볼과 원본은 그래픽을 바꾸면서 지웠고, 이름과 문구만 남아 있다.
 
 SF와 아포칼립스 테마에서 쓸 카드 심볼 8개를 코드로 옮긴다. 규칙은 바뀌지 않고 그림, 이름, 색만 추가한다.
-
-![테마별 카드 심볼](../art/theme-suits.png)
 
 ## 심볼
 
@@ -21,7 +19,7 @@ SF와 아포칼립스 테마에서 쓸 카드 심볼 8개를 코드로 옮긴다
 ## 자료
 
 - 기획: [game-design.md](../game-design.md)의 '테마별 카드 심볼'
-- 도트와 색: [theme-suits.json](../art/theme-suits.json). `suits`는 `src/themes/types.ts`의 `Pix`와 같은 형식이고, `card`는 `Theme['colors']['card']`와 같다. 모두 18×16이다.
+- 도트와 색: `theme-suits.json`(지움). `suits`는 `src/themes/types.ts`의 `Pix`와 같은 형식이고, `card`는 `Theme['colors']['card']`와 같다. 모두 18×16이다.
 
 ## 할 일
 

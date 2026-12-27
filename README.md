@@ -87,7 +87,7 @@ npm run dev
 | 폴더 | 내용 |
 | --- | --- |
 | `src/core/` | 화면과 분리된 순수 로직. 조정할 수치는 모두 `config.ts`에 있음 |
-| `src/themes/` | 테마의 타입(`types.ts`), 네 테마(`fantasy/`, `sf/`, `apocalypse/`, `cthulhu/`), 함께 쓰는 문구와 붓(`common/`) |
+| `src/themes/` | 테마의 타입(`types.ts`), 네 테마(`fantasy/`, `sf/`, `apocalypse/`, `cthulhu/`), 함께 쓰는 문구와 몸짓(`common/`) |
 | `src/stage/` | 3D 인물을 빚고 움직이는 무대. 인물은 테마가 넘겨줌 |
 | `src/ui/` | React 화면. 문구, 색, 그림은 테마에서만 받음 |
 | `sim/` | 균형 시뮬레이션 |
@@ -99,6 +99,5 @@ npm run dev
 ## 라이선스
 
 - 코드: MIT ([LICENSE](LICENSE))
-- 글꼴: [Galmuri11](https://github.com/quiple/galmuri) 2.40.3, Copyright (c) Lee Minseo, SIL Open Font License 1.1 ([전문](public/fonts/Galmuri-LICENSE.txt))
 - 글꼴: Hahmlet ([전문](public/fonts/Hahmlet-LICENSE.txt)), 고운돋움 ([전문](public/fonts/GowunDodum-LICENSE.txt)), Cinzel ([전문](public/fonts/Cinzel-LICENSE.txt)), 도현 ([전문](public/fonts/DoHyeon-LICENSE.txt)), Orbitron ([전문](public/fonts/Orbitron-LICENSE.txt)), 검은고딕 ([전문](public/fonts/BlackHanSans-LICENSE.txt)), Black Ops One ([전문](public/fonts/BlackOpsOne-LICENSE.txt)), 송명 ([전문](public/fonts/SongMyung-LICENSE.txt)). 모두 SIL Open Font License 1.1
 - 3D: [three.js](https://threejs.org), MIT

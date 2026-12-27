@@ -51,7 +51,6 @@ export function enStrings(own: Own): Strings {
       cancel: 'Cancel',
       settings: 'Settings',
       outOf: (now, max) => `${now} / ${max}`,
-      hiddenCard: 'Face-down card',
       emptySlot: 'Empty slot',
     },
     intro: {

@@ -1,6 +1,5 @@
 import type { Theme } from '../types.ts'
-import { black, skillColors, white } from '../common/colors.ts'
-import { art } from './art.ts'
+import { skillColors, white } from '../common/colors.ts'
 import { en } from './en.ts'
 import { ko } from './ko.ts'
 import { painted } from './painted/index.ts'
@@ -28,14 +27,10 @@ export const fantasy: Theme = {
       { base: '#b34414', shade: '#74200b', text: white },
       { base: '#c44a10', shade: '#951f0a', text: white },
     ],
-    bar: { player: '#6fc04a', ai: '#d8402f', empty: '#202020', frame: '#606060', gloss: '#f0f0f0' },
+    bar: { player: '#6fc04a', ai: '#d8402f' },
     energy: { on: '#4078e8', off: '#383838' },
     heat: '#f08828',
     card: { base: '#f0e0a0', edge: '#b8a870' },
-    cardBack: { base: '#901020', edge: '#d02838', dot: '#f0b030' },
-    rank: { damage: '#187828', resource: black, heal: '#d02828', disrupt: '#2850d0' },
-    stripes: ['#e03038', '#f08828', '#f0c838', '#209030', '#3060d8'],
   },
-  art,
   text: { ko, en },
 }

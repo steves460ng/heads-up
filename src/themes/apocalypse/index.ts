@@ -1,6 +1,5 @@
 import type { Theme } from '../types.ts'
 import { skillColors, white } from '../common/colors.ts'
-import { art } from './art.ts'
 import { apocalypseCards } from './cards.ts'
 import { en } from './en.ts'
 import { ko } from './ko.ts'
@@ -29,13 +28,10 @@ export const apocalypse: Theme = {
       { base: '#b34414', shade: '#74200b', text: white },
       { base: '#c44a10', shade: '#951f0a', text: white },
     ],
-    bar: { player: '#48c050', ai: '#e03038', empty: '#202020', frame: '#706858', gloss: '#f0f0f0' },
+    bar: { player: '#48c050', ai: '#e03038' },
     energy: { on: '#c8a068', off: '#383838' },
     heat: '#f08828',
     ...apocalypseCards.colors,
-    cardBack: { base: '#4a3020', edge: '#a06038', dot: '#d8b060' },
-    stripes: ['#582810', '#a04818', '#f08040', '#c8a068', '#505808'],
   },
-  art,
   text: { ko, en },
 }

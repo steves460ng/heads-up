@@ -10,7 +10,7 @@ import type { Records } from '../core/records.ts'
 import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { GoodsId, Strings, Theme } from '../themes/types.ts'
 import { Fireworks } from './effects.tsx'
-import { Button, Face, HpBar, ItemArt, SkillInfo, skillText, Stripes, SuitArt, suitEffectText, SuitRow } from './parts.tsx'
+import { Button, Face, HpBar, ItemArt, SkillInfo, skillText, SuitArt, suitEffectText, SuitRow } from './parts.tsx'
 import { useLook } from './theme.tsx'
 
 /** 언어 이름은 어느 언어로 보고 있든 그 언어로 쓴다. */
@@ -29,18 +29,9 @@ export function Intro(props: {
   const { colors } = theme
   return (
     <main className="screen intro">
-      <Stripes />
       <h1>{text.title}</h1>
       <p className="muted">{text.tagline}</p>
-      {theme.painted ? (
-        <Face who={STAGES.at(-1)!.pool[0]!} mood="idle" stand={{ cue: 'idle' }} />
-      ) : (
-        <div className="intro-faces">
-          {[...new Set(STAGES.map(({ pool }) => pool))].map((pool) => (
-            <Face key={pool[0]} who={pool[0]!} mood="idle" />
-          ))}
-        </div>
-      )}
+      <Face who={STAGES.at(-1)!.pool[0]!} stand={{ cue: 'idle' }} />
       <SuitRow />
       <p className="muted story">{text.intro.story}</p>
       <div className="menu">
@@ -83,7 +74,6 @@ export function NewRun(props: {
   const top = topLevel(props.cleared)
   return (
     <main className="screen levels">
-      <Stripes />
       <Choice
         title={t.theme}
         values={props.themes.map(({ id }) => id)}
@@ -141,7 +131,6 @@ export function PickSkill(props: { run: Run; onPick: (skill: SkillId, drop?: Ski
   }
   return (
     <main className="screen pick">
-      <Stripes />
       {!isFirst && <p style={{ color: colors.bar.player }}>{text.pick.healed(run.hp)}</p>}
       <h2>{isFirst ? text.pick.first : full ? text.pick.swap : text.pick.more}</h2>
       {full && <p className="muted">{text.pick.full(CONFIG.run.maxSkills)}</p>}
@@ -178,7 +167,6 @@ export function SwapSkill(props: {
   }, [])
   return (
     <main className="screen pick swap">
-      <Stripes />
       <h2>{text.pick.dropTitle}</h2>
       <div className="menu">
         <p className="muted">{text.pick.incoming}</p>
@@ -210,11 +198,10 @@ export function Meet({ run, onFight }: { run: Run; onFight: () => void }) {
   const foe = text.opponents[who]
   return (
     <main className="screen meet">
-      <Stripes />
       <p className="muted">
         {text.level.label} {run.level} · {text.meet.count(run.stage + 1, STAGES.length)}
       </p>
-      <Face who={who} mood="idle" scale={2} stand={{ cue: 'idle', close: true }} />
+      <Face who={who} stand={{ cue: 'idle', close: true }} />
       <h2>{foe.name}</h2>
       <p style={{ color: colors.accent }}>{foe.title}</p>
       <p>{foe.intro}</p>
@@ -280,7 +267,6 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId
   }
   return (
     <main className="screen exchange">
-      <Stripes />
       {/* 산 뒤에도 문구가 바뀌지 않게 낸 체력을 더해 보여 준다. */}
       <p style={{ color: colors.bar.player }}>
         {text.pick.healed(run.bought.reduce((hp, item) => hp + CONFIG.exchange.prices[item], run.hp))}
@@ -292,7 +278,7 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId
           <p className="big" data-testid="my-hp" style={{ color: colors.bar.player }}>
             {run.hp}
           </p>
-          <HpBar now={run.hp} max={CONFIG.player.maxHp} dots={68} color={colors.bar.player} />
+          <HpBar now={run.hp} max={CONFIG.player.maxHp} color={colors.bar.player} />
         </div>
         <div className="next-foe">
           <p>{text.exchange.nextFoe}</p>
@@ -301,7 +287,7 @@ export function Exchange(props: { run: Run; onBuy: (item: ItemId, drop?: SkillId
             {text.resources.hp} {foeHpAt(run.level, run.stage)}
           </p>
         </div>
-        <Face who={foe} mood="idle" />
+        <Face who={foe} />
       </section>
       <div className="menu">
         {itemsOnShelf(run).map((item) => {
@@ -359,7 +345,7 @@ export function Revive(props: {
   return (
     <main className="screen revive">
       <h2 style={{ color: theme.colors.danger }}>{text.revive.title}</h2>
-      <Face who={currentFoe(props.run)} mood="idle" stand={{ cue: 'win' }} />
+      <Face who={currentFoe(props.run)} stand={{ cue: 'win' }} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(props.run)].victory)}</p>
       <p>{text.revive.body(CONFIG.revive.hp)}</p>
       <p className="muted">{text.revive.left(props.leftInRun, props.leftToday)}</p>
@@ -385,11 +371,10 @@ export function Result(props: { run: Run; records: Records; onNext: () => void; 
   const used = ACTIVE_SKILLS.filter((s) => run.skills.includes(s))
   return (
     <main className="screen result">
-      <Stripes />
       {run.won && <Fireworks />}
       <h2 style={{ color: run.won ? colors.accent : colors.danger }}>{run.won ? t.won : t.lost}</h2>
       {run.won && <p>{run.level === MAX_LEVEL ? t.beatAll : t.beat(STAGES.length)}</p>}
-      <Face who={currentFoe(run)} mood={run.won ? 'hit' : 'idle'} stand={{ cue: run.won ? 'fall' : 'win' }} />
+      <Face who={currentFoe(run)} stand={{ cue: run.won ? 'fall' : 'win' }} />
       <p className="muted">{text.meet.quote(text.opponents[currentFoe(run)][run.won ? 'defeat' : 'victory'])}</p>
       <div className="receipt" style={{ background: colors.panel.base }}>
         <Fact label={text.level.label} value={`${run.level} ${text.level.names[run.level - 1]}`} />

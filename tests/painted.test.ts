@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { SUITS } from '../src/core/cards.ts'
@@ -16,8 +16,15 @@ function hue(hex: string): number {
 
 const ACTORS = import.meta.glob<{ ACTORS: Record<string, Actor> }>('../src/themes/*/painted/actors.ts', { eager: true })
 
-describe.each(THEMES)('그린 테마 $id', ({ id, painted: maybe }) => {
-  const painted = maybe!, actors = ACTORS[`../src/themes/${id}/painted/actors.ts`]!.ACTORS
+describe('그림', () => {
+  it('초상과 문양은 테마를 통틀어 모두 다르다', () => {
+    const urls = THEMES.flatMap(({ painted }) => [...OPPONENTS.map(painted.portrait), ...SUITS.map((s) => painted.suits[s].art)])
+    expect(new Set(urls.map((url) => readFileSync(fileURLToPath(url), 'base64'))).size).toBe(THEMES.length * (OPPONENTS.length + SUITS.length))
+  })
+})
+
+describe.each(THEMES)('$id 테마의 그림', ({ id, painted }) => {
+  const actors = ACTORS[`../src/themes/${id}/painted/actors.ts`]!.ACTORS
 
   it('쓰는 그림이 모두 있다', () => {
     const urls = [painted.cardBack, ...SUITS.map((s) => painted.suits[s].art), ...OPPONENTS.flatMap((who) => [painted.backdrop(who), painted.portrait(who)])]
