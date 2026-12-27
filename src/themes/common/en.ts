@@ -219,6 +219,8 @@ export function enStrings(own: Own): Strings {
       language: 'Language',
       speed: 'Game speed',
       speeds: { normal: 'Normal', fast: 'Fast' },
+      frameRate: 'Frame rate',
+      frameRates: (n) => (n === null ? 'Max' : `${n}`),
       handGuide: 'Hands and power',
       suitGuide: 'Powers of the four suits',
       suitRule: 'Triggers when you win a showdown with two or more cards of the same suit in hand.',
@@ -235,6 +237,12 @@ export function enStrings(own: Own): Strings {
       resetAsk: `Your run, cleared levels, records, ${revive.toLowerCase()} count and settings will all be erased.`,
       resetYes: 'Erase all',
       home: 'Title screen',
+    },
+    system: {
+      install: 'Install',
+      addToHome: 'Add to Home Screen',
+      update: 'Update',
+      saveFailed: 'Save failed',
     },
   }
 }

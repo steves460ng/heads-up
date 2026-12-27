@@ -83,7 +83,8 @@ let noise: AudioBuffer | null = null
 export function wakeSound(): void {
   try {
     context ??= new AudioContext()
-    if (context.state === 'suspended') void context.resume().catch(() => {})
+    // iPhone은 전화 등으로 끊기면 suspended가 아니라 interrupted가 된다.
+    if (context.state !== 'running') void context.resume().catch(() => {})
   } catch {
     context = null
   }

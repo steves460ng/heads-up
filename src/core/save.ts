@@ -8,11 +8,17 @@ import { newRecords, type Records } from './records.ts'
 import { noUses, type Daily, type ReviveLimits, type Run } from './run.ts'
 
 export const SAVE_KEY = 'heads-up'
+/** 읽지 못한 저장을 덮어쓰기 전에 그대로 남겨 두는 자리. 마지막 하나만 둔다 */
+export const KEPT_KEY = 'heads-up-unread'
 /** 저장 형식이 바뀌면 올리고, 이전 버전은 upgrade에서 차례로 옮긴다. 모르는 버전이면 새로 시작한다. */
 export const SAVE_VERSION = 8
 
 export const LANGS = ['ko', 'en'] as const
 export type Lang = (typeof LANGS)[number]
+
+/** 고를 수 있는 3D의 초당 프레임. null은 화면이 되는 만큼 */
+export const FRAME_RATES = [30, 60, null] as const
+export type FrameRate = (typeof FRAME_RATES)[number]
 
 export interface Settings {
   /** null이면 브라우저 언어를 따른다 */
@@ -21,6 +27,7 @@ export interface Settings {
   sound: boolean
   /** 고른 테마의 id. 규칙은 이 값을 모른다. null이거나 없는 테마면 화면이 기본 테마를 쓴다 */
   theme: string | null
+  frameRate: FrameRate
 }
 
 export interface SaveData {
@@ -37,7 +44,7 @@ export interface SaveData {
 
 export const emptySave = (): SaveData => ({
   run: null, daily: null, cleared: 0, records: newRecords(), revives: CONFIG.revive.default,
-  settings: { lang: null, speed: 'normal', sound: true, theme: null },
+  settings: { lang: null, speed: 'normal', sound: true, theme: null, frameRate: 60 },
   learned: false,
 })
 
@@ -163,7 +170,7 @@ export function readSave(text: string | null): SaveData | null {
     cleared: isCleared(raw.cleared) ? raw.cleared : 0,
     records,
     revives: isRevives(raw.revives) ? raw.revives : fresh.revives,
-    settings: isSettings(raw.settings) ? raw.settings : fresh.settings,
+    settings: readSettings(raw.settings, fresh.settings),
     // 이 값이 없던 때의 저장이면, 해 본 흔적이 있는지로 정한다.
     learned: isBool(raw.learned) ? raw.learned === true : (run !== null && (run.battle !== null || run.stage > 0)) || records.levels.some((l) => l.runs > 0),
   }
@@ -189,11 +196,44 @@ export function loadSave(getStorage: () => Storage): SaveData {
   }
 }
 
-export function writeSave(getStorage: () => Storage, data: SaveData): void {
+/** 이 게임보다 새 버전이 쓴 저장인지. 옛 게임이 덮어쓰면 진행을 잃는다. */
+export function isNewer(text: string | null): boolean {
+  if (!text) return false
   try {
-    getStorage().setItem(SAVE_KEY, serialize(data))
+    const raw: unknown = JSON.parse(text)
+    return isObject(raw) && int(SAVE_VERSION + 1)(raw.version)
   } catch {
-    // 저장 공간이 없거나 막혀 있으면 이번 접속 동안만 진행한다.
+    return false
+  }
+}
+
+/**
+ * 더 새 버전의 저장은 덮어쓰지 않는다. 읽지 못하는 저장은 다른 자리에 남긴 뒤 덮어쓴다.
+ * failed: 저장 공간이 없거나 막혀 있어 이번 접속 동안만 진행한다.
+ */
+export function writeSave(getStorage: () => Storage, data: SaveData): 'saved' | 'newer' | 'failed' {
+  try {
+    const storage = getStorage()
+    const old = storage.getItem(SAVE_KEY)
+    if (isNewer(old)) return 'newer'
+    if (old && !readSave(old)) storage.setItem(KEPT_KEY, old)
+    storage.setItem(SAVE_KEY, serialize(data))
+    return 'saved'
+  } catch {
+    return 'failed'
+  }
+}
+
+/** 지금 저장을 다른 자리에 남기고 비운다. 남기지 못하면 비우지 않고 false */
+export function setAside(getStorage: () => Storage): boolean {
+  try {
+    const storage = getStorage()
+    const old = storage.getItem(SAVE_KEY)
+    if (old) storage.setItem(KEPT_KEY, old)
+    storage.removeItem(SAVE_KEY)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -334,5 +374,16 @@ const isRecords = (v: unknown): v is Records =>
   })(v)
 const isRevives = (v: unknown): v is ReviveLimits =>
   shape({ perRun: oneOf(CONFIG.revive.choices.perRun), perDay: oneOf(CONFIG.revive.choices.perDay) })(v)
-const isSettings = (v: unknown): v is Settings =>
-  shape({ lang: nullable(oneOf(LANGS)), speed: oneOf(SPEEDS), sound: isBool, theme: nullable((t) => typeof t === 'string') })(v)
+const settingChecks: Record<keyof Settings, Check> = {
+  lang: nullable(oneOf(LANGS)),
+  speed: oneOf(SPEEDS),
+  sound: isBool,
+  theme: nullable((t) => typeof t === 'string'),
+  frameRate: oneOf(FRAME_RATES),
+}
+/** 없거나 망가진 항목만 기본값으로 채운다. 항목이 늘어도 예전 저장의 나머지 설정은 남는다. */
+function readSettings(v: unknown, fresh: Settings): Settings {
+  if (!isObject(v)) return fresh
+  const pick = (key: keyof Settings) => [key, settingChecks[key](v[key]) ? v[key] : fresh[key]]
+  return Object.fromEntries((Object.keys(settingChecks) as (keyof Settings)[]).map(pick)) as unknown as Settings
+}

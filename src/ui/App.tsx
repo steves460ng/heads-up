@@ -2,21 +2,25 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import { CONFIG } from '../core/config.ts'
 import { canRevive, currentFoe, localDate, newDaily, revivesLeftInRun, revivesLeftToday, step, type Game, type GameAction, type Run } from '../core/run.ts'
 import type { Battle, SkillUse } from '../core/battle.ts'
-import { emptySave, loadSave, parseSave, rawSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
+import { emptySave, isNewer, loadSave, parseSave, rawSave, serialize, setAside, writeSave, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
+import { useBack } from './back.ts'
 import { BattleScreen, type Scene } from './BattleScreen.tsx'
+import { browserLang, storage } from './device.ts'
+import { exportSave, protectSave } from './files.ts'
 import { shownBattle, stagesOf, type Stage } from './replay.ts'
 import { Exchange, FirstGuide, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
+import { closeInstall, install, useInstall } from './install.ts'
 import { play, wakeSound, type Cue } from './sound.ts'
 import { StageHost } from './stage.tsx'
+import { InstallOffer, NewerSave, SaveFailed, UpdateReady } from './system.tsx'
 import { strayTaps } from './taps.ts'
 import { LookProvider } from './theme.tsx'
+import { applyUpdate, useUpdateReady } from './updates.ts'
 
-const storage = () => window.localStorage
 const today = () => localDate(new Date())
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
 
-const browserLang = (): Lang => (navigator.language.toLowerCase().startsWith('ko') ? 'ko' : 'en')
 const gameOf = (data: SaveData): Game => ({
   run: data.run,
   daily: data.daily ?? newDaily(today()),
@@ -95,16 +99,6 @@ function endCue(action: GameAction, run: Run): Cue | null {
   }
 }
 
-/** 기기에 파일로 남긴다. 어디에도 보내지 않는다. */
-function download(data: SaveData) {
-  const url = URL.createObjectURL(new Blob([serialize(data)], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `heads-up-${today()}.json`
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
-
 export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [data, setData] = useState(() => loadSave(storage))
   /** 연출이 끝날 때까지 보여 줄 행동 전 상태 */
@@ -119,6 +113,12 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
   const [recordsOpen, setRecordsOpen] = useState(false)
   /** 첫 전투 전에 싸우는 법을 보여 주는 중 */
   const [teaching, setTeaching] = useState(false)
+  /** 더 새 버전의 저장을 만나 멈춘 상태 */
+  const [newer, setNewer] = useState(() => isNewer(rawSave(storage)))
+  /** 저장하지 못했다. closed는 알림을 닫은 것이고, 다시 저장되면 null */
+  const [saveFailed, setSaveFailed] = useState<'open' | 'closed' | null>(null)
+  const updateReady = useUpdateReady()
+  const installWay = useInstall()
   // 같은 순간에 두 번 눌러도 항상 최신 상태에서 계산한다.
   const latest = useRef(data)
   /** 이 탭이 마지막으로 읽거나 쓴 저장. 지금 저장과 다르면 다른 탭이 진행한 것이다. */
@@ -146,9 +146,15 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
 
   const store = (next: SaveData) => {
     latest.current = next
-    writeSave(storage, next)
+    const wrote = writeSave(storage, next)
+    if (wrote === 'newer') {
+      clearStage()
+      setNewer(true)
+    }
+    setSaveFailed((was) => (wrote === 'failed' ? (was ?? 'open') : null))
     seen.raw = rawSave(storage)
     setData(next)
+    return wrote !== 'newer'
   }
 
   const say = (cue: Cue | null) => {
@@ -169,6 +175,8 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     const raw = rawSave(storage)
     if (raw === null || raw === seen.raw) return false
     seen.raw = raw
+    // 버전이 섞인 탭이다. 빈 저장으로 읽어 덮어쓰지 않는다.
+    setNewer(isNewer(raw))
     latest.current = parseSave(raw)
     clearStage()
     setTeaching(false)
@@ -203,7 +211,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     const next = step(game, action, today())
     if (next === game) return
     // 결과를 먼저 저장하고 나서 연출한다. 중간에 새로고침해도 결과는 그대로다.
-    store({ ...latest.current, ...next })
+    if (!store({ ...latest.current, ...next })) return
     const fought = next.run?.phase === 'battle' ? next.run.battle : null
     const stages = stagesOf(action, game.run?.battle ?? null, fought)
     const end = endCue(action, next.run!)
@@ -231,6 +239,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
 
   const changeSettings = (settings: Settings) => store({ ...latest.current, settings })
   const startRun = (level: number) => {
+    void protectSave()
     // 테마는 런을 시작할 때만 바뀐다.
     if (picking) changeSettings({ ...latest.current.settings, theme: picking.id })
     send({ type: 'newRun', seed: newSeed(), level })
@@ -246,12 +255,40 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     setAtHome(true)
   }
 
+  const closePicking = () => {
+    // 하던 런이 있으면 그 런의 테마를 그대로 둔다.
+    if (picking && !hasRun) changeSettings({ ...latest.current.settings, theme: picking.id })
+    goHome()
+  }
+
   const game = gameOf(data)
   const { run, cleared, revives } = game
   const hasRun = run !== null && run.phase !== 'result'
   const left = revivesLeftToday(game, today())
 
+  // 첫 화면 0, 거기서 연 화면과 런 1, 런에서 연 설정 2
+  const under = recordsOpen || picking !== null || (!atHome && run !== null) ? 1 : 0
+  const depth = under + Number(settingsOpen)
+  useBack(newer ? 0 : depth, (to) => {
+    if (to >= under) setSettingsOpen(false)
+    else closePicking()
+  })
+
   const screen = () => {
+    if (newer) {
+      return (
+        <NewerSave
+          onUpdate={() => void applyUpdate()}
+          onExport={() => exportSave(rawSave(storage) ?? '')}
+          onStartOver={() => {
+            if (!setAside(storage)) return
+            setNewer(false)
+            store(emptySave())
+            goHome()
+          }}
+        />
+      )
+    }
     if (settingsOpen) {
       return (
         <SettingsScreen
@@ -265,13 +302,14 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
             store(emptySave())
             goHome()
           }}
-          onExport={() => download(latest.current)}
+          onExport={() => exportSave(serialize(latest.current))}
           onImport={(data) => {
             store(data)
             goHome()
           }}
           onBack={() => setSettingsOpen(false)}
           onHome={goHome}
+          onInstall={installWay === 'button' || installWay === 'closed' ? install : undefined}
         />
       )
     }
@@ -284,11 +322,7 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
           hasRun={hasRun}
           onTheme={setPicking}
           onPick={startRun}
-          onBack={() => {
-            // 하던 런이 있으면 그 런의 테마를 그대로 둔다.
-            if (!hasRun) changeSettings({ ...latest.current.settings, theme: picking.id })
-            goHome()
-          }}
+          onBack={closePicking}
         />
       )
     }
@@ -356,6 +390,15 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     }
   }
 
+  /** 화면 위쪽에 겹쳐 띄우는 알림. 한 번에 하나만, 급한 것부터 */
+  const notice = () => {
+    if (saveFailed === 'open') return <SaveFailed onClose={() => setSaveFailed('closed')} />
+    if (depth > 0 || newer) return null
+    if (updateReady) return <UpdateReady onUpdate={() => void applyUpdate()} />
+    if (installWay !== 'button' && installWay !== 'guide') return null
+    return <InstallOffer onInstall={installWay === 'button' ? install : null} onClose={closeInstall} />
+  }
+
   const onTap = (e: MouseEvent) => {
     wakeSound()
     // 화면이 옛 상태였으면 누른 것은 버리고 최신 상태를 보여 준다.
@@ -376,7 +419,14 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     <LookProvider theme={theme} lang={lang}>
       {/* 스킬과 카드 공개는 아무 데나 눌러 건너뛴다. 상대의 행동은 놓치지 않게 끝까지 보여 준다. */}
       <div className="app" style={style} onPointerDown={wakeSound} onClickCapture={onTap} onClick={() => SKIPPABLE.includes(stage) && endStage()}>
-        <StageHost pace={CONFIG.speeds[data.settings.speed].pace} next={hasRun ? currentFoe(run) : null}>{screen()}</StageHost>
+        <StageHost
+          pace={CONFIG.speeds[data.settings.speed].pace}
+          frameRate={data.settings.frameRate}
+          next={hasRun ? currentFoe(run) : null}
+        >
+          {screen()}
+        </StageHost>
+        {notice()}
       </div>
     </LookProvider>
   )

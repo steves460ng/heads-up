@@ -7,7 +7,7 @@ import {
 import { CATEGORIES } from '../core/hand.ts'
 import { canBuy, currentFoe, hpAfterRest, isFull, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
 import type { Records } from '../core/records.ts'
-import { LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
+import { FRAME_RATES, LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { GoodsId, Strings, Theme } from '../themes/types.ts'
 import { Fireworks } from './effects.tsx'
 import { Button, Face, HpBar, ItemArt, SkillInfo, skillText, SuitArt, suitEffectText, SuitRow } from './parts.tsx'
@@ -493,6 +493,8 @@ export function SettingsScreen(props: {
   onImport: (data: SaveData) => void
   onBack: () => void
   onHome: () => void
+  /** 설치 창을 열 수 있을 때만 */
+  onInstall?: (() => void) | undefined
 }) {
   const { theme, text } = useLook()
   const [asking, setAsking] = useState(false)
@@ -518,6 +520,13 @@ export function SettingsScreen(props: {
           chosen={props.settings.speed}
           name={(speed) => t.speeds[speed]}
           onChoose={(speed) => props.onChange({ ...props.settings, speed })}
+        />
+        <Choice
+          title={t.frameRate}
+          values={FRAME_RATES}
+          chosen={props.settings.frameRate}
+          name={t.frameRates}
+          onChoose={(frameRate) => props.onChange({ ...props.settings, frameRate })}
         />
         <Choice
           title={t.sound}
@@ -547,6 +556,11 @@ export function SettingsScreen(props: {
       </div>
       <div className="part">
         <Guide text={text} />
+        {props.onInstall && (
+          <Button surface={colors.panel} onClick={props.onInstall}>
+            {text.system.install}
+          </Button>
+        )}
         <Button surface={colors.panel} onClick={props.onExport}>
           {t.exportSave}
         </Button>

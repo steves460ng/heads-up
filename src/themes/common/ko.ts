@@ -222,6 +222,8 @@ export function koStrings(own: Own): Strings {
       language: '언어',
       speed: '게임 속도',
       speeds: { normal: '보통', fast: '빠르게' },
+      frameRate: '프레임',
+      frameRates: (n) => (n === null ? '최대' : `${n}`),
       handGuide: '족보와 위력',
       suitGuide: '네 문양의 힘',
       suitRule: '손에 같은 문양이 두 장 이상일 때 패를 공개해 이기면 발동한다.',
@@ -238,6 +240,12 @@ export function koStrings(own: Own): Strings {
       resetAsk: `진행 중인 런, 이긴 난이도, 기록, ${revive} 횟수, 설정이 모두 사라진다.`,
       resetYes: '모두 지운다',
       home: '처음 화면으로',
+    },
+    system: {
+      install: '설치',
+      addToHome: '홈 화면에 추가',
+      update: '업데이트',
+      saveFailed: '저장 실패',
     },
   }
 }

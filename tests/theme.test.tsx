@@ -15,6 +15,7 @@ import type { Theme } from '../src/themes/types.ts'
 import { BattleScreen, receiptOf, type Scene } from '../src/ui/BattleScreen.tsx'
 import type { Stage } from '../src/ui/replay.ts'
 import { Exchange, FirstGuide, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
+import { Crash, InstallOffer, NewerSave, SaveFailed, UpdateReady } from '../src/ui/system.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
 
@@ -89,7 +90,13 @@ function allScreens(theme: Theme, lang: Lang): string {
     <RecordsScreen records={newRecords()} onBack={noop} />,
     <RecordsScreen records={played} onBack={noop} />,
     <Result records={newRecords()} run={run({ won: true, level: 5 })} onNext={noop} onAgain={noop} onHome={noop} />,
-    <SettingsScreen settings={{ lang, speed: 'normal', sound: true, theme: null }} lang={lang} inRun onChange={noop} revives={{ perRun: 1, perDay: null }} onRevives={noop} onReset={noop} onExport={noop} onImport={noop} onBack={noop} onHome={noop} />,
+    <SettingsScreen settings={{ lang, speed: 'normal', sound: true, theme: null, frameRate: 60 }} lang={lang} inRun onChange={noop} revives={{ perRun: 1, perDay: null }} onRevives={noop} onReset={noop} onExport={noop} onImport={noop} onBack={noop} onHome={noop} />,
+    <UpdateReady onUpdate={noop} />,
+    <SaveFailed onClose={noop} />,
+    <InstallOffer onInstall={noop} onClose={noop} />,
+    <InstallOffer onInstall={null} onClose={noop} />,
+    <NewerSave onUpdate={noop} onExport={noop} onStartOver={noop} />,
+    <Crash onReopen={noop} onExport={noop} />,
     fight(battle({ hands: allSuits }, { skills })),
     fight(battle({ hands: allSuits, held: 'player' }, { skills }), 'think'),
     fight(battle({}, { opponent: 'ruler' })),

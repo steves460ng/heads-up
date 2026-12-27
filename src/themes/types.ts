@@ -273,6 +273,9 @@ export interface Strings {
     language: string
     speed: string
     speeds: Record<Speed, string>
+    /** 3D를 초당 몇 번 그릴지. null은 화면이 되는 만큼 */
+    frameRate: string
+    frameRates: (n: number | null) => string
     handGuide: string
     suitGuide: string
     suitRule: string
@@ -294,6 +297,14 @@ export interface Strings {
     resetAsk: string
     resetYes: string
     home: string
+  }
+  /** 게임 밖의 일을 알리는 이름표. 문장은 쓰지 않는다 */
+  system: {
+    install: string
+    /** iPhone의 공유 메뉴에 나오는 이름 그대로 */
+    addToHome: string
+    update: string
+    saveFailed: string
   }
 }
 
