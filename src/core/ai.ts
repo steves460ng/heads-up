@@ -19,7 +19,7 @@ export interface Memory {
 
 /**
  * AI가 알 수 있는 정보의 전부.
- * 플레이어의 패, 숨긴 카드, 마나, 스킬 사용 여부, 이번에 고른 행동은 넣지 않는다.
+ * 플레이어의 패, 숨긴 카드, 마나, 스킬 사용 여부, 아직 공개하지 않은 행동은 넣지 않는다.
  */
 export interface AiView {
   hand: readonly Card[]
@@ -29,6 +29,8 @@ export interface AiView {
   mustHold: boolean
   myHeat: number
   foeHeat: number
+  /** 선후공 시험판: 상대가 선공으로 이번에 이미 공개한 투지. 아직 공개하지 않았으면 null */
+  foeShown: number | null
   myHp: number
   foeHp: number
   memory: Memory
@@ -165,7 +167,9 @@ export function decide(
   const rng = makeRng(seed)
   const est = estimate(view.hand, view.board, ai.samples, rng, seen)
   const wobble = rng.int(ai.noise * 2 + 1) - ai.noise
-  const win = Math.max(0, Math.min(1000, est.win - Math.max(0, view.foeHeat - ai.calmHeat) * style.fear + wobble))
+  // 후공은 방금 본 행동을 읽는다. 참았으면 약하게, 많이 태웠으면 강하게 본다.
+  const read = view.foeShown === null ? 0 : (ai.expectedBurn - view.foeShown) * ai.readWeight
+  const win = Math.max(0, Math.min(1000, est.win + read - Math.max(0, view.foeHeat - ai.calmHeat) * style.fear + wobble))
   const street = STREETS.indexOf(view.board.length)
   /** 이번을 포함해 남은 선택 횟수 */
   const turnsLeft = STREETS.length - street

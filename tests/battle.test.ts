@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decide, estimate, styleOf, withSense, type Memory } from '../src/core/ai.ts'
 import {
   act, aiView, canFold, canUseSkill, catchPercent, damageIfWin, isLegal, nextRound, resolve, revealedBoard, seenCards,
-  skillOptions, startBattle, useSkill, type Battle,
+  skillOptions, startBattle, takeTurns, useSkill, type Battle,
 } from '../src/core/battle.ts'
 import { cardIndex, sameCard } from '../src/core/cards.ts'
 import { CONFIG, LEVELS, MAX_LEVEL, NEVER_RETREAT, OPPONENTS, PERSONALITIES, SKILLS } from '../src/core/config.ts'
@@ -426,7 +426,7 @@ describe('AI', () => {
   it('넘기는 정보의 목록이 고정되어 있다', () => {
     expect(Object.keys(battle().memory).sort()).toEqual(['foeFolds', 'foeLastHeat', 'lostLast', 'rounds'])
     expect(Object.keys(aiView(battle())).sort()).toEqual(
-      ['board', 'canFold', 'foeHeat', 'foeHp', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
+      ['board', 'canFold', 'foeHeat', 'foeHp', 'foeShown', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
   })
   it('같은 상황에서도 선택이 달라진다', () => {
     const view = aiView(battle({ street: 2 }))
@@ -492,5 +492,60 @@ describe('난이도와 판단력', () => {
   it('난이도가 달라도 AI가 보는 정보는 같다', () => {
     const views = LEVELS.map((_, i) => aiView(battle({}, { level: i + 1 })))
     for (const view of views) expect(view).toEqual(views[0])
+  })
+})
+
+describe('선후공 시험판', () => {
+  const turns = (first: 'player' | 'ai', over: Partial<Battle> = {}, seed = 1, who = PERSONALITIES.rock) =>
+    ({ ...takeTurns(battle({}, { seed }), first, who), ...over })
+
+  it('시험판을 켜지 않으면 아무도 먼저 행동하지 않는다', () => {
+    const b = battle()
+    expect([b.first, b.opened]).toEqual([undefined, undefined])
+  })
+  it('상대가 선공이면 내가 고르기 전에 행동이 공개되고, 라운드마다 선공이 바뀐다', () => {
+    const b = turns('ai')
+    expect(b.opened).toMatchObject({ type: 'burn', amount: b.heat.ai })
+    const next = nextRound({ ...b, result: { kind: 'tie' } })
+    expect(next).toMatchObject({ first: 'player', opened: null, round: 2 })
+    expect(next.heat.ai).toBe(0)
+  })
+  it('선공이 후퇴하면 후공은 행동하지 않고 라운드가 끝난다', () => {
+    const b = act(turns('player', { heat: { player: 0, ai: 4 } }), FOLD)
+    expect(b.result).toMatchObject({ kind: 'fold', loser: 'player', damage: foldDamage(4, 0) })
+    expect(b.heat.ai).toBe(4)
+  })
+  it('후공의 후퇴 피해에는 방금 공개된 투지도 들어간다', () => {
+    const b = turns('ai', { heat: { player: 0, ai: 3 }, opened: burn(3) })
+    expect(act(b, FOLD).result).toMatchObject({ kind: 'fold', loser: 'player', damage: foldDamage(3, 0) })
+  })
+  it('선공인 상대의 행동은 내 패와 스킬이 달라도 같다', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const b = turns('ai', {}, seed, PERSONALITIES.ambusher)
+      if (b.result) continue
+      const other = { ...b, hands: { ...b.hands, player: cards('Ax Ar') }, usedSkill: 'peekCard' as const, energy: 0 }
+      const [x, y] = [b, other].map((v) => act(v, burn(0), PERSONALITIES.ambusher))
+      expect(x!.opened).toEqual(y!.opened)
+    }
+  })
+  it('후공인 상대는 공개된 투지에는 반응하지만 내 패와 스킬은 모른다', () => {
+    const replies = [0, 3].map((amount) => {
+      let folds = 0
+      for (let seed = 0; seed < 200; seed++) {
+        const b = turns('player', { street: 1 }, seed)
+        const other = { ...b, hands: { ...b.hands, player: cards('Ax Ar') }, usedSkill: 'peekCard' as const, energy: 0 }
+        const [x, y] = [b, other].map((v) => act(v, burn(amount), PERSONALITIES.honest))
+        expect([x!.heat.ai, x!.result]).toEqual([y!.heat.ai, y!.result])
+        if (x!.result) folds++
+      }
+      return folds
+    })
+    expect(replies[1]).toBeGreaterThan(replies[0]!)
+  })
+  it('끝까지 가면 후공이 행동한 뒤 패를 공개한다', () => {
+    let b = turns('player')
+    for (let i = 0; i < 4; i++) b = act(b, burn(1), PERSONALITIES.rock)
+    expect(b.street).toBe(3)
+    expect(['showdown', 'tie']).toContain(b.result?.kind)
   })
 })

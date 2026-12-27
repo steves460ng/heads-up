@@ -28,6 +28,7 @@ export function playerAction(b: Battle, who: Personality, seed: number): Action 
       mustHold: isHeld(b, 'player'),
       myHeat: b.heat.player,
       foeHeat: b.heat.ai,
+      foeShown: b.opened?.type === 'burn' ? b.opened.amount : null,
       myHp: b.hp.player,
       foeHp: b.hp.ai,
       memory: NO_MEMORY,

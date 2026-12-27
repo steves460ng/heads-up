@@ -17,6 +17,9 @@ export const CONFIG = {
   /** base는 선택하는 차례(street)마다의 기본 피해. 프리플롭에 접으면 덜 아프다. */
   retreat: { base: [2, 4, 4, 4], heatDivisor: 2 },
 
+  /** 선후공 시험판에서 선공이 받는 보상. heat만큼 투지가 쌓인 채로 시작하고, 플레이어면 마나를 energy만큼 더 얻는다. */
+  lead: { heat: 0, energy: 0 },
+
   handPower: {
     highCard: 2,
     onePair: 4,
@@ -153,6 +156,9 @@ export const CONFIG = {
     bluffBelow: 480,
     /** 상대 투지가 이만큼일 때까지는 겁먹지 않는다. 누구나 한 라운드에 이 정도는 불태운다. */
     calmHeat: 1,
+    /** 후공이 선공의 행동을 읽는 기준. 이보다 1 더 태울 때마다 승률을 readWeight(‰)만큼 낮춰 본다. */
+    expectedBurn: 1,
+    readWeight: 80,
     /** 상대 투지가 이만큼 쌓이면 블러프를 포기한다. */
     bluffStopHeat: 6,
     /** 쓰러지거나 쓰러뜨릴 수 있는 라운드에 더하는 무게. */

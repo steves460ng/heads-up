@@ -49,6 +49,10 @@ export interface Battle {
   heat: Record<Side, number>
   /** 이번 라운드 첫 선택에서 참기만 할 수 있는 쪽 */
   held: Side | null
+  /** 선후공 시험판에서 이번 라운드에 먼저 행동하는 쪽. 없으면 지금 게임처럼 동시에 고른다 */
+  first?: Side
+  /** 상대가 선공일 때 이번 선택에서 먼저 공개한 행동 */
+  opened?: Action | null
   /** 다음 라운드로 넘어가는 효과 */
   next: { held: Side | null; aiHeat: number }
   /** 직전에 함께 공개한 행동 */
@@ -109,7 +113,7 @@ function remember({ memory, result, heat }: Battle): Memory {
   }
 }
 
-function dealRound(b: Battle): Battle {
+function dealRound(b: Battle, who?: Personality): Battle {
   const rng = makeRng(b.rng)
   // 쓰지 않은 카드도 버리고 새로 받는다. 좋은 카드를 아껴 두지 못하게 한다.
   const hidden = b.skills.includes('addCard') ? DECK[rng.int(DECK.length)]! : null
@@ -117,16 +121,18 @@ function dealRound(b: Battle): Battle {
   shuffleFront(deck, 9, rng)
   const moodSeed = rng.seed()
   const aiSeed = rng.seed()
-  return {
+  const first = b.first && b.round > 0 ? otherSide(b.first) : b.first
+  return openStreet({
     ...b,
+    ...(first ? { first, opened: null } : {}),
     round: b.round + 1,
     street: 0,
     hands: { player: deck.slice(0, 2), ai: deck.slice(2, 4) },
     board: deck.slice(4, 9),
     hidden,
     usedSkill: null,
-    energy: Math.min(CONFIG.energy.max, b.energy + CONFIG.energy.perRound),
-    heat: { player: 0, ai: b.next.aiHeat },
+    energy: Math.min(CONFIG.energy.max, b.energy + CONFIG.energy.perRound + (first === 'player' ? CONFIG.lead.energy : 0)),
+    heat: { player: leadHeat(first, 'player'), ai: b.next.aiHeat + leadHeat(first, 'ai') },
     held: b.next.held,
     next: { held: null, aiHeat: 0 },
     lastActions: null,
@@ -135,8 +141,14 @@ function dealRound(b: Battle): Battle {
     moodSeed,
     aiSeed,
     rng: rng.state,
-  }
+  }, who)
 }
+
+const leadHeat = (first: Side | undefined, side: Side) => (first === side ? CONFIG.lead.heat : 0)
+
+/** 갓 시작한 전투를 선후공으로 바꾼다. 선공은 라운드마다 번갈아 맡는다. */
+export const takeTurns = (b: Battle, first: Side, who?: Personality): Battle =>
+  dealRound({ ...b, first, round: 0, energy: b.energy - CONFIG.energy.perRound }, who)
 
 export const revealedBoard = (b: Battle) => b.board.slice(0, STREETS[b.street])
 /** 스킬로 이번 라운드에 본 상대 카드 */
@@ -251,6 +263,7 @@ export function aiView(b: Battle): AiView {
     mustHold: isHeld(b, 'ai'),
     myHeat: b.heat.ai,
     foeHeat: b.heat.player,
+    foeShown: null,
     myHp: b.hp.ai,
     foeHp: b.hp.player,
     memory: b.memory,
@@ -270,7 +283,46 @@ export function act(
   personality: Personality = PERSONALITIES[b.opponent],
 ): Battle {
   if (!isLegal(b, 'player', action)) return b
-  return resolve(b, { player: action, ai: decide(aiView(b), personality, b.aiSeed, b.moodSeed, levelOf(b.level).sense) })
+  if (b.first === 'ai') return closeStreet(takeTurn(b, 'player', action), { player: action, ai: b.opened! }, personality)
+  if (b.first === 'player') {
+    const led = takeTurn(b, 'player', action)
+    if (led.result || action.type === 'fold') return led
+    const ai = choose(led, personality, action.amount)
+    return closeStreet(takeTurn(led, 'ai', ai), { player: action, ai }, personality)
+  }
+  return resolve(b, { player: action, ai: choose(b, personality) })
+}
+
+const choose = (b: Battle, who: Personality, foeShown: number | null = null) =>
+  decide({ ...aiView(b), foeShown }, who, b.aiSeed, b.moodSeed, levelOf(b.level).sense)
+
+// --- 선후공 시험판 ---
+
+/** 상대가 선공이면 플레이어가 고르기 전에 먼저 행동한다. 그래서 플레이어의 스킬과 행동을 알 수 없다. */
+function openStreet(b: Battle, who: Personality = PERSONALITIES[b.opponent]): Battle {
+  if (b.first !== 'ai') return b
+  const opened = choose(b, who)
+  return { ...takeTurn(b, 'ai', opened), opened }
+}
+
+/** 후퇴 피해에는 상대가 이번에 이미 공개한 투지까지 들어간다. */
+function takeTurn(b: Battle, side: Side, action: Action): Battle {
+  if (action.type === 'burn') return { ...b, heat: { ...b.heat, [side]: addHeat(b.heat[side], action) } }
+  const foe = otherSide(side)
+  const damage = foldDamage(b.heat[foe], b.street) + bonus(b, foe, 'foldBonus')
+  return hurt(b, side, { kind: 'fold', loser: side, damage, survived: false })
+}
+
+function closeStreet(b: Battle, lastActions: Record<Side, Action>, who: Personality): Battle {
+  const done: Battle = { ...b, lastActions, opened: null }
+  if (done.result) return done
+  return b.street === LAST_STREET ? showdown(done) : openStreet(nextStreet(done), who)
+}
+
+function nextStreet(b: Battle): Battle {
+  const rng = makeRng(b.rng)
+  const aiSeed = rng.seed()
+  return { ...b, street: b.street + 1, aiSeed, rng: rng.state }
 }
 
 /** 두 행동을 동시에 적용한다. */
@@ -291,9 +343,7 @@ export function resolve(b: Battle, actions: Record<Side, Action>): Battle {
     heat: { player: addHeat(b.heat.player, actions.player), ai: addHeat(b.heat.ai, actions.ai) },
   }
   if (b.street === LAST_STREET) return showdown(burned)
-  const rng = makeRng(b.rng)
-  const aiSeed = rng.seed()
-  return { ...burned, street: b.street + 1, aiSeed, rng: rng.state }
+  return nextStreet(burned)
 }
 
 const addHeat = (heat: number, action: Action) => heat + (action.type === 'burn' ? action.amount : 0)
@@ -353,6 +403,6 @@ function applySuit(b: Battle, winner: Side, suit: Suit | null): Battle {
   }
 }
 
-export function nextRound(b: Battle): Battle {
-  return b.result && !isBattleOver(b) ? dealRound(b) : b
+export function nextRound(b: Battle, who?: Personality): Battle {
+  return b.result && !isBattleOver(b) ? dealRound(b, who) : b
 }

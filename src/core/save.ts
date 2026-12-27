@@ -227,6 +227,8 @@ const isResult: Check = (v) =>
 
 const battleShape: Record<keyof Battle, Check> = {
   opponent: oneOf(OPPONENTS),
+  first: (v) => v === undefined || side(v),
+  opened: (v) => v === undefined || v === null || isAction(v),
   level: isLevel,
   round: int(1),
   street: int(0, LAST_STREET),
