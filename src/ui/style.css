@@ -138,16 +138,20 @@ button:disabled { cursor: default; }
   .hp-bar .lost { background: #fff0c8; transition: transform .7s .45s; }
   /* 체력 숫자는 막대 위에 겹친다 */
   .foe-info > .line, .mine-info > .line:first-child { position: relative; z-index: 1; height: 20px; margin-bottom: -20px; padding: 0 9px; font: 800 13px/20px var(--disp); white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-  .foe-heat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 26px; font-size: 14px; text-shadow: 0 1px 3px #000; }
-  .foe-heat > span:first-child { color: color-mix(in srgb, var(--foe) 60%, #fff) !important; }
+  .foe-heat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 36px; font-size: 14px; text-shadow: 0 1px 3px #000; }
   .foe-act { min-width: 82px; text-align: right; white-space: nowrap; font-weight: 700; }
-  .heat-row { display: flex; gap: 1px; max-width: 200px; }
-  .flame { flex: 1 1 0; }
-  .flame .flame-art { width: 100%; height: 20px; }
-  .flame:not(.lit) .flame-art { fill: var(--unlit); stroke: var(--oak); }
-  .flame:not(.lit) path + path { fill: none; }
-  .foe .flame.lit .flame-art { fill: var(--foe); stroke: #1a0d10; }
-  .foe .flame.lit path + path { fill: #fff; }
+  /* 투지: 큰 불꽃 안의 숫자와 세 칸씩 묶은 막대 */
+  .heat { --hue: var(--fire); display: flex; align-items: center; gap: 6px; max-width: 290px; }
+  .foe .heat { --hue: var(--foe); }
+  .heat-count { display: grid; flex: none; place-items: center; width: 40px; height: 34px; }
+  .heat-count > * { grid-area: 1 / 1; }
+  .heat-count .flame-art { width: 40px; height: 42px; margin: -4px 0; fill: var(--hue); stroke: #150a08; }
+  .heat-count path + path { fill: none; }
+  .heat-count b { padding-top: 7px; font: 900 21px/1 var(--num); color: #fff; -webkit-text-stroke: 5px #150a08; paint-order: stroke fill; }
+  .heat-row { display: flex; flex: 1; gap: 2px; min-width: 0; padding-right: 3px; }
+  .pip { flex: 1 1 0; height: 22px; border: 1px solid #000; border-radius: 2px; background: color-mix(in srgb, var(--unlit) 45%, #000); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--unlit) 65%, #fff); transform: skewX(-12deg); }
+  .pip.lit { background: linear-gradient(color-mix(in srgb, var(--hue) 40%, #fff), var(--hue) 45%, color-mix(in srgb, var(--hue) 70%, #000)); box-shadow: none; }
+  .pip:nth-child(3n):not(:last-child) { margin-right: 5px; }
   .foe-cards { position: absolute; z-index: 1; left: 0; bottom: 2px; display: flex; gap: 6px; perspective: 700px; }
 
   .table { position: relative; display: flex; justify-content: center; gap: 5px; background: none !important; border: 0; perspective: 700px; }
@@ -158,8 +162,8 @@ button:disabled { cursor: default; }
   .mine-cards { display: grid; grid-template-columns: repeat(3, auto); align-content: start; gap: 2px 4px; perspective: 800px; }
   .slots { grid-column: 1 / -1; height: 17px; font-size: 13px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
   .third { outline: 0 !important; }
-  .mine-info { flex: 1; min-width: 0; max-width: 260px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 6px 8px; font-size: 14px; }
-  .mine-info > :is(.line:first-child, .hp-bar, .energy, .autos) { grid-column: 1 / -1; }
+  .mine-info { flex: 1; min-width: 0; max-width: 260px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 4px 8px; font-size: 14px; }
+  .mine-info > :is(.line:first-child, .hp-bar, .energy, .heat, .autos) { grid-column: 1 / -1; }
   .mine-info > :is(.line:first-child, .hp-bar) { grid-row: 1; margin: 0; }
   .energy-row { display: flex; flex: 1; gap: 3px; }
   .energy-row span { flex: 1; max-width: 24px; height: 17px; clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%); }
@@ -228,6 +232,16 @@ button:disabled { cursor: default; }
   .eruption .flame-art path + path { fill: var(--core); }
   .eruption b { position: absolute; font: 900 calc(46px * var(--n))/1 var(--num); color: #fff; -webkit-text-stroke: calc(9px * var(--n)) #150a08; paint-order: stroke fill; }
 
+  /* 참기. 빗장이 양쪽에서 닫힌다. 불태우기와 같은 자리에 나오고, 더 짧다 */
+  .brace { --hue: var(--fire); --from: 110%; inset-inline: -12px; display: grid; grid-template-columns: 100%; place-items: center; place-content: center; height: 0; overflow-x: clip; }
+  .brace.player { top: calc(100% + 56px); }
+  .brace.ai { --hue: var(--foe); top: -46px; }
+  .brace > * { grid-area: 1 / 1; }
+  .brace u { justify-self: end; width: 50%; height: 58px; border-block: 4px solid #150a08; background: linear-gradient(#e6e8ea, #8d9296 45%, #5d6165); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 16px 50%); }
+  .brace u:first-child { --from: -110%; justify-self: start; width: calc(50% + 16px); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); }
+  .brace s { width: 5px; height: 104px; border-radius: 50%; background: var(--hue); box-shadow: 0 0 18px 6px var(--hue); }
+  .brace b { font: 800 40px/1 var(--disp); color: #f2efe8; -webkit-text-stroke: 9px #150a08; paint-order: stroke fill; white-space: nowrap; }
+
   .beast { inset: 0; overflow: hidden; }
   .beast > img, .beast > .blaze { position: absolute; left: 50%; top: 14%; width: min(92vw, 460px); translate: -50%; mask: radial-gradient(closest-side, #000 48%, transparent); }
   .beast.ai > img, .beast.ai > .blaze { top: 34%; }
@@ -280,6 +294,7 @@ button:disabled { cursor: default; }
   .menu.leave { margin-top: 10px; }
   .price { flex: none; width: 66px; padding-inline: 2px; font-size: 15px; }
   .settings { gap: 14px; }
+  .part { display: contents; }
   .settings .receipt { display: flex; flex-direction: column; gap: 6px; }
   .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
   .choice .button { padding-inline: 4px; font-size: 15px; }
@@ -316,7 +331,8 @@ button:disabled { cursor: default; }
     .mine .card { --w: clamp(56px, (50vw - 276px) / 3, 118px); }
     .mine-info { max-width: 340px; margin-left: auto; font-size: 16px; }
     .lower { grid-area: lower; }
-    .eruption.player { inset-inline: 0 45%; top: calc(100% + 110px); }
+    :is(.eruption, .brace).player { inset-inline: 0 45%; top: calc(100% + 110px); }
+    .brace.ai { inset-inline: calc(50% - 320px); }
     .foe-cards { left: calc(50% + 190px); }
     .foe-cards .card { --w: 82px; }
     .screen:not(.battle) h1 { font-size: 60px; }
@@ -361,8 +377,10 @@ button:disabled { cursor: default; }
     .eruption { --f: 56px; }
     .eruption.size2 { --n: 1.3; --f: 64px; }
     .eruption.size3 { --n: 1.6; --f: 78px; }
-    .eruption.player { inset-inline: calc(100% + 14px) calc(2px - var(--half)); top: auto; bottom: 34dvh; }
-    .eruption.ai { top: -30px; }
+    :is(.eruption, .brace).player { inset-inline: calc(100% + 14px) calc(2px - var(--half)); top: auto; bottom: 34dvh; }
+    :is(.eruption, .brace).ai { top: -30px; }
+    .brace u { height: 46px; }
+    .brace b { font-size: 32px; }
     :is(.beast, .impact).ai, .alarm { right: var(--half); }
     .beast.player { right: var(--half); }
     .impact.player, .beast.ai { left: calc(100% - var(--half)); right: 0; }
@@ -405,11 +423,60 @@ button:disabled { cursor: default; }
       .price { min-height: 42px; line-height: 1.1; }
     }
 
+    /* 스킬은 나란히 세워 견주고, 버릴 스킬은 새 스킬의 오른쪽에 늘어놓는다 */
+    .pick {
+      flex-flow: row wrap !important; align-content: center; gap: 0 14px; max-width: 920px !important; padding-block: 8px !important; font-size: 14px;
+      h2 { order: -1; width: 100%; font-size: 21px; }
+      .menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-top: 6px; }
+      .menu > .button:not(.row) { grid-column: 1 / -1; min-height: 40px; }
+      .row { min-height: 0; padding: 6px 10px; gap: 8px; }
+      .icon { width: 30px; }
+      .icon .item-art { width: 30px; height: 30px; }
+      .row-text { gap: 1px; font-size: 12.5px; line-height: 1.25; }
+      .row-head > :first-child { font-size: 15px; line-height: 1.15; }
+    }
+    .pick:not(.swap) {
+      .button.row { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-content: start; }
+      .row-text { display: contents; }
+      .row-head { flex-direction: column; gap: 0; text-align: left; }
+      .row-text > .muted { grid-column: 1 / -1; text-align: left; }
+    }
+    .swap {
+      .menu { grid-template: auto 1fr / minmax(0, 4fr) minmax(0, 7fr); gap: 6px 14px; margin-top: 2px; }
+      .part { display: flex; flex-direction: column; gap: 5px; }
+      .owned { grid-area: 1 / 2 / 3 / 3; > p { display: none; } }
+      .menu > .button:not(.row) { grid-area: 2 / 1; align-self: end; }
+    }
+    /* 설정은 왼쪽에 고르는 것을 붙박아 두고 오른쪽 설명만 민다. 기록은 두 칸에 모두 놓는다 */
+    .settings {
+      display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 6px 18px; max-width: 920px !important; padding-block: 8px !important; font-size: 13.5px;
+      h2 { font-size: 21px; }
+      h3 { font-size: 15px; }
+      .receipt { gap: 2px; padding: 6px 12px; line-height: 1.35; }
+      .part { display: flex; flex-direction: column; gap: 8px; }
+      .controls { position: sticky; top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 5px 8px; }
+      .controls h2 { grid-area: 1 / 1; }
+      .controls > section { display: grid; grid-column: 1 / -1; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; line-height: 1.15; }
+      .controls .choice { gap: 4px; margin: 0; }
+      .choice .button { padding-inline: 0; font-size: 12px; letter-spacing: -.04em; }
+      .controls .button { min-height: 36px; padding-block: 2px; }
+      .controls > .button { grid-row: 1; padding-inline: 14px; }
+    }
+    .records {
+      grid-template: auto auto 1fr / minmax(0, 4fr) minmax(0, 6fr) !important; column-gap: 14px !important;
+      .receipt { padding-inline: 9px; }
+      > .button { grid-area: 1 / 2; min-height: 36px; padding-block: 2px; }
+      > section:nth-of-type(1) { grid-area: 2 / 1 / 4 / 2; }
+      > section:nth-of-type(3) .receipt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+      .line { gap: 4px; font-size: 12px; white-space: nowrap; }
+    }
+
     @media (max-height: 320px) {
       .levels .menu { grid-auto-rows: minmax(54px, auto); gap: 5px; }
       .levels .row-head { line-height: 1; }
       .levels .button.row { padding-block: 0; }
       :is(.levels, .exchange) .row-text { font-size: 12px; line-height: 1.18; }
+      .pick { h2 { font-size: 18px; } .row { padding-block: 4px; } .row-text { font-size: 12px; line-height: 1.18; } }
       .exchange .menu { gap: 4px; }
       .exchange .goods { padding-block: 2px; }
       .exchange .price { min-height: 38px; }
@@ -449,13 +516,17 @@ button:disabled { cursor: default; }
     .banner { animation: p-banner calc(700ms * var(--pace)); }
     .fired { animation: p-blink calc(300ms * var(--pace)) 3; }
     .item { animation: p-in .15s calc((var(--i) + 1) * 90ms * var(--pace)) backwards; }
-    .flame.lit { animation: p-lit calc(500ms * var(--pace)) calc(var(--i) * 90ms * var(--pace)); }
+    .brace > u { animation: p-bar calc(1100ms * var(--pace)) both; }
+    .brace > s { animation: p-clash calc(500ms * var(--pace)) calc(160ms * var(--pace)) both; }
+    .brace > b { animation: p-word calc(1100ms * var(--pace)) both; }
+    .pip.lit { animation: p-lit calc(500ms * var(--pace)) calc(var(--i) * 90ms * var(--pace)); }
     .fireworks i { animation: p-spark 2.8s calc(var(--k) * 400ms) 3 both; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hp-bar i { transition: none !important; }
     /* 움직이지 않아도 누가 얼마나 태웠는지는 숫자로 보인다 */
     .eruption > b { color: var(--hue); animation: p-stay calc(1500ms * var(--pace)); }
+    .brace > b { animation: p-stay calc(1100ms * var(--pace)); }
   }
 }
 
@@ -475,5 +546,8 @@ button:disabled { cursor: default; }
 @keyframes p-hurt { 0% { visibility: visible; transform: scale(2.6); opacity: 0; } 14% { transform: scale(.92); opacity: 1; } 22% { transform: scale(1.06); } 75% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateY(-40px); opacity: 0; } }
 @keyframes p-banner { 0% { visibility: visible; transform: translateX(-30%); opacity: 0; } 18%, 80% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateX(30%); opacity: 0; } }
 @keyframes p-blink { 50% { opacity: .15; } }
-@keyframes p-lit { 0% { transform: scale(.4); } 45% { transform: scale(1.8); filter: brightness(2); } }
+@keyframes p-lit { 0% { scale: 1 .3; } 45% { scale: 1.25 1.6; filter: brightness(1.8); } }
+@keyframes p-bar { 0% { visibility: visible; transform: translateX(var(--from)); } 18% { transform: none; } 23% { transform: translateX(calc(var(--from) * .05)); } 28%, 82% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; transform: scaleY(.1); opacity: 0; } }
+@keyframes p-clash { 0% { visibility: visible; transform: scaleY(.1); } 30% { transform: none; } 99% { visibility: visible; } 100% { visibility: hidden; transform: scale(.2, 1.3); opacity: 0; } }
+@keyframes p-word { 0% { visibility: visible; opacity: 0; } 20% { transform: scale(1.7); opacity: 0; } 34% { transform: scale(.94); opacity: 1; } 40%, 82% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
 @keyframes p-spark { 0%, 14% { opacity: 0; transform: rotate(var(--a)) translateX(4px); } 16% { opacity: 1; } 34% { opacity: 1; transform: rotate(var(--a)) translateX(var(--r)); } 46%, 100% { opacity: 0; transform: translateY(24px) rotate(var(--a)) translateX(calc(var(--r) * 1.1)); } }

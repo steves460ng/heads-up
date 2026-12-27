@@ -117,12 +117,13 @@ export function HeatRow({ heat }: { heat: number }) {
   const { max } = CONFIG.heat
   const before = useBefore(heat)
   return (
-    <div className="heat-row" role="img" aria-label={`${text.resources.heat} ${text.common.outOf(heat, max)}`}>
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={i < heat ? 'flame lit' : 'flame'} style={{ '--i': Math.max(0, i - before) } as CSSProperties}>
-          <FlameArt />
-        </span>
-      ))}
+    <div className="heat" role="img" aria-label={`${text.resources.heat} ${text.common.outOf(heat, max)}`}>
+      <span className="heat-count"><FlameArt /><b>{heat}</b></span>
+      <div className="heat-row">
+        {Array.from({ length: max }, (_, i) => (
+          <span key={i} className={i < heat ? 'pip lit' : 'pip'} style={{ '--i': Math.max(0, i - before) } as CSSProperties} />
+        ))}
+      </div>
     </div>
   )
 }

@@ -24,6 +24,12 @@ export function Eruption({ who, count }: { who: Who; count: number }) {
   )
 }
 
+/** 참기. 양쪽에서 빗장이 닫힌다. 불꽃과 헷갈리지 않게 쇳빛이고, 부딪는 순간에만 투지의 색이 번쩍인다. */
+export function Brace({ who }: { who: Who }) {
+  const { text } = useLook()
+  return <div className={`fx brace ${who}`} aria-hidden="true"><u /><u /><s /><b>{text.battle.hold}</b></div>
+}
+
 /** 타격. 터진 문양의 그림이, 문양의 힘이 없으면 투지가 덮친다. 솟는 장면과 할퀴는 장면으로 나뉜다. */
 export function Beast({ winner, suit, rising = false }: { winner: Who; suit: Suit | null; rising?: boolean }) {
   const { painted } = useLook().theme
