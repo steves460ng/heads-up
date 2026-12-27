@@ -14,5 +14,6 @@
 | [decisions.md](decisions.md) | 정한 것과 그 이유 |
 | [tasks/](tasks/theme-card-symbols.md) | 작업별 할 일과 완료 여부 |
 | [art/](art/README.md) | 예시 이미지와 그림 코드 |
+| [mockup-3d/](mockup-3d/README.md) | 새 그래픽(붓질 화풍 + 3D 인물)의 시안. 아직 정하지 않음 |
 
 기획서는 완성된 게임의 모습이고, 아직 만들지 않은 것도 들어 있다. 지금 코드에 있는 것은 roadmap.md에서 확인한다. 수치는 모두 시작값이다.
