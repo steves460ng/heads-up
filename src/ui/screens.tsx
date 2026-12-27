@@ -7,7 +7,7 @@ import {
 import { CATEGORIES } from '../core/hand.ts'
 import { canBuy, currentFoe, hpAfterRest, isFull, itemsOnShelf, skillOfItem, topLevel, type ReviveLimits, type Run } from '../core/run.ts'
 import type { Records } from '../core/records.ts'
-import { FRAME_RATES, isNewer, LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
+import { FRAME_RATES, LANGS, readSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { GoodsId, Strings, Theme } from '../themes/types.ts'
 import { Fireworks } from './effects.tsx'
 import { Button, Face, HpBar, ItemArt, SkillInfo, skillText, SuitArt, suitEffectText, SuitRow } from './parts.tsx'
@@ -498,8 +498,8 @@ export function SettingsScreen(props: {
 }) {
   const { theme, text } = useLook()
   const [asking, setAsking] = useState(false)
-  /** 불러올지 묻는 중인 데이터. 읽을 수 없는 파일이면 그 까닭 */
-  const [incoming, setIncoming] = useState<SaveData | 'bad' | 'newer' | null>(null)
+  /** 불러올지 묻는 중인 데이터. 읽을 수 없는 파일이면 'bad' */
+  const [incoming, setIncoming] = useState<SaveData | 'bad' | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const { colors } = theme
   const t = text.settings
@@ -556,9 +556,6 @@ export function SettingsScreen(props: {
       </div>
       <div className="part">
         <Guide text={text} />
-        <Box title={t.install}>
-          {t.installLines.map((line) => <p key={line}>{line}</p>)}
-        </Box>
         {props.onInstall && (
           <Button surface={colors.panel} onClick={props.onInstall}>
             {text.system.install}
@@ -575,15 +572,11 @@ export function SettingsScreen(props: {
           onChange={async ({ target }) => {
             const chosen = target.files?.[0]
             target.value = '' // 같은 파일을 다시 골라도 바뀐 것으로 친다.
-            if (!chosen) return
-            const saved = await chosen.text().catch(() => '')
-            setIncoming(readSave(saved) ?? (isNewer(saved) ? 'newer' : 'bad'))
+            if (chosen) setIncoming(readSave(await chosen.text().catch(() => '')) ?? 'bad')
           }}
         />
-        {typeof incoming === 'string' && (
-          <p role="alert" style={{ color: colors.danger }}>{incoming === 'bad' ? t.importBad : t.importNewer}</p>
-        )}
-        {incoming && typeof incoming !== 'string' ? (
+        {incoming === 'bad' && <p role="alert" style={{ color: colors.danger }}>{t.importBad}</p>}
+        {incoming && incoming !== 'bad' ? (
           <>
             <p role="alert">{t.importAsk}</p>
             <Button surface={colors.price} onClick={() => props.onImport(incoming)}>

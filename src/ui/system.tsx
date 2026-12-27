@@ -7,16 +7,27 @@ import { browserLang, storage } from './device.ts'
 import { Button } from './parts.tsx'
 import { LookProvider, useLook } from './theme.tsx'
 
-/** 전투의 자리를 밀지 않게 화면 위에 겹쳐 띄운다. */
+/** 전투의 자리를 밀지 않게 화면 위쪽에 겹쳐 띄운다. */
+function Notice({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  const { theme, text } = useLook()
+  return (
+    <div className="notice" role="status">
+      {children}
+      {onClose && (
+        <Button surface={theme.colors.panel} label={text.common.cancel} onClick={onClose}>
+          ✕
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export function SaveFailed({ onClose }: { onClose: () => void }) {
   const { theme, text } = useLook()
   return (
-    <div className="notice" role="alert">
-      <p>{text.system.saveFailed}</p>
-      <Button surface={theme.colors.panel} onClick={onClose}>
-        {text.system.close}
-      </Button>
-    </div>
+    <Notice onClose={onClose}>
+      <b style={{ color: theme.colors.danger }}>{text.system.saveFailed}</b>
+    </Notice>
   )
 }
 
@@ -24,44 +35,48 @@ export function SaveFailed({ onClose }: { onClose: () => void }) {
 export function UpdateReady({ onUpdate }: { onUpdate: () => void }) {
   const { theme, text } = useLook()
   return (
-    <div className="notice" role="status">
-      <p>{text.system.updateReady}</p>
+    <Notice>
+      <b>{text.title}</b>
       <Button surface={theme.colors.primary} onClick={onUpdate}>
         {text.system.update}
       </Button>
-    </div>
+    </Notice>
   )
 }
 
-/** 첫 화면에만 띄운다. onInstall이 없으면 설치하는 방법만 알려 준다. */
+/** 첫 화면에만 띄운다. onInstall이 없으면 iPhone의 공유 버튼 그림과 메뉴 이름으로 방법을 알려 준다. */
 export function InstallOffer({ onInstall, onClose }: { onInstall: (() => void) | null; onClose: () => void }) {
   const { theme, text } = useLook()
-  const { colors } = theme
   return (
-    <div className="notice" role="dialog" aria-label={text.settings.install}>
-      <p>{onInstall ? text.system.installAsk : text.system.installHow}</p>
-      {onInstall && (
-        <Button surface={colors.primary} onClick={onInstall}>
-          {text.system.install}
-        </Button>
+    <Notice onClose={onClose}>
+      {onInstall ? (
+        <>
+          <b>{text.title}</b>
+          <Button surface={theme.colors.primary} onClick={onInstall}>
+            {text.system.install}
+          </Button>
+        </>
+      ) : (
+        <b>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 15V3M8 6.5 12 2.5l4 4M8 10H5v11.5h14V10h-3" />
+          </svg>
+          {' → '}
+          {text.system.addToHome}
+        </b>
       )}
-      <Button surface={colors.panel} onClick={onClose}>
-        {text.system.close}
-      </Button>
-    </div>
+    </Notice>
   )
 }
 
 export function NewerSave({ onUpdate, onExport, onStartOver }: { onUpdate: () => void; onExport: () => void; onStartOver: () => void }) {
   const { theme, text } = useLook()
   const { colors } = theme
-  const t = text.system
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   return (
     <main className="screen pick">
-      <h2>{t.newerTitle}</h2>
-      <p>{t.newerBody}</p>
+      <h2>{text.title}</h2>
       <div className="menu">
         <Button
           surface={colors.primary}
@@ -71,7 +86,7 @@ export function NewerSave({ onUpdate, onExport, onStartOver }: { onUpdate: () =>
             onUpdate()
           }}
         >
-          {busy ? t.updating : t.update}
+          {text.system.update}
         </Button>
         <Button surface={colors.panel} onClick={onExport}>
           {text.settings.exportSave}
@@ -88,7 +103,7 @@ export function NewerSave({ onUpdate, onExport, onStartOver }: { onUpdate: () =>
           </>
         ) : (
           <Button surface={colors.panel} onClick={() => setAsking(true)}>
-            {t.startOver}
+            {text.settings.reset}
           </Button>
         )}
       </div>
@@ -98,14 +113,12 @@ export function NewerSave({ onUpdate, onExport, onStartOver }: { onUpdate: () =>
 
 export function Crash({ onReopen, onExport }: { onReopen: () => void; onExport: () => void }) {
   const { theme, text } = useLook()
-  const t = text.system
   return (
     <main className="screen pick">
-      <h2>{t.crashTitle}</h2>
-      <p>{t.crashBody}</p>
+      <h2>{text.title}</h2>
       <div className="menu">
         <Button surface={theme.colors.primary} onClick={onReopen}>
-          {t.reopen}
+          {text.intro.resume}
         </Button>
         <Button surface={theme.colors.panel} onClick={onExport}>
           {text.settings.exportSave}

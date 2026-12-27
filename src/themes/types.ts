@@ -290,10 +290,6 @@ export interface Strings {
     importAsk: string
     importYes: string
     importBad: string
-    /** 더 새 버전에서 내보낸 파일 */
-    importNewer: string
-    install: string
-    installLines: readonly string[]
     howTo: string
     howToLines: (maxBurn: number) => readonly string[]
     howToMore: string
@@ -302,25 +298,13 @@ export interface Strings {
     resetYes: string
     home: string
   }
-  /** 게임 밖의 일을 알리는 문구 */
+  /** 게임 밖의 일을 알리는 이름표. 문장은 쓰지 않는다 */
   system: {
-    /** 첫 화면에 띄우는 설치 권유. 설치 창을 열 수 없는 iPhone과 iPad에서는 방법을 알려 준다 */
-    installAsk: string
-    installHow: string
     install: string
-    updateReady: string
+    /** iPhone의 공유 메뉴에 나오는 이름 그대로 */
+    addToHome: string
     update: string
-    updating: string
     saveFailed: string
-    close: string
-    /** 이 게임보다 새 버전이 쓴 저장을 만났을 때 */
-    newerTitle: string
-    newerBody: string
-    startOver: string
-    /** 오류로 화면을 그리지 못할 때 */
-    crashTitle: string
-    crashBody: string
-    reopen: string
   }
 }
 
