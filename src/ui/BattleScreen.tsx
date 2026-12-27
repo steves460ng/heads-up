@@ -97,7 +97,8 @@ export function BattleScreen(props: Props) {
   const standing = standOf(b, stage, scene)
   if (burned.ai !== null && !ember) setEmber({ count: burned.ai, round: b.round, stand: standing })
   if (ember && (stage === 'think' || stage === 'skill' || stage === 'strike' || ember.round !== b.round)) setEmber(null)
-  const foeShown = burned.ai ?? ember?.count ?? null
+  // 빗장은 상대 카드를 가리므로 카드를 뒤집거나 결과가 나오면 바로 거둔다.
+  const foeShown = burned.ai ?? (ember?.count === 0 && (showdown || b.result) ? null : ember?.count ?? null)
   const stand = ember?.count && stage === 'choose' && !b.result ? { ...ember.stand, heat: b.heat.ai } : standing
   const big = hurt !== null && hurt.damage >= CONFIG.bigHit
   // 둘 다 끝까지 태우면 두 번 흔들리도록 상대 쪽은 다른 이름을 쓴다.

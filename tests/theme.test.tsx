@@ -1,3 +1,4 @@
+import type { Action } from '../src/core/ai.ts'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -240,5 +241,27 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
 describe.each(others)('%s 카드', (_, theme) => {
   it('카드 바탕색이 판타지와 다르다', () => {
     expect(theme.colors.card.base).not.toBe(fantasy.colors.card.base)
+  })
+})
+
+describe('참기 연출', () => {
+  const draw = (stage: Stage, player: Action, ai: Action) => renderToStaticMarkup(
+    <LookProvider theme={fantasy} lang="ko">
+      <BattleScreen
+        battle={battle({ street: 2, lastActions: stage === 'think' ? null : { player, ai } })}
+        foeIndex={0} stage={stage} scene={{ use: null, myBurn: player.type === 'burn' ? player.amount : null, winner: null }}
+        onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop}
+      />
+    </LookProvider>,
+  )
+  const hold: Action = { type: 'burn', amount: 0 }, burn: Action = { type: 'burn', amount: 2 }, fold: Action = { type: 'fold' }
+
+  it('참은 쪽에만 나오고, 불태우거나 후퇴하면 나오지 않는다', () => {
+    expect(draw('think', hold, burn)).toContain('brace player')
+    expect(draw('reveal', burn, hold)).toContain('brace ai')
+    for (const action of [burn, fold]) {
+      expect(draw('think', action, hold)).not.toContain('brace')
+      expect(draw('reveal', hold, action)).not.toContain('brace')
+    }
   })
 })

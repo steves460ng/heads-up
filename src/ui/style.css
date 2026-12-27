@@ -364,6 +364,7 @@ button:disabled { cursor: default; }
     .skills :is(.button, .auto) { grid-template-columns: 20px minmax(0, 1fr); gap: 0 4px; padding-inline: 4px 2px; }
     .skills .item-art { width: 20px; height: 20px; }
     .hold { min-height: 0; }
+    .skill-tip { gap: 8px; padding: 5px 10px; .icon, .item-art { width: 30px; height: 30px; } .row-text { gap: 0; font-size: 12.5px; line-height: 1.25; } .row-head > :first-child { font-size: 15px; } }
     .lower:has(.burns) > .wide, .burns .button { height: 100%; min-height: 0; line-height: 1.1; }
     .lower > .wide { min-height: 38px; }
     .lower .receipt { gap: 2px 4px; }
@@ -445,7 +446,7 @@ button:disabled { cursor: default; }
       .menu { grid-template: auto 1fr / minmax(0, 4fr) minmax(0, 7fr); gap: 6px 14px; margin-top: 2px; }
       .part { display: flex; flex-direction: column; gap: 5px; }
       .owned { grid-area: 1 / 2 / 3 / 3; > p { display: none; } }
-      .menu > .button:not(.row) { grid-area: 2 / 1; align-self: end; }
+      .menu > .button:not(.row) { grid-area: 2 / 1; position: sticky; bottom: 8px; align-self: end; }
     }
     /* 설정은 왼쪽에 고르는 것을 붙박아 두고 오른쪽 설명만 민다. 기록은 두 칸에 모두 놓는다 */
     .settings {
@@ -455,12 +456,12 @@ button:disabled { cursor: default; }
       .receipt { gap: 2px; padding: 6px 12px; line-height: 1.35; }
       .part { display: flex; flex-direction: column; gap: 8px; }
       .controls { position: sticky; top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 5px 8px; }
-      .controls h2 { grid-area: 1 / 1; }
+      .controls h2 { grid-area: 1 / 1; font-size: 18px; white-space: nowrap; }
       .controls > section { display: grid; grid-column: 1 / -1; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; line-height: 1.15; }
       .controls .choice { gap: 4px; margin: 0; }
       .choice .button { padding-inline: 0; font-size: 12px; letter-spacing: -.04em; }
       .controls .button { min-height: 36px; padding-block: 2px; }
-      .controls > .button { grid-row: 1; padding-inline: 14px; }
+      .controls > .button { grid-row: 1; padding-inline: 10px; font-size: 14px; }
     }
     .records {
       grid-template: auto auto 1fr / minmax(0, 4fr) minmax(0, 6fr) !important; column-gap: 14px !important;
