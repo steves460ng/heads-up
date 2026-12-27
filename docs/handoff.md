@@ -64,15 +64,16 @@
 | [20](https://github.com/steves460ng/heads-up/pull/20) | 흡수의 회복을 준 피해의 1/3로 |
 | [21](https://github.com/steves460ng/heads-up/pull/21) | README의 족보와 스킬 일람표(문서만) |
 | [22](https://github.com/steves460ng/heads-up/pull/22) | 숨긴 카드를 라운드마다 새로 받음 |
+| [28](https://github.com/steves460ng/heads-up/pull/28) | 판타지를 붓질 화풍과 3D 인물로 바꿈 |
 
 확인한 것:
 
-- 테스트 213개와 빌드 통과
+- 테스트 230개와 빌드 통과
 - 배포 주소에서 폭 360px의 Chromium으로 테마마다 두 언어로 확인. 카드 교환, 상대 카드 보기, 스킬 교체, 쉬기, 스킬 소개 팝업(마우스와 터치), 라운드마다 바뀌는 숨긴 카드까지 눌러 봤고 넘침과 오류 없음
 - 새 버전을 배포해도 하던 런이 이어짐(저장 버전 7과 8)
 - 지금 난이도별 성공률(AI끼리, 부활 없이 1,000번씩, ±3%p): 57.5, 41.0, 35.6, 31.2, 19.4%. 자세한 표는 [balance.md](balance.md)
 
-진행 중: 판타지의 새 그래픽은 `claude/relaxed-turing-xlw23s` 브랜치에 있다. 아직 병합도 배포도 하지 않았다. 배포 보호 규칙 때문에 이 브랜치에서는 배포할 수 없어 main에 먼저 병합해야 한다. 구조와 기준은 [ui-and-art.md](ui-and-art.md)에 있다.
+판타지만 새 그래픽이고 나머지 테마는 도트 화면이다. 구조와 기준은 [ui-and-art.md](ui-and-art.md)에 있다. 배포는 main에서만 된다. 작업 브랜치에서는 배포 보호 규칙이 막는다.
 
 ## 아직 모르는 것
 
