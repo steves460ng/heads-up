@@ -390,10 +390,10 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     }
   }
 
-  /** 화면 위쪽에 겹쳐 띄우는 알림. 한 번에 하나만, 급한 것부터 */
+  /** 첫 화면 위쪽에만 띄우는 알림. 게임 중에는 띄우지 않는다. 한 번에 하나만, 급한 것부터 */
   const notice = () => {
-    if (saveFailed === 'open') return <SaveFailed onClose={() => setSaveFailed('closed')} />
     if (depth > 0 || newer) return null
+    if (saveFailed === 'open') return <SaveFailed onClose={() => setSaveFailed('closed')} />
     if (updateReady) return <UpdateReady onUpdate={() => void applyUpdate()} />
     if (installWay !== 'button' && installWay !== 'guide') return null
     return <InstallOffer onInstall={installWay === 'button' ? install : null} onClose={closeInstall} />
