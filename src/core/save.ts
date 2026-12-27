@@ -225,6 +225,9 @@ const RESULT_CHECKS: Record<string, Check> = {
 const isResult: Check = (v) =>
   isObject(v) && typeof v.kind === 'string' && Object.hasOwn(RESULT_CHECKS, v.kind) && RESULT_CHECKS[v.kind]!(v)
 
+const seatHabit = shape({ choices: int(0), heat: int(0) })
+const isHabit = shape({ lead: seatHabit, follow: seatHabit })
+
 const battleShape: Record<keyof Battle, Check> = {
   opponent: oneOf(OPPONENTS),
   first: (v) => v === undefined || side(v),
@@ -248,7 +251,7 @@ const battleShape: Record<keyof Battle, Check> = {
   next: shape({ held: nullable(side), aiHeat: heat }),
   lastActions: nullable(both(isAction)),
   result: nullable(isResult),
-  memory: shape({ lostLast: isBool, foeLastHeat: nullable(heat), foeFolds: int(0), rounds: int(0) }),
+  memory: shape({ lostLast: isBool, foeLastHeat: nullable(heat), foeFolds: int(0), rounds: int(0), habit: (v) => v === undefined || isHabit(v) }),
   aiSeed: uint32,
   moodSeed: uint32,
   rng: uint32,

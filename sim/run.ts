@@ -31,6 +31,8 @@ const PLANS = {
   bluff: { bluff: 70, aggression: 50, retreatAt: 100, fear: 18 },
   honest: { bluff: 0, aggression: 50, retreatAt: 100, fear: 18 },
   stubborn: { bluff: 0, aggression: 50, retreatAt: 170, fear: 18 },
+  /** 거의 늘 세게 태우고, 나쁜 패는 싸게 버린다 */
+  pressure: { bluff: 95, aggression: 95, retreatAt: 60, fear: 40 },
 } satisfies Record<string, Personality>
 type Plan = keyof typeof PLANS
 const PLAN_NAMES = Object.keys(PLANS) as Plan[]
@@ -212,6 +214,9 @@ const JOBS: Record<string, () => unknown> = {
   ),
 }
 
+const PRESS_LEVELS = [BASE_LEVEL, MAX_LEVEL]
+for (const level of PRESS_LEVELS) JOBS[`runpress:${level}`] = () => fullRuns(false, SEED + 60 + level, LEVEL_RUNS, level, 'pressure')
+
 async function runAll(): Promise<Record<string, unknown>> {
   // 오래 걸리는 런을 먼저 돌려야 마지막에 CPU가 놀지 않는다.
   const queue = Object.keys(JOBS).sort((a, b) => Number(/^r/.test(b)) - Number(/^r/.test(a)))
@@ -294,6 +299,10 @@ if (import.meta.main && isMainThread) {
     row(`난이도 ${level}`, `부활 없이 ${pct(plain.won, plain.count)}`, `부활 1회 ${pct(revived.won, revived.count)}`,
       ...plain.stages.map((s, i) => `상대 ${i + 1} 통과 ${pct(s.passed, s.entered)}`))
   }
+  row('압박 작전, 부활 없이', ...PRESS_LEVELS.map((level) => {
+    const press = results[`runpress:${level}`] as RunTally
+    return `난이도 ${level} ${pct(press.won, press.count)}`
+  }))
   console.log(`\n${((performance.now() - started) / 1000).toFixed(0)}초`)
 } else if (parentPort) {
   parentPort.on('message', (name: string | null) => {

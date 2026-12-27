@@ -156,9 +156,14 @@ export const CONFIG = {
     bluffBelow: 480,
     /** 상대 투지가 이만큼일 때까지는 겁먹지 않는다. 누구나 한 라운드에 이 정도는 불태운다. */
     calmHeat: 1,
-    /** 후공이 선공의 행동을 읽는 기준. 이보다 1 더 태울 때마다 승률을 readWeight(‰)만큼 낮춰 본다. */
-    expectedBurn: 1,
-    readWeight: 80,
+    /**
+     * 선후공 시험판에서 공개된 투지로 상대의 손을 좁히는 정도.
+     * - usualBurn: 처음 보는 상대가 한 번에 태울 것으로 여기는 투지(0.01 단위). usualChoices번 본 만큼의 무게를 준다
+     * - weight, fearBase: 평소보다 1 더 태우면 가장 센 손을 1 + weight * (fearBase + fear) / 100000배 무겁게 센다
+     */
+    tell: { usualBurn: 110, usualChoices: 4, weight: 1000, fearBase: 30 },
+    /** 허세를 부릴 확률에 곱하는 값(%). 지금은 지고 있어도 승률이 drawFrom(‰) 넘게 오를 패면 draw, 승률이 deadBelow보다 낮으면 dead */
+    bluffWith: { drawFrom: 100, draw: 130, deadBelow: 200, dead: 60 },
     /** 상대 투지가 이만큼 쌓이면 블러프를 포기한다. */
     bluffStopHeat: 6,
     /** 쓰러지거나 쓰러뜨릴 수 있는 라운드에 더하는 무게. */

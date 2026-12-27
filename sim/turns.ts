@@ -1,44 +1,22 @@
 /**
- * 선후공 시험판에서 선공과 후공의 차이를 잰다. 사용법: node sim/turns.ts [라운드 수] [선공 투지 보상] [읽기 세기]
- * 라운드마다 체력을 새로 채우고 스킬 없이 싸우므로 자리의 차이만 남는다.
+ * 선후공 시험판에서 선공과 후공의 차이를 잰다. 사용법: node sim/turns.ts [판 수] [작전 이름]
+ * 한 판은 같은 상대와 8라운드다. 라운드마다 체력을 채워 자리의 차이만 남기고, 상대의 기억은 이어 간다.
  */
-import { act, startBattle, takeTurns, type Side } from '../src/core/battle.ts'
-import { BASE_LEVEL, CONFIG, type Personality } from '../src/core/config.ts'
+import { act, nextRound, startBattle, takeTurns } from '../src/core/battle.ts'
+import { BASE_LEVEL, CONFIG, OPPONENTS, PERSONALITIES, type Personality } from '../src/core/config.ts'
 import { makeRng } from '../src/core/rng.ts'
 import { playerAction } from './player.ts'
 
-const ROUNDS = Number(process.argv[2] ?? 20000)
-/** 실험하는 동안만 수치를 바꾼다. */
-Object.assign(CONFIG.lead, { heat: Number(process.argv[3] ?? CONFIG.lead.heat) })
-Object.assign(CONFIG.ai, { readWeight: Number(process.argv[4] ?? CONFIG.ai.readWeight) })
-const NEUTRAL: Personality = { bluff: 20, aggression: 50, retreatAt: 100, fear: 18 }
-
-/** player가 me의 성격으로 seat에 앉았을 때 라운드마다의 순이익(준 피해 - 받은 피해) */
-function measure(me: Personality, seat: Side, seed: number) {
-  const rng = makeRng(seed)
-  const hp = { player: 50, ai: 50 }
-  let sum = 0, squares = 0, wins = 0, myFolds = 0, foeFolds = 0
-  for (let i = 0; i < ROUNDS; i++) {
-    let b = takeTurns(startBattle({
-      opponent: 'fickle', level: BASE_LEVEL, skills: [], hp, maxHp: hp, energy: 2, firstAddSafe: false, canSurvive: false, seed: rng.seed(),
-    }), seat, NEUTRAL)
-    while (!b.result) b = act(b, playerAction(b, me, rng.seed()), NEUTRAL)
-    const r = b.result
-    let gain = 0
-    if (r.kind === 'fold') {
-      gain = r.loser === 'ai' ? r.damage : -r.damage
-      if (r.loser === 'ai') foeFolds++
-      else myFolds++
-    } else if (r.kind === 'showdown') gain = r.winner === 'player' ? r.damage : -r.damage
-    if (gain > 0) wins++
-    sum += gain
-    squares += gain * gain
-  }
-  const mean = sum / ROUNDS
-  return { mean, error: 1.96 * Math.sqrt((squares / ROUNDS - mean * mean) / ROUNDS), wins, myFolds, foeFolds }
+const GAMES = Number(process.argv[2] ?? 2000)
+const ONLY = process.argv[3]
+const ROUNDS = 8
+/** node sim/turns.ts 2000 all weight=1000 처럼 실험하는 동안만 읽기 수치를 바꾼다. */
+for (const arg of process.argv.slice(4)) {
+  const [key, value] = arg.split('=')
+  Object.assign(CONFIG.ai.tell, { [key!]: Number(value) })
 }
-
-const styles: Record<string, Personality> = {
+const NEUTRAL: Personality = { bluff: 20, aggression: 50, retreatAt: 100, fear: 18 }
+const PLANS: Record<string, Personality> = {
   neutral: NEUTRAL,
   bluff: { ...NEUTRAL, bluff: 70 },
   honest: { ...NEUTRAL, bluff: 0 },
@@ -47,12 +25,49 @@ const styles: Record<string, Personality> = {
   pressure: { bluff: 95, aggression: 95, retreatAt: 60, fear: 40 },
   stubborn: { ...NEUTRAL, bluff: 0, retreatAt: 170 },
 }
-const pct = (n: number) => `${((n / ROUNDS) * 100).toFixed(1)}%`
-console.log(`라운드 ${ROUNDS}번씩, 선공 투지 +${CONFIG.lead.heat}, 읽기 ${CONFIG.ai.readWeight}. 상대는 늘 neutral`)
-for (const [name, style] of Object.entries(styles)) {
+
+/** 라운드마다의 순이익(준 피해 - 받은 피해) */
+function measure(me: Personality, foe: Personality, seed: number) {
+  const rng = makeRng(seed)
+  const hp = { player: 50, ai: 50 }
+  const seats = { player: { n: 0, sum: 0, squares: 0, foeFolds: 0, folds: 0, late: 0 }, ai: { n: 0, sum: 0, squares: 0, foeFolds: 0, folds: 0, late: 0 } }
+  for (let game = 0; game < GAMES; game++) {
+    let b = takeTurns(startBattle({
+      opponent: 'fickle', level: BASE_LEVEL, skills: [], hp, maxHp: hp, energy: 2, firstAddSafe: false, canSurvive: false, seed: rng.seed(),
+    }), game % 2 ? 'player' : 'ai', foe)
+    for (let round = 0; round < ROUNDS; round++) {
+      while (!b.result) b = act(b, playerAction(b, me, rng.seed()), foe)
+      const r = b.result
+      const t = seats[b.first!]
+      const gain = r.kind === 'fold' ? (r.loser === 'ai' ? r.damage : -r.damage)
+        : r.kind === 'showdown' ? (r.winner === 'player' ? r.damage : -r.damage) : 0
+      if (r.kind === 'fold') t[r.loser === 'ai' ? 'foeFolds' : 'folds']++
+      t.n++
+      t.sum += gain
+      t.squares += gain * gain
+      if (round >= ROUNDS / 2) t.late += gain
+      b = nextRound({ ...b, hp }, foe)
+    }
+  }
+  return seats
+}
+
+const pct = (n: number, all: number) => `${((n / all) * 100).toFixed(0)}%`.padStart(4)
+function line(name: string, me: Personality, foe: Personality) {
+  const seats = measure(me, foe, 7)
   const cells = (['player', 'ai'] as const).map((seat) => {
-    const t = measure(style, seat, 7)
-    return `${seat === 'player' ? '선공' : '후공'} ${t.mean.toFixed(2).padStart(5)} ±${t.error.toFixed(2)} 이김 ${pct(t.wins)} 후퇴 ${pct(t.myFolds)}/상대 ${pct(t.foeFolds)}`
+    const t = seats[seat]
+    const mean = t.sum / t.n
+    const error = 1.96 * Math.sqrt((t.squares / t.n - mean * mean) / t.n)
+    return `${seat === 'player' ? '선공' : '후공'} ${mean.toFixed(2).padStart(5)} ±${error.toFixed(2)} (뒤 4라운드 ${(t.late / (t.n / 2)).toFixed(2).padStart(5)}) 후퇴 나${pct(t.folds, t.n)} 상대${pct(t.foeFolds, t.n)}`
   })
-  console.log(`  ${name.padEnd(9)} ${cells.join('  |  ')}`)
+  console.log(`  ${name.padEnd(9)} ${cells.join(' | ')}`)
+}
+
+if (ONLY === 'foes') {
+  console.log('[압박 작전으로 상대마다]')
+  for (const foe of OPPONENTS) line(foe, PLANS.pressure!, PERSONALITIES[foe])
+} else {
+  console.log(`[보통 상대, ${JSON.stringify(CONFIG.ai.tell)}]`)
+  for (const [name, plan] of Object.entries(PLANS)) if (!ONLY || ONLY === 'all' || ONLY === name) line(name, plan, NEUTRAL)
 }

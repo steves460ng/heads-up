@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decide, estimate, styleOf, withSense, type Memory } from '../src/core/ai.ts'
+import { bluffChance, decide, estimate, readTell, styleOf, withSense, type Memory } from '../src/core/ai.ts'
 import {
   act, aiView, canFold, canUseSkill, catchPercent, damageIfWin, isLegal, nextRound, resolve, revealedBoard, seenCards,
   skillOptions, startBattle, takeTurns, useSkill, type Battle,
@@ -426,7 +426,7 @@ describe('AI', () => {
   it('넘기는 정보의 목록이 고정되어 있다', () => {
     expect(Object.keys(battle().memory).sort()).toEqual(['foeFolds', 'foeLastHeat', 'lostLast', 'rounds'])
     expect(Object.keys(aiView(battle())).sort()).toEqual(
-      ['board', 'canFold', 'foeHeat', 'foeHp', 'foeShown', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
+      ['board', 'canFold', 'foeChoices', 'foeHeat', 'foeHp', 'hand', 'memory', 'mustHold', 'myHeat', 'myHp'])
   })
   it('같은 상황에서도 선택이 달라진다', () => {
     const view = aiView(battle({ street: 2 }))
@@ -547,5 +547,63 @@ describe('선후공 시험판', () => {
     for (let i = 0; i < 4; i++) b = act(b, burn(1), PERSONALITIES.rock)
     expect(b.street).toBe(3)
     expect(['showdown', 'tie']).toContain(b.result?.kind)
+  })
+})
+
+describe('선후공 시험판의 판단', () => {
+  const N = 150
+  const habit = (choices: number, heat: number): Memory => ({
+    lostLast: false, foeLastHeat: 3, foeFolds: 0, rounds: 4, habit: { lead: { choices, heat }, follow: { choices: 0, heat: 0 } },
+  })
+  /** 바닥 3장이 나온 뒤, 선공인 플레이어가 투지를 태운 상황 */
+  const view = (hand: string, board: string, foeHeat: number, memory = habit(0, 0)) => ({
+    ...aiView(takeTurns(battle(), 'player')), hand: cards(hand), board: cards(board), canFold: true, myHp: 40, foeHp: 40,
+    foeChoices: 2, foeHeat, memory,
+  })
+  const folds = (v: ReturnType<typeof view>, who: keyof typeof PERSONALITIES = 'fickle') =>
+    Array.from({ length: N }, (_, i) => decide(v, { ...PERSONALITIES[who], trait: undefined }, i, i * 101)).filter((a) => a.type === 'fold').length / N
+  const win = (v: ReturnType<typeof view>) => estimate(v.hand, v.board, 3000, makeRng(5), [], readTell(v, 18)).win
+
+  it('같은 압박이라도 강한 패로는 버티고 약한 패로는 물러난다', () => {
+    expect(folds(view('Kr Kh', 'Kd 7x 2r', 6))).toBe(0)
+    expect(folds(view('3r 4h', 'Kd Qx 9r', 6))).toBeGreaterThan(0.5)
+  })
+  it('같은 손패라도 공통 카드에 따라 판단이 달라진다', () => {
+    expect(folds(view('8r 7h', '8d 7x 2r', 6))).toBeLessThan(0.05)
+    expect(folds(view('8r 7h', 'Ad Kd Qd', 6))).toBeGreaterThan(0.5)
+  })
+  it('투지를 보고 깎는 승률은 강한 패일수록 작다', () => {
+    const drop = (hand: string, board: string) => win(view(hand, board, 2)) - win(view(hand, board, 6))
+    expect(drop('Kr Kh', 'Kd 7x 2r')).toBeLessThan(drop('9r 9h', 'Kd 7x 2r'))
+    expect(drop('9r 9h', 'Kd 7x 2r')).toBeGreaterThan(0)
+  })
+  it('늘 세게 태우던 상대의 압박은 덜 무서워하고, 참던 상대의 압박은 더 무서워한다', () => {
+    const tell = (memory: Memory) => readTell(view('9r 9h', 'Kd 7x 2r', 6, memory), 18)
+    expect(tell(habit(12, 34))).toBeLessThan(tell(habit(0, 0)))
+    expect(tell(habit(12, 0))).toBeGreaterThan(tell(habit(0, 0)))
+  })
+  it('같은 패와 상황에서도 성격에 따라 물러나는 정도가 다르다', () => {
+    const v = view('5r 4h', 'Kd Tx 2r', 6)
+    expect(folds(v, 'coward')).toBeGreaterThan(folds(v, 'charger') + 0.2)
+    expect(folds(v, 'rock')).toBe(0)
+  })
+  it('뒤집을 가망이 있는 패로 더 자주 허세를 부린다', () => {
+    const { bluffer } = PERSONALITIES
+    const chance = (hand: string, board: string) => bluffChance(bluffer, estimate(cards(hand), cards(board), 3000, makeRng(5)))
+    expect(chance('9d 8d', 'Kd 7x 2d')).toBeGreaterThan(bluffer.bluff)
+    expect(chance('2h 3r', 'Kd Qx 9d 8r 7x')).toBeLessThan(bluffer.bluff)
+  })
+  it('동시에 고르는 지금 게임에서는 새 판단을 쓰지 않는다', () => {
+    const b = battle({ street: 2, heat: { player: 9, ai: 0 } })
+    expect(aiView(b).foeChoices).toBeNull()
+    expect(readTell(aiView(b), 70)).toBe(0)
+    expect(nextRound({ ...b, result: { kind: 'tie' } }).memory.habit).toBeUndefined()
+  })
+  it('플레이어가 공개한 투지만 자리별로 기억한다', () => {
+    const b = { ...takeTurns(battle(), 'player'), street: 2, heat: { player: 5, ai: 0 } }
+    const next = nextRound({ ...b, result: { kind: 'fold', loser: 'ai', damage: 1, survived: false } })
+    expect(next.memory.habit).toEqual({ lead: { choices: 3, heat: 5 }, follow: { choices: 0, heat: 0 } })
+    expect(nextRound({ ...next, street: 1, heat: { player: 1, ai: 0 }, result: { kind: 'caught', damage: 1, survived: false } }).memory.habit)
+      .toEqual({ lead: { choices: 3, heat: 5 }, follow: { choices: 1, heat: 1 } })
   })
 })

@@ -100,7 +100,8 @@ export function startBattle(setup: BattleSetup): Battle {
   })
 }
 
-function remember({ memory, result, heat }: Battle): Memory {
+function remember(b: Battle): Memory {
+  const { memory, result, heat } = b
   if (!result) return memory
   const playerFolded = result.kind === 'bothFold' || (result.kind === 'fold' && result.loser === 'player')
   const aiHurt =
@@ -110,7 +111,18 @@ function remember({ memory, result, heat }: Battle): Memory {
     foeLastHeat: heat.player,
     foeFolds: memory.foeFolds + (playerFolded ? 1 : 0),
     rounds: memory.rounds + 1,
+    ...(b.first ? { habit: rememberHabit(b, result) } : {}),
   }
+}
+
+/** 플레이어가 자리마다 투지를 얼마나 태우는지. 모두 화면에 공개된 것이다. */
+function rememberHabit({ first, street, heat, memory }: Battle, result: RoundResult) {
+  const seat = first === 'player' ? 'lead' : 'follow'
+  const finished = result.kind === 'showdown' || result.kind === 'tie'
+  const acted = finished || (first === 'player' && result.kind === 'fold' && result.loser === 'ai')
+  const old = memory.habit ?? { lead: { choices: 0, heat: 0 }, follow: { choices: 0, heat: 0 } }
+  const burned = heat.player - leadHeat(first, 'player')
+  return { ...old, [seat]: { choices: old[seat].choices + street + (acted ? 1 : 0), heat: old[seat].heat + burned } }
 }
 
 function dealRound(b: Battle, who?: Personality): Battle {
@@ -263,7 +275,7 @@ export function aiView(b: Battle): AiView {
     mustHold: isHeld(b, 'ai'),
     myHeat: b.heat.ai,
     foeHeat: b.heat.player,
-    foeShown: null,
+    foeChoices: b.first ? b.street + (b.first === 'player' ? 1 : 0) : null,
     myHp: b.hp.ai,
     foeHp: b.hp.player,
     memory: b.memory,
@@ -287,14 +299,14 @@ export function act(
   if (b.first === 'player') {
     const led = takeTurn(b, 'player', action)
     if (led.result || action.type === 'fold') return led
-    const ai = choose(led, personality, action.amount)
+    const ai = choose(led, personality)
     return closeStreet(takeTurn(led, 'ai', ai), { player: action, ai }, personality)
   }
   return resolve(b, { player: action, ai: choose(b, personality) })
 }
 
-const choose = (b: Battle, who: Personality, foeShown: number | null = null) =>
-  decide({ ...aiView(b), foeShown }, who, b.aiSeed, b.moodSeed, levelOf(b.level).sense)
+const choose = (b: Battle, who: Personality) =>
+  decide(aiView(b), who, b.aiSeed, b.moodSeed, levelOf(b.level).sense)
 
 // --- 선후공 시험판 ---
 
