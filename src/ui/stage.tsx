@@ -1,5 +1,5 @@
 /**
- * 그린 테마의 3D 무대를 화면과 잇는다. 캔버스는 하나만 두고 화면이 바뀌어도 계속 쓴다.
+ * 그린 테마의 3D 무대를 화면과 잇는다. 캔버스는 테마마다 하나만 두고 화면이 바뀌어도 계속 쓴다.
  * 화면은 인물이 설 자리에 Stand를 놓기만 한다. three.js는 처음 필요할 때 불러온다.
  * 3D를 쓸 수 없으면 그 자리에 초상이 걸리고 게임은 그대로 된다.
  */
@@ -113,11 +113,11 @@ const HallContext = createContext<Hall | null>(null)
 
 /** next는 곧 만날 상대. 미리 빚어 둔다 */
 export function StageHost({ pace, next, children }: { pace: number; next: OpponentId | null; children: ReactNode }) {
-  const { painted } = useLook().theme
-  return painted ? <PaintedHost painted={painted} pace={pace} next={next}>{children}</PaintedHost> : children
+  const { id, painted } = useLook().theme
+  return painted ? <PaintedHost id={id} painted={painted} pace={pace} next={next}>{children}</PaintedHost> : children
 }
 
-function PaintedHost({ painted, pace, next, children }: { painted: Painted; pace: number; next: OpponentId | null; children: ReactNode }) {
+function PaintedHost({ id, painted, pace, next, children }: { id: string; painted: Painted; pace: number; next: OpponentId | null; children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const director = useRef<Director | null>(null)
   const waiting = useRef<[HTMLElement, Placed] | null>(null)
@@ -142,10 +142,11 @@ function PaintedHost({ painted, pace, next, children }: { painted: Painted; pace
       here.close()
       shut()
       director.current = null
+      setCast(null)
     }
   }, [painted])
-  useEffect(() => director.current?.setPace(pace), [pace])
-  useEffect(() => director.current?.prepare(next), [next])
+  useEffect(() => director.current?.setPace(pace), [pace, painted])
+  useEffect(() => director.current?.prepare(next), [next, painted])
 
   const [hall] = useState(() => (el: HTMLElement, scene: Placed | null) => {
     if (scene) {
@@ -161,7 +162,8 @@ function PaintedHost({ painted, pace, next, children }: { painted: Painted; pace
   return (
     <HallContext value={{ place: hall, cast }}>
       <div className={`stage ${shown ? 'on' : ''}`} style={shown ? { backgroundImage: `url(${painted.backdrop(shown)})` } : undefined} aria-hidden="true">
-        <canvas ref={canvas} className={cast && cast === shown ? 'ready' : ''} />
+        {/* 닫은 캔버스에는 무대를 다시 열 수 없어서 테마마다 새로 만든다 */}
+        <canvas key={id} ref={canvas} className={cast && cast === shown ? 'ready' : ''} />
       </div>
       {children}
     </HallContext>
