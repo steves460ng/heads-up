@@ -39,7 +39,7 @@ function stagesOf(action: GameAction, result: string | undefined): Exclude<Stage
 /** 이미 정해진 결과에서 연출에 필요한 것만 꺼낸다. */
 const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene => ({
   use,
-  myBurn: lastActions?.player.type === 'burn' ? lastActions.player.amount : 0,
+  myBurn: lastActions?.player.type === 'burn' ? lastActions.player.amount : null,
   winner: result?.kind === 'showdown' ? result.winner : null,
   suit: result?.kind === 'showdown' ? result.suit : null,
 })
@@ -48,7 +48,7 @@ const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene =
 function stageCue(stage: Stage, { myBurn }: Scene, { lastActions }: Battle): Cue {
   switch (stage) {
     case 'think':
-      return { cue: 'burn', amount: myBurn }
+      return { cue: 'burn', amount: myBurn ?? 0 }
     case 'reveal':
       return { cue: 'burn', amount: lastActions?.ai.type === 'burn' ? lastActions.ai.amount : 0 }
     case 'flip':

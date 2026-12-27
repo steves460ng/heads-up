@@ -193,7 +193,7 @@ export function enStrings(own: Own): Strings {
       topDamage: 'Biggest hit',
       topHand: 'Winning hand',
       foes: (met, all) => `Foes ${met} / ${all}`,
-      foeScore: (won, lost) => `Won ${won}, lost ${lost}`,
+      foeScore: (won, lost) => `${won} W, ${lost} L`,
       unknownFoe: '???',
     },
     settings: {

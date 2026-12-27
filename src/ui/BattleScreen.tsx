@@ -9,7 +9,7 @@ import { AUTO_SKILLS, CONFIG, isActive, STAGES, type ActiveSkillId, type AutoSki
 import { playMarks, playScore, scoreCategory, scoreTopRank } from '../core/hand.ts'
 import { foldDamage } from '../core/rules.ts'
 import type { Strings } from '../themes/types.ts'
-import { Alarm, DownBanner, Eruption, Impact, SkillBanner, Beast, useFirst } from './effects.tsx'
+import { Alarm, Brace, DownBanner, Eruption, Impact, SkillBanner, Beast, useFirst } from './effects.tsx'
 import {
   Button, cardName, CardFace, EmptySlot, EnergyRow, Face, FlameArt, HeatRow, HpBar, ItemArt, rankName, SkillInfo, SuitArt, useSkillHold,
 } from './parts.tsx'
@@ -22,8 +22,8 @@ export type Stage = 'choose' | 'skill' | 'think' | 'reveal' | 'flip' | 'strike'
 /** 연출하는 동안 쓰는 정보. 상대가 아직 고르지 않은 것처럼 보일 때는 내가 고른 것만 쓴다. */
 export interface Scene {
   use: SkillUse | null
-  /** 내가 이번에 불태운 투지 */
-  myBurn: number
+  /** 내가 이번에 불태운 투지. 참았으면 0, 후퇴했으면 null */
+  myBurn: number | null
   winner: 'player' | 'ai' | null
   /** 이긴 쪽에서 터진 문양 */
   suit?: Suit | null
@@ -48,7 +48,7 @@ function standOf(b: Battle, stage: Stage, scene: Scene | null): Standing {
   const common = { heat: b.heat.ai, beat: `${b.round}-${b.street}-${stage}-${result?.kind ?? ''}` }
   switch (stage) {
     case 'think':
-      return { ...common, cue: 'think', burn: scene ? { by: 'me', n: scene.myBurn } : undefined }
+      return { ...common, cue: 'think', burn: scene ? { by: 'me', n: scene.myBurn ?? 0 } : undefined }
     case 'reveal':
       if (lastActions?.ai.type === 'fold') return { ...common, cue: 'fold', beat: `${b.round}-fold` }
       return { ...common, cue: foeBurn ? 'burn' : 'idle', burn: { by: 'foe', n: foeBurn } }
@@ -89,16 +89,16 @@ export function BattleScreen(props: Props) {
   const hurt = hurtOf(b)
   // 내 투지가 먼저 솟고, 상대의 투지는 상대가 행동할 때 솟는다.
   const burned = {
-    player: stage === 'think' && scene ? scene.myBurn : 0,
-    ai: stage === 'reveal' && b.lastActions ? burnOf(b.lastActions.ai) : 0,
+    player: stage === 'think' && scene ? scene.myBurn : null,
+    ai: stage === 'reveal' && b.lastActions?.ai.type === 'burn' ? b.lastActions.ai.amount : null,
   }
-  // 불꽃은 1.5초 탄다. 상대의 불꽃은 버튼이 열린 뒤에도 마저 타고, 내가 다음 행동을 하면 사라진다.
+  // 상대의 불꽃(1.5초)과 참기 빗장(1.1초)은 버튼이 열린 뒤에도 마저 나오고, 내가 다음 행동을 하면 사라진다.
   const [ember, setEmber] = useState<{ count: number; round: number; stand: Standing } | null>(null)
   const standing = standOf(b, stage, scene)
-  if (burned.ai > 0 && !ember) setEmber({ count: burned.ai, round: b.round, stand: standing })
+  if (burned.ai !== null && !ember) setEmber({ count: burned.ai, round: b.round, stand: standing })
   if (ember && (stage === 'think' || stage === 'skill' || stage === 'strike' || ember.round !== b.round)) setEmber(null)
-  const foeFlames = burned.ai || (ember?.count ?? 0)
-  const stand = ember && stage === 'choose' && !b.result ? { ...ember.stand, heat: b.heat.ai } : standing
+  const foeShown = burned.ai ?? ember?.count ?? null
+  const stand = ember?.count && stage === 'choose' && !b.result ? { ...ember.stand, heat: b.heat.ai } : standing
   const big = hurt !== null && hurt.damage >= CONFIG.bigHit
   // 둘 다 끝까지 태우면 두 번 흔들리도록 상대 쪽은 다른 이름을 쓴다.
   const shaking = burned.ai === CONFIG.heat.maxBurn ? 'rumble-foe' : big || burned.player === CONFIG.heat.maxBurn ? 'rumble' : ''
@@ -142,7 +142,6 @@ export function BattleScreen(props: Props) {
           <HpBar now={b.hp.ai} max={b.maxHp.ai} color={colors.bar.ai} />
           <div className="foe-row">
             <div className="foe-heat">
-              <span style={{ color: colors.heat }}>{text.resources.heat}</span>
               <HeatRow heat={b.heat.ai} />
               <span className="foe-act" aria-live="polite">
                 {stage === 'think' ? text.battle.foeThinking : foeActionText(b, text)}
@@ -169,8 +168,8 @@ export function BattleScreen(props: Props) {
             <EmptySlot key={i} color={colors.tableEdge} />
           )
         })}
-        {burned.player > 0 && <Eruption who="player" count={burned.player} />}
-        {foeFlames > 0 && <Eruption who="ai" count={foeFlames} />}
+        {burned.player !== null && (burned.player ? <Eruption who="player" count={burned.player} /> : <Brace who="player" />)}
+        {foeShown !== null && (foeShown ? <Eruption who="ai" count={foeShown} /> : <Brace who="ai" />)}
         {stage === 'skill' && scene?.use && <SkillBanner skill={scene.use.skill} />}
         {hurt?.survived && <SkillBanner skill="surviveOnce" />}
         {b.hp.ai === 0 && <DownBanner />}
@@ -287,9 +286,6 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
           <span>{text.resources.energy}</span>
           <EnergyRow energy={b.energy} />
         </div>
-        <p className="line">
-          <span style={{ color: colors.heat }}>{text.resources.heat}</span>
-        </p>
         <HeatRow heat={b.heat.player} />
         <p className="autos">
           {/* 발동한 순간에만 보인다. 자리는 늘 차지한다. */}

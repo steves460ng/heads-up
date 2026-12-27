@@ -169,19 +169,23 @@ export function SwapSkill(props: {
     <main className="screen pick swap">
       <h2>{text.pick.dropTitle}</h2>
       <div className="menu">
-        <p className="muted">{text.pick.incoming}</p>
-        <div className="row incoming" style={{ borderColor: colors.accent }}>
-          <SkillInfo skill={incoming} />
+        <div className="part">
+          <p className="muted">{text.pick.incoming}</p>
+          <div className="row incoming" style={{ borderColor: colors.accent }}>
+            <SkillInfo skill={incoming} />
+          </div>
+          {price !== undefined && (
+            <p style={{ color: colors.danger }}>{text.pick.price(price, run.hp - price)}</p>
+          )}
         </div>
-        {price !== undefined && (
-          <p style={{ color: colors.danger }}>{text.pick.price(price, run.hp - price)}</p>
-        )}
-        <p className="muted">{text.pick.owned}</p>
-        {run.skills.map((skill) => (
-          <Button key={skill} className="row" surface={colors.panel} onClick={() => props.onDrop(skill)}>
-            <SkillInfo skill={skill} note={skill === RARE_SKILL && run.survived ? text.pick.spent : undefined} />
-          </Button>
-        ))}
+        <div className="part owned">
+          <p className="muted">{text.pick.owned}</p>
+          {run.skills.map((skill) => (
+            <Button key={skill} className="row" surface={colors.panel} onClick={() => props.onDrop(skill)}>
+              <SkillInfo skill={skill} note={skill === RARE_SKILL && run.survived ? text.pick.spent : undefined} />
+            </Button>
+          ))}
+        </div>
         <Button surface={colors.primary} onClick={props.onBack}>
           {text.common.back}
         </Button>
@@ -414,7 +418,7 @@ export function RecordsScreen({ records, onBack }: { records: Records; onBack: (
   const met = OPPONENTS.filter((who) => records.foes[who].won + records.foes[who].lost > 0)
   const box = (title: string, children: ReactNode) => <Box title={title}>{children}</Box>
   return (
-    <main className="screen settings">
+    <main className="screen settings records">
       <h2>{t.title}</h2>
       {box(
         t.levels,
@@ -479,92 +483,96 @@ export function SettingsScreen(props: {
   const t = text.settings
   return (
     <main className="screen settings">
-      <h2>{t.title}</h2>
-      <Choice
-        title={t.language}
-        values={LANGS}
-        chosen={props.lang}
-        name={(lang) => LANG_NAMES[lang]}
-        onChoose={(lang) => props.onChange({ ...props.settings, lang })}
-      />
-      <Choice
-        title={t.speed}
-        values={SPEEDS}
-        chosen={props.settings.speed}
-        name={(speed) => t.speeds[speed]}
-        onChoose={(speed) => props.onChange({ ...props.settings, speed })}
-      />
-      <Choice
-        title={t.sound}
-        values={['on', 'off']}
-        chosen={props.settings.sound ? 'on' : 'off'}
-        name={(v) => t[v]}
-        onChoose={(v) => props.onChange({ ...props.settings, sound: v === 'on' })}
-      />
-      {(['perRun', 'perDay'] as const).map((limit) => (
+      <div className="part controls">
+        <h2>{t.title}</h2>
         <Choice
-          key={limit}
-          title={t.revives[limit]}
-          values={CONFIG.revive.choices[limit]}
-          chosen={props.revives[limit]}
-          name={t.reviveCount}
-          onChoose={(n) => props.onRevives({ ...props.revives, [limit]: n })}
+          title={t.language}
+          values={LANGS}
+          chosen={props.lang}
+          name={(lang) => LANG_NAMES[lang]}
+          onChoose={(lang) => props.onChange({ ...props.settings, lang })}
         />
-      ))}
-      <Button surface={colors.primary} onClick={props.onBack}>
-        {text.common.back}
-      </Button>
-      {props.inRun && (
-        <Button surface={colors.panel} onClick={props.onHome}>
-          {t.home}
+        <Choice
+          title={t.speed}
+          values={SPEEDS}
+          chosen={props.settings.speed}
+          name={(speed) => t.speeds[speed]}
+          onChoose={(speed) => props.onChange({ ...props.settings, speed })}
+        />
+        <Choice
+          title={t.sound}
+          values={['on', 'off']}
+          chosen={props.settings.sound ? 'on' : 'off'}
+          name={(v) => t[v]}
+          onChoose={(v) => props.onChange({ ...props.settings, sound: v === 'on' })}
+        />
+        {(['perRun', 'perDay'] as const).map((limit) => (
+          <Choice
+            key={limit}
+            title={t.revives[limit]}
+            values={CONFIG.revive.choices[limit]}
+            chosen={props.revives[limit]}
+            name={t.reviveCount}
+            onChoose={(n) => props.onRevives({ ...props.revives, [limit]: n })}
+          />
+        ))}
+        <Button surface={colors.primary} onClick={props.onBack}>
+          {text.common.back}
         </Button>
-      )}
-      <Guide text={text} />
-      <Button surface={colors.panel} onClick={props.onExport}>
-        {t.exportSave}
-      </Button>
-      <input
-        ref={file}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={async ({ target }) => {
-          const chosen = target.files?.[0]
-          target.value = '' // 같은 파일을 다시 골라도 바뀐 것으로 친다.
-          if (chosen) setIncoming(readSave(await chosen.text().catch(() => '')) ?? 'bad')
-        }}
-      />
-      {incoming === 'bad' && <p role="alert" style={{ color: colors.danger }}>{t.importBad}</p>}
-      {incoming && incoming !== 'bad' ? (
-        <>
-          <p role="alert">{t.importAsk}</p>
-          <Button surface={colors.price} onClick={() => props.onImport(incoming)}>
-            {t.importYes}
+        {props.inRun && (
+          <Button surface={colors.panel} onClick={props.onHome}>
+            {t.home}
           </Button>
-          <Button surface={colors.panel} onClick={() => setIncoming(null)}>
-            {text.common.cancel}
-          </Button>
-        </>
-      ) : (
-        <Button surface={colors.panel} onClick={() => file.current?.click()}>
-          {t.importSave}
+        )}
+      </div>
+      <div className="part">
+        <Guide text={text} />
+        <Button surface={colors.panel} onClick={props.onExport}>
+          {t.exportSave}
         </Button>
-      )}
-      {asking ? (
-        <>
-          <p role="alert">{t.resetAsk}</p>
-          <Button surface={colors.price} onClick={props.onReset}>
-            {t.resetYes}
+        <input
+          ref={file}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={async ({ target }) => {
+            const chosen = target.files?.[0]
+            target.value = '' // 같은 파일을 다시 골라도 바뀐 것으로 친다.
+            if (chosen) setIncoming(readSave(await chosen.text().catch(() => '')) ?? 'bad')
+          }}
+        />
+        {incoming === 'bad' && <p role="alert" style={{ color: colors.danger }}>{t.importBad}</p>}
+        {incoming && incoming !== 'bad' ? (
+          <>
+            <p role="alert">{t.importAsk}</p>
+            <Button surface={colors.price} onClick={() => props.onImport(incoming)}>
+              {t.importYes}
+            </Button>
+            <Button surface={colors.panel} onClick={() => setIncoming(null)}>
+              {text.common.cancel}
+            </Button>
+          </>
+        ) : (
+          <Button surface={colors.panel} onClick={() => file.current?.click()}>
+            {t.importSave}
           </Button>
-          <Button surface={colors.panel} onClick={() => setAsking(false)}>
-            {text.common.cancel}
+        )}
+        {asking ? (
+          <>
+            <p role="alert">{t.resetAsk}</p>
+            <Button surface={colors.price} onClick={props.onReset}>
+              {t.resetYes}
+            </Button>
+            <Button surface={colors.panel} onClick={() => setAsking(false)}>
+              {text.common.cancel}
+            </Button>
+          </>
+        ) : (
+          <Button surface={colors.panel} onClick={() => setAsking(true)}>
+            {t.reset}
           </Button>
-        </>
-      ) : (
-        <Button surface={colors.panel} onClick={() => setAsking(true)}>
-          {t.reset}
-        </Button>
-      )}
+        )}
+      </div>
     </main>
   )
 }
