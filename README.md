@@ -100,5 +100,5 @@ npm run dev
 
 - 코드: MIT ([LICENSE](LICENSE))
 - 글꼴: [Galmuri11](https://github.com/quiple/galmuri) 2.40.3, Copyright (c) Lee Minseo, SIL Open Font License 1.1 ([전문](public/fonts/Galmuri-LICENSE.txt))
-- 판타지 테마의 글꼴: Hahmlet ([전문](public/fonts/Hahmlet-LICENSE.txt)), 고운돋움 ([전문](public/fonts/GowunDodum-LICENSE.txt)), Cinzel ([전문](public/fonts/Cinzel-LICENSE.txt)). 모두 SIL Open Font License 1.1
+- 글꼴: Hahmlet ([전문](public/fonts/Hahmlet-LICENSE.txt)), 고운돋움 ([전문](public/fonts/GowunDodum-LICENSE.txt)), Cinzel ([전문](public/fonts/Cinzel-LICENSE.txt)), 도현 ([전문](public/fonts/DoHyeon-LICENSE.txt)), Orbitron ([전문](public/fonts/Orbitron-LICENSE.txt)), 검은고딕 ([전문](public/fonts/BlackHanSans-LICENSE.txt)), Black Ops One ([전문](public/fonts/BlackOpsOne-LICENSE.txt)), 송명 ([전문](public/fonts/SongMyung-LICENSE.txt)). 모두 SIL Open Font License 1.1
 - 3D: [three.js](https://threejs.org), MIT

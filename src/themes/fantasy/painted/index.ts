@@ -1,33 +1,12 @@
 import type { OpponentId } from '../../../core/config.ts'
-import type { Figure } from '../../../stage/types.ts'
 import type { Painted } from '../../types.ts'
+import { openWorkshop } from '../../common/painted/workshop.ts'
 import { icons } from './icons.ts'
 
 /** 새 URL로 쓰면 Vite 밖(문서를 만드는 Node)에서도 읽힌다. */
 const backdrop = (who: OpponentId) => new URL(`./art/bg-${who}.webp`, import.meta.url).href
 const table = new URL('./art/table.webp', import.meta.url).href
 const cardBack = new URL('./art/back.webp', import.meta.url).href
-
-/** 빚는 일을 워커 하나에 맡긴다. */
-function openWorkshop() {
-  const waiting = new Map<string, { done: (f: Figure) => void; fail: (e: unknown) => void }>()
-  const worker = new Worker(new URL('./sculptor.ts', import.meta.url), { type: 'module' })
-  worker.onmessage = ({ data }: MessageEvent<{ who: string; figure: Figure }>) => {
-    waiting.get(data.who)?.done(data.figure)
-    waiting.delete(data.who)
-  }
-  worker.onerror = (e) => {
-    for (const { fail } of waiting.values()) fail(e)
-    waiting.clear()
-  }
-  return {
-    sculpt: (who: string) => new Promise<Figure>((done, fail) => {
-      waiting.set(who, { done, fail })
-      worker.postMessage(who)
-    }),
-    close: () => worker.terminate(),
-  }
-}
 
 export const painted: Painted = {
   suits: {
@@ -38,11 +17,12 @@ export const painted: Painted = {
   },
   cardBack,
   icons,
+  spark: 'M12 14c2 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7Z',
   backdrop,
   portrait: (who) => new URL(`./art/face-${who}.webp`, import.meta.url).href,
   async openStage() {
     const { ACTORS } = await import('./actors.ts')
-    const { sculpt, close } = openWorkshop()
+    const { sculpt, close } = openWorkshop(new Worker(new URL('./sculptor.ts', import.meta.url), { type: 'module' }))
     return { kit: { actors: ACTORS, sculpt, backdrop: (who) => backdrop(who as OpponentId), table, cardBack }, close }
   },
   /** 상대 투지의 색. 주황은 내 투지에만 쓴다. */

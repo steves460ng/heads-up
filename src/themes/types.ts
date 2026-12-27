@@ -36,6 +36,10 @@ export interface Painted {
   suits: Record<Suit, { art: string; color: string }>
   cardBack: string
   icons: Record<SkillId | GoodsId, Icon>
+  /** 투지 불꽃의 속 그림. 24×28 안의 path. 겉 불꽃과 내 투지의 주황색은 모든 테마가 같다 */
+  spark: string
+  /** 화면의 색과 글꼴. painted.css의 CSS 변수를 덮어쓴다 */
+  skin?: Readonly<Record<`--${string}`, string>>
   backdrop: (who: OpponentId) => string
   /** 3D를 쓰지 않는 곳과 쓸 수 없는 기기에 보일 그림 */
   portrait: (who: OpponentId) => string

@@ -1,5 +1,5 @@
 import { cap, ell, tube } from '../../../../stage/sculpt.ts'
-import { figure } from './body.ts'
+import { figure } from '../../../common/painted/body.ts'
 
 const sub = { op: 'sub' } as const
 

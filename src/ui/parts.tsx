@@ -63,7 +63,7 @@ export function FlameArt({ scale = 1 }: { scale?: 1 | 2 }) {
   return (
     <svg className="flame-art" viewBox="0 0 24 28" aria-hidden="true">
       <path d="M12 1c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 3-6 4-10 2 2 3 3 3 5 2-3 3-7 2-12Z" />
-      <path d="M12 14c2 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7Z" />
+      <path d={painted.spark} />
     </svg>
   )
 }
