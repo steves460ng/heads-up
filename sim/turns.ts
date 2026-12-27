@@ -1,5 +1,5 @@
 /**
- * 선후공 시험판에서 선공과 후공의 차이를 잰다. 사용법: node sim/turns.ts [판 수] [작전 이름]
+ * 선공과 후공의 차이를 잰다. 사용법: node sim/turns.ts [판 수] [작전 이름]
  * 한 판은 같은 상대와 8라운드다. 라운드마다 체력을 채워 자리의 차이만 남기고, 상대의 기억은 이어 간다.
  */
 import { act, nextRound, startBattle, takeTurns } from '../src/core/battle.ts'

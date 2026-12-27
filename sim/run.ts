@@ -1,6 +1,6 @@
 /**
- * AI끼리 싸우게 해 균형을 본다. 사용법: npm run sim -- [전투 수] [시드] [turns] [runs]
- * turns면 선후공 시험판으로, runs면 난이도별 런만 돌린다.
+ * AI끼리 싸우게 해 균형을 본다. 사용법: npm run sim -- [전투 수] [시드] [runs]
+ * runs면 난이도별 런만 돌린다.
  * 서로 독립인 실험을 CPU 수만큼 나눠 돌린다. 시드가 실험마다 정해져 있어 순서와 상관없이 결과가 같다.
  */
 import { availableParallelism } from 'node:os'
@@ -16,8 +16,6 @@ import { maybeUseSkill, playerAction } from './player.ts'
 
 const BATTLES = Number(process.argv[2] ?? 1000)
 const SEED = Number(process.argv[3] ?? 1)
-/** 'turns'면 선후공 시험판으로 돌린다. 첫 라운드의 선공은 반반이다. */
-const TURNS = process.argv.includes('turns')
 const RUNS_ONLY = process.argv.includes('runs')
 const coin = (rng: Rng): Side => (rng.chance(50) ? 'player' : 'ai')
 const RUNS = BATTLES
@@ -76,7 +74,7 @@ function duel(me: Personality, foe: Personality, skills: readonly SkillId[], see
       opponent: OPPONENTS[0]!, level: BASE_LEVEL, skills, hp, maxHp: hp, energy: CONFIG.energy.start, firstAddSafe: false,
       canSurvive: skills.includes('surviveOnce'), seed: rng.seed(),
     })
-    if (TURNS) b = takeTurns(b, coin(rng), foe)
+    b = takeTurns(b, coin(rng), foe) // 첫 라운드의 선공은 반반이다.
     for (;;) {
       const played = playRound(b, me, foe, rng)
       b = played.battle
@@ -174,8 +172,7 @@ export function fullRuns(useRevive: boolean, seed: number, count: number, level:
           g = step(g, { type: useRevive ? 'revive' : 'giveUp' }, today)
           break
         default: {
-          const start = TURNS && !run.battle!.first ? takeTurns(run.battle!, coin(rng)) : run.battle!
-          const { battle } = playRound(start, PLANS[plan], PERSONALITIES[foe], rng)
+          const { battle } = playRound(run.battle!, PLANS[plan], PERSONALITIES[foe], rng)
           t.rounds++
           if (isBattleOver(battle) && battle.hp.ai === 0 && run.revivesUsed === 0) t.stages[run.stage]!.passed++
           g = step({ ...g, run: { ...run, battle } }, { type: 'continue' }, today)

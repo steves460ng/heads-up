@@ -12,7 +12,8 @@ import { LANGS, type Lang } from '../src/core/save.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
-import { BattleScreen, type Scene, type Stage } from '../src/ui/BattleScreen.tsx'
+import { BattleScreen, type Scene } from '../src/ui/BattleScreen.tsx'
+import type { Stage } from '../src/ui/replay.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
@@ -135,7 +136,7 @@ describe('스킬 칸', () => {
         <BattleScreen battle={battle({}, { skills: [...owned] })} foeIndex={0} stage="choose" onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
       </LookProvider>,
     )
-    const row = html.slice(html.indexOf('class="skills"'), html.indexOf('askBurn'))
+    const row = html.slice(html.indexOf('class="skills"'), html.indexOf('class="burns"'))
     return row.match(/en\.skills\.\w+\.name|en\.common\.emptySlot/g)!.map((name) => name.split('.')[2])
   }
   it('늘 세 칸이고, 가진 순서대로 놓인다. 자동 스킬도 칸을 차지한다', () => {

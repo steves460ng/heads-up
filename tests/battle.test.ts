@@ -495,11 +495,11 @@ describe('난이도와 판단력', () => {
   })
 })
 
-describe('선후공 시험판', () => {
+describe('선후공', () => {
   const turns = (first: 'player' | 'ai', over: Partial<Battle> = {}, seed = 1, who = PERSONALITIES.rock) =>
     ({ ...takeTurns(battle({}, { seed }), first, who), ...over })
 
-  it('시험판을 켜지 않으면 아무도 먼저 행동하지 않는다', () => {
+  it('선공을 정하지 않으면 아무도 먼저 행동하지 않는다', () => {
     const b = battle()
     expect([b.first, b.opened]).toEqual([undefined, undefined])
   })
@@ -550,7 +550,7 @@ describe('선후공 시험판', () => {
   })
 })
 
-describe('선후공 시험판의 판단', () => {
+describe('선후공의 판단', () => {
   const N = 150
   const habit = (choices: number, heat: number): Memory => ({
     lostLast: false, foeLastHeat: 3, foeFolds: 0, rounds: 4, habit: { lead: { choices, heat }, follow: { choices: 0, heat: 0 } },

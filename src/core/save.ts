@@ -120,6 +120,13 @@ function renameLoserHeat(raw: Obj): Obj {
   return { ...raw, run: { ...(run as Obj), battle: { ...battle, result: { ...result, parts: { ...parts, loserHeat: loserHeatHalf } } } } }
 }
 
+/** 동시에 고르던 때 저장한 전투는 하던 라운드부터 플레이어가 선공이 되어 이어진다. */
+function addFirst(raw: Obj): Obj {
+  const { run } = raw
+  if (!isObject(run) || !isObject(run.battle) || run.battle.first !== undefined) return raw
+  return { ...raw, run: { ...run, battle: { ...run.battle, first: 'player', opened: null } } }
+}
+
 function upgrade(raw: Obj): Obj {
   if (raw.version === 2) raw = addLevel(raw)
   if (raw.version === 3) raw = addTheme(raw)
@@ -142,7 +149,7 @@ export function readSave(text: string | null): SaveData | null {
     return null
   }
   if (!isObject(raw)) return null
-  raw = renameLoserHeat(upgrade(raw))
+  raw = addFirst(renameLoserHeat(upgrade(raw)))
   if (!isObject(raw) || raw.version !== SAVE_VERSION) return null
   const fresh = emptySave()
   return {
@@ -268,7 +275,9 @@ const battleShape: Record<keyof Battle, Check> = {
 }
 const isBattle: Check = (v) => {
   if (!shape(battleShape)(v)) return false
-  const { hp, maxHp, result } = v as Battle
+  const { hp, maxHp, result, first, opened } = v as Battle
+  // 상대가 선공이면 내가 고르기 전에 이미 행동했어야 한다. 이 행동이 없으면 진행할 수 없다.
+  if (first === 'ai' && !result && opened?.type !== 'burn') return false
   // 누군가 쓰러졌다면 그 라운드의 결과가 있어야 한다.
   return hp.player <= maxHp.player && hp.ai <= maxHp.ai && (result !== null || (hp.player > 0 && hp.ai > 0))
 }

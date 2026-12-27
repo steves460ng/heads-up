@@ -13,11 +13,9 @@ import { Alarm, Brace, DownBanner, Eruption, Impact, SkillBanner, Beast, useFirs
 import {
   Button, cardName, CardFace, EmptySlot, EnergyRow, Face, FlameArt, HeatRow, HpBar, ItemArt, rankName, SkillInfo, SuitArt, useSkillHold,
 } from './parts.tsx'
+import { foeAction, type Stage } from './replay.ts'
 import type { Standing } from './stage.tsx'
 import { useLook } from './theme.tsx'
-
-/** 행동을 고른 뒤의 연출 단계. 결과는 이미 정해져 저장되어 있다. */
-export type Stage = 'choose' | 'skill' | 'think' | 'reveal' | 'flip' | 'strike'
 
 /** 연출하는 동안 쓰는 정보. 상대가 아직 고르지 않은 것처럼 보일 때는 내가 고른 것만 쓴다. */
 export interface Scene {
@@ -43,14 +41,20 @@ interface Props {
 
 /** 3D 인물의 몸짓. 패의 세기와 무관하게 이미 드러난 행동과 결과만 본다. */
 function standOf(b: Battle, stage: Stage, scene: Scene | null): Standing {
-  const { result, lastActions } = b
-  const foeBurn = lastActions ? burnOf(lastActions.ai) : 0
+  const { result } = b
+  const act = foeAction(b)
+  const foeBurn = act ? burnOf(act) : 0
   const common = { heat: b.heat.ai, beat: `${b.round}-${b.street}-${stage}-${result?.kind ?? ''}` }
   switch (stage) {
     case 'think':
       return { ...common, cue: 'think', burn: scene ? { by: 'me', n: scene.myBurn ?? 0 } : undefined }
+    case 'mine':
+      return { ...common, cue: 'idle', burn: { by: 'me', n: scene?.myBurn ?? 0 } }
+    case 'ponder':
+      return { ...common, cue: 'think' }
     case 'reveal':
-      if (lastActions?.ai.type === 'fold') return { ...common, cue: 'fold', beat: `${b.round}-fold` }
+    case 'open':
+      if (act?.type === 'fold') return { ...common, cue: 'fold', beat: `${b.round}-fold` }
       return { ...common, cue: foeBurn ? 'burn' : 'idle', burn: { by: 'foe', n: foeBurn } }
     case 'flip':
     case 'strike':
@@ -65,13 +69,16 @@ function standOf(b: Battle, stage: Stage, scene: Scene | null): Standing {
   return { ...common, cue: 'show', beat: `${b.round}-show` }
 }
 
+/** 상대의 남은 불꽃을 치우는 장면 */
+const CLEARS_EMBER: readonly Stage[] = ['think', 'mine', 'skill', 'strike', 'ponder']
+
 export function BattleScreen(props: Props) {
   const { theme, text } = useLook()
   const { battle: b, stage, scene = null } = props
   const [picking, setPicking] = useState<ActiveSkillId | null>(null)
   const { colors } = theme
   const main = useRef<HTMLElement>(null)
-  const fresh = b.round === 1 && !b.lastActions && !b.usedSkill
+  const fresh = b.round === 1 && !b.lastActions && !b.opened && !b.usedSkill
   useLayoutEffect(() => {
     // 설정에 다녀오거나 이어 할 때는 이미 본 카드 돌리기와 피해 연출을 되풀이하지 않는다.
     if (!fresh && stage === 'choose') main.current!.getAnimations({ subtree: true }).forEach((a) => a.finish())
@@ -87,16 +94,17 @@ export function BattleScreen(props: Props) {
   const mark = (i: number) => (made.includes(i) ? markColor : undefined)
   const handMark = (who: 'player' | 'ai') => (i: number) => (marked === who ? mark(board.length + i) : undefined)
   const hurt = hurtOf(b)
-  // 내 투지가 먼저 솟고, 상대의 투지는 상대가 행동할 때 솟는다.
+  const foeAct = foeAction(b)
+  // 투지는 저마다 행동할 때 솟는다.
   const burned = {
-    player: stage === 'think' && scene ? scene.myBurn : null,
-    ai: stage === 'reveal' && b.lastActions?.ai.type === 'burn' ? b.lastActions.ai.amount : null,
+    player: (stage === 'think' || stage === 'mine') && scene ? scene.myBurn : null,
+    ai: (stage === 'reveal' || stage === 'open') && foeAct?.type === 'burn' ? foeAct.amount : null,
   }
   // 상대의 불꽃(1.5초)과 참기 빗장(1.1초)은 버튼이 열린 뒤에도 마저 나오고, 내가 다음 행동을 하면 사라진다.
   const [ember, setEmber] = useState<{ count: number; round: number; stand: Standing } | null>(null)
   const standing = standOf(b, stage, scene)
   if (burned.ai !== null && !ember) setEmber({ count: burned.ai, round: b.round, stand: standing })
-  if (ember && (stage === 'think' || stage === 'skill' || stage === 'strike' || ember.round !== b.round)) setEmber(null)
+  if (ember && (CLEARS_EMBER.includes(stage) || ember.round !== b.round)) setEmber(null)
   // 빗장은 상대 카드를 가리므로 카드를 뒤집거나 결과가 나오면 바로 거둔다.
   const foeShown = burned.ai ?? (ember?.count === 0 && (showdown || b.result) ? null : ember?.count ?? null)
   const stand = ember?.count && stage === 'choose' && !b.result ? { ...ember.stand, heat: b.heat.ai } : standing
@@ -137,7 +145,7 @@ export function BattleScreen(props: Props) {
         <Face who={b.opponent} stand={stand} />
         <div className="foe-info">
           <p className="line">
-            <span>{text.resources.hp}</span>
+            <span>{text.resources.hp}<TurnTag battle={b} who="ai" /></span>
             <span data-testid="foe-hp">{text.common.outOf(b.hp.ai, b.maxHp.ai)}</span>
           </p>
           <HpBar now={b.hp.ai} max={b.maxHp.ai} color={colors.bar.ai} />
@@ -145,7 +153,7 @@ export function BattleScreen(props: Props) {
             <div className="foe-heat">
               <HeatRow heat={b.heat.ai} />
               <span className="foe-act" aria-live="polite">
-                {stage === 'think' ? text.battle.foeThinking : foeActionText(b, text)}
+                {stage === 'think' || stage === 'ponder' ? text.battle.foeThinking : foeActionText(foeAct, text)}
               </span>
             </div>
             <div className="foe-cards">
@@ -229,8 +237,14 @@ function Versus({ battle: b, winner }: { battle: Battle; winner: 'player' | 'ai'
   )
 }
 
-function foeActionText(b: Battle, text: Strings): string {
-  const action = b.lastActions?.ai
+/** 이번 라운드에 누가 먼저 행동하는지. 라운드마다 바뀌므로 새 라운드에 한 번 번쩍인다. */
+function TurnTag({ battle: b, who }: { battle: Battle; who: 'player' | 'ai' }) {
+  const { text } = useLook()
+  const first = b.first === who
+  return <em key={b.round} className={`turn ${first ? 'first' : ''}`}>{first ? text.battle.first : text.battle.second}</em>
+}
+
+function foeActionText(action: Action | null, text: Strings): string {
   if (!action) return ''
   if (action.type === 'fold') return text.battle.foeFolded
   return action.amount ? text.battle.foeBurned(action.amount) : text.battle.foeHeld
@@ -279,7 +293,7 @@ function MySide({ battle: b, use, mark }: { battle: Battle; use: SkillUse | null
       </div>
       <div className="mine-info">
         <p className="line">
-          <span>{text.resources.hp}</span>
+          <span>{text.resources.hp}<TurnTag battle={b} who="player" /></span>
           <span data-testid="my-hp">{text.common.outOf(b.hp.player, b.maxHp.player)}</span>
         </p>
         <HpBar now={b.hp.player} max={b.maxHp.player} color={colors.bar.player} />
@@ -306,6 +320,15 @@ function slotsOf(skills: readonly SkillId[]): (SkillId | undefined)[] {
   const { maxSkills } = CONFIG.run
   const list = skills.length > maxSkills ? [...skills].sort((a, b) => Number(isActive(b)) - Number(isActive(a))) : skills
   return Array.from({ length: maxSkills }, (_, i) => list[i])
+}
+
+/** 누구 차례이고 무엇에 답하는지 */
+function askOf(b: Battle, stage: Stage, disrupted: boolean, text: Strings): string {
+  const t = text.battle
+  if (stage === 'ponder' || stage === 'open') return t.foeFirst
+  if (disrupted) return t.askBurnHeld
+  if (b.first !== 'ai') return t.askFirst
+  return b.opened?.type === 'burn' && b.opened.amount ? t.askAnswer(b.opened.amount) : t.askAnswerHeld
 }
 
 function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
@@ -364,7 +387,7 @@ function Choices(props: Props & { onPick: (skill: ActiveSkillId) => void }) {
           </div>
         )}
       </div>
-      <p className="line">{disrupted ? text.battle.askBurnHeld : text.battle.askBurn}</p>
+      <p className="line">{askOf(b, stage, disrupted, text)}</p>
       <div className="burns">
         <Button surface={colors.panel} disabled={busy} onClick={() => props.onAct({ type: 'burn', amount: 0 })}>
           {text.battle.hold}

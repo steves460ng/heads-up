@@ -4,7 +4,8 @@ import { canRevive, currentFoe, localDate, newDaily, revivesLeftInRun, revivesLe
 import type { Battle, SkillUse } from '../core/battle.ts'
 import { emptySave, loadSave, serialize, writeSave, type Lang, type SaveData, type Settings } from '../core/save.ts'
 import type { Theme } from '../themes/types.ts'
-import { BattleScreen, type Scene, type Stage } from './BattleScreen.tsx'
+import { BattleScreen, type Scene } from './BattleScreen.tsx'
+import { shownBattle, stagesOf, type Stage } from './replay.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen } from './screens.tsx'
 import { play, wakeSound, type Cue } from './sound.ts'
 import { StageHost } from './stage.tsx'
@@ -28,14 +29,6 @@ const gameOf = (data: SaveData): Game => ({
 const REST = 350
 const SKIPPABLE: readonly Stage[] = ['skill', 'flip', 'strike']
 
-/** 행동 뒤에 차례로 보여 줄 연출 */
-function stagesOf(action: GameAction, result: string | undefined): Exclude<Stage, 'choose'>[] {
-  if (action.type === 'useSkill') return ['skill']
-  if (action.type !== 'act') return []
-  if (result === 'showdown') return ['think', 'reveal', 'flip', 'strike']
-  return result === 'tie' ? ['think', 'reveal', 'flip'] : ['think', 'reveal']
-}
-
 /** 이미 정해진 결과에서 연출에 필요한 것만 꺼낸다. */
 const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene => ({
   use,
@@ -44,9 +37,16 @@ const sceneOf = ({ lastActions, result }: Battle, use: SkillUse | null): Scene =
   suit: result?.kind === 'showdown' ? result.suit : null,
 })
 
+const dealCue = (street: number): Cue => ({ cue: 'deal', count: [2, 3][street] ?? 1 })
+
 /** 연출의 각 장면에서 나는 소리. 아직 화면에 나오지 않은 결과는 소리로도 알리지 않는다. */
-function stageCue(stage: Stage, { myBurn }: Scene, { lastActions }: Battle): Cue {
+function stageCue(stage: Stage, { myBurn }: Scene, { lastActions, opened, street }: Battle): Cue {
   switch (stage) {
+    case 'ponder':
+      return dealCue(street)
+    case 'open':
+      return { cue: 'burn', amount: opened?.type === 'burn' ? opened.amount : 0 }
+    case 'mine':
     case 'think':
       return { cue: 'burn', amount: myBurn ?? 0 }
     case 'reveal':
@@ -69,16 +69,18 @@ function endCue(action: GameAction, run: Run): Cue | null {
       return { cue: 'skill' }
     case 'buy':
       return { cue: 'buy' }
-    case 'revive':
     case 'rest':
       return { cue: 'revive' }
+    case 'revive':
+      return battle?.opened ? null : { cue: 'revive' }
     case 'fight':
     case 'continue':
-      return run.phase === 'battle' ? { cue: 'deal', count: 2 } : null
     case 'useSkill':
     case 'act': {
-      const result = battle?.result
-      if (!result) return action.type === 'act' ? { cue: 'deal', count: battle?.street === 1 ? 3 : 1 } : null
+      if (run.phase !== 'battle' || !battle) return null
+      const { result } = battle
+      // 선공인 상대가 이미 행동했으면 카드 소리는 그때 났다.
+      if (!result) return action.type === 'useSkill' || battle.opened ? null : dealCue(battle.street)
       if (result.kind === 'caught') return { cue: 'caught' }
       if (result.kind === 'tie' || result.kind === 'bothFold') return { cue: 'block' }
       const good = result.kind === 'fold' ? result.loser === 'ai' : result.winner === 'player'
@@ -167,14 +169,18 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
     if (next === game) return
     // 결과를 먼저 저장하고 나서 연출한다. 중간에 새로고침해도 결과는 그대로다.
     store({ ...latest.current, ...next })
-    const stages = stagesOf(action, next.run?.battle?.result?.kind)
+    const fought = next.run?.phase === 'battle' ? next.run.battle : null
+    const stages = stagesOf(action, game.run?.battle ?? null, fought)
     const end = endCue(action, next.run!)
-    if (!stages.length) return say(end)
+    if (!stages.length) {
+      if (action.type === 'act') endedAt.current = performance.now()
+      return say(end)
+    }
     ending.current = end
-    const scene = sceneOf(next.run!.battle!, null)
+    const scene = sceneOf(fought!, null)
     const show = (now: Stage) => {
       setStage(now)
-      say(stageCue(now, scene, next.run!.battle!))
+      say(action.type === 'revive' && now === 'ponder' ? { cue: 'revive' } : stageCue(now, scene, fought!))
     }
     const speed = CONFIG.speeds[latest.current.settings.speed]
     setBefore(game)
@@ -287,18 +293,12 @@ export function App({ themes }: { themes: readonly [Theme, ...Theme[]] }) {
         return <Result run={run} records={data.records} onNext={() => startRun(run.level + 1)} onAgain={() => startRun(run.level)} onHome={goHome} />
       case 'battle': {
         const now = run.battle!
-        const old = before?.run?.battle
-        // 상대가 고르는 동안에는 내 투지만, 그 뒤에는 두 사람의 투지와 행동을 새 값으로 바꾼다. 체력과 결과는 아직 감춘다.
-        const shown = !old || stage === 'choose' ? now
-          : stage === 'skill' ? old
-          : stage === 'think' ? { ...old, heat: { ...old.heat, player: now.heat.player } }
-          : { ...old, heat: now.heat, lastActions: now.lastActions }
         return (
           <BattleScreen
-            battle={shown}
+            battle={before ? shownBattle(before, now, stage) : now}
             foeIndex={run.stage}
             stage={stage}
-            scene={old ? sceneOf(now, use) : null}
+            scene={before ? sceneOf(now, use) : null}
             onSkill={(use) => send({ type: 'useSkill', use })}
             onAct={(action) => send({ type: 'act', action })}
             onContinue={() => send({ type: 'continue' })}

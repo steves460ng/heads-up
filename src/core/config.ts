@@ -17,7 +17,7 @@ export const CONFIG = {
   /** base는 선택하는 차례(street)마다의 기본 피해. 프리플롭에 접으면 덜 아프다. */
   retreat: { base: [2, 4, 4, 4], heatDivisor: 4 },
 
-  /** 선후공 시험판에서 선공이 받는 보상. heat만큼 투지가 쌓인 채로 시작하고, 플레이어면 마나를 energy만큼 더 얻는다. */
+  /** 선공이 받는 보상. heat만큼 투지가 쌓인 채로 시작하고, 플레이어면 마나를 energy만큼 더 얻는다. */
   lead: { heat: 0, energy: 0 },
 
   handPower: {
@@ -172,10 +172,10 @@ export const CONFIG = {
 
   /** 피해가 이만큼 넘으면 화면에서 크게 연출한다. 규칙에는 쓰지 않는다. */
   bigHit: 20,
-  /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지의 시간이다. */
+  /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지, ponder는 선공인 상대가 새 카드를 보고 고민하는 시간이다. */
   speeds: {
-    normal: { skill: 700, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
-    fast: { skill: 300, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
+    normal: { skill: 700, mine: 1500, ponder: 900, open: 600, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
+    fast: { skill: 300, mine: 600, ponder: 400, open: 250, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
   },
 } as const
 

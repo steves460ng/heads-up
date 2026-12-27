@@ -49,7 +49,7 @@ export interface Battle {
   heat: Record<Side, number>
   /** 이번 라운드 첫 선택에서 참기만 할 수 있는 쪽 */
   held: Side | null
-  /** 선후공 시험판에서 이번 라운드에 먼저 행동하는 쪽. 없으면 지금 게임처럼 동시에 고른다 */
+  /** 이번 라운드에 먼저 행동하는 쪽. 라운드마다 바뀐다. 없으면 동시에 고르며, 규칙을 비교하는 테스트에서만 쓴다 */
   first?: Side
   /** 상대가 선공일 때 이번 선택에서 먼저 공개한 행동 */
   opened?: Action | null
@@ -74,6 +74,8 @@ export interface BattleSetup {
   energy: number
   firstAddSafe: boolean
   canSurvive: boolean
+  /** 첫 라운드의 선공 */
+  first?: Side
   seed: number
 }
 
@@ -308,7 +310,7 @@ export function act(
 const choose = (b: Battle, who: Personality) =>
   decide(aiView(b), who, b.aiSeed, b.moodSeed, levelOf(b.level).sense)
 
-// --- 선후공 시험판 ---
+// --- 선후공 ---
 
 /** 상대가 선공이면 플레이어가 고르기 전에 먼저 행동한다. 그래서 플레이어의 스킬과 행동을 알 수 없다. */
 function openStreet(b: Battle, who: Personality = PERSONALITIES[b.opponent]): Battle {
