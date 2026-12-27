@@ -156,7 +156,15 @@ export interface Strings {
     cost: (n: number) => string
     catchChance: (percent: number) => string
     used: string
-    askBurn: string
+    /** 라운드에서 먼저 행동하는 쪽과 나중에 행동하는 쪽 */
+    first: string
+    second: string
+    foeFirst: string
+    /** 내가 선공일 때 */
+    askFirst: string
+    /** 후공인 내가 상대의 투지 n에 답할 때 */
+    askAnswer: (n: number) => string
+    askAnswerHeld: string
     askBurnHeld: string
     hold: string
     burn: (n: number) => string
@@ -191,8 +199,12 @@ export interface Strings {
     power: string
     myHeat: string
     foeHeat: string
-    myHeatHalf: string
-    foeHeatHalf: string
+    /** 진 쪽이 태워 자기에게 돌아온 투지 */
+    myHeatLost: string
+    foeHeatLost: string
+    /** 후퇴할 때 맞는 상대 투지의 일부 */
+    myHeatFold: string
+    foeHeatFold: string
     foldBase: string
     caughtBase: string
     suitPower: (suit: string) => string

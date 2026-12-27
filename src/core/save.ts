@@ -110,6 +110,23 @@ function addSkills(raw: Obj): Obj {
   return { ...raw, version: 8, run: { ...run, stats: { ...run.stats, uses: { ...noUses(), ...run.stats.uses } } } }
 }
 
+/** 진 쪽 투지의 절반만 더하던 때의 이름을 바꾼다. 결과 화면에서 저장한 런도 이어진다. */
+function renameLoserHeat(raw: Obj): Obj {
+  const { run } = raw
+  const battle = isObject(run) && isObject(run.battle) ? run.battle : null
+  const result = battle && isObject(battle.result) ? battle.result : null
+  if (!result || !isObject(result.parts) || !('loserHeatHalf' in result.parts)) return raw
+  const { loserHeatHalf, ...parts } = result.parts
+  return { ...raw, run: { ...(run as Obj), battle: { ...battle, result: { ...result, parts: { ...parts, loserHeat: loserHeatHalf } } } } }
+}
+
+/** 동시에 고르던 때 저장한 전투는 하던 라운드부터 플레이어가 선공이 되어 이어진다. */
+function addFirst(raw: Obj): Obj {
+  const { run } = raw
+  if (!isObject(run) || !isObject(run.battle) || run.battle.first !== undefined) return raw
+  return { ...raw, run: { ...run, battle: { ...run.battle, first: 'player', opened: null } } }
+}
+
 function upgrade(raw: Obj): Obj {
   if (raw.version === 2) raw = addLevel(raw)
   if (raw.version === 3) raw = addTheme(raw)
@@ -132,7 +149,7 @@ export function readSave(text: string | null): SaveData | null {
     return null
   }
   if (!isObject(raw)) return null
-  raw = upgrade(raw)
+  raw = addFirst(renameLoserHeat(upgrade(raw)))
   if (!isObject(raw) || raw.version !== SAVE_VERSION) return null
   const fresh = emptySave()
   return {
@@ -218,15 +235,20 @@ const RESULT_CHECKS: Record<string, Check> = {
     suit: nullable(suit),
     survived: isBool,
     parts: shape({
-      power: int(0), winnerHeat: int(0), loserHeatHalf: int(0), suitDamage: int(0), extra: int(0), blocked: int(0),
+      power: int(0), winnerHeat: int(0), loserHeat: int(0), suitDamage: int(0), extra: int(0), blocked: int(0),
     }),
   }),
 }
 const isResult: Check = (v) =>
   isObject(v) && typeof v.kind === 'string' && Object.hasOwn(RESULT_CHECKS, v.kind) && RESULT_CHECKS[v.kind]!(v)
 
+const seatHabit = shape({ choices: int(0), heat: int(0) })
+const isHabit = shape({ lead: seatHabit, follow: seatHabit })
+
 const battleShape: Record<keyof Battle, Check> = {
   opponent: oneOf(OPPONENTS),
+  first: (v) => v === undefined || side(v),
+  opened: (v) => v === undefined || v === null || isAction(v),
   level: isLevel,
   round: int(1),
   street: int(0, LAST_STREET),
@@ -246,14 +268,16 @@ const battleShape: Record<keyof Battle, Check> = {
   next: shape({ held: nullable(side), aiHeat: heat }),
   lastActions: nullable(both(isAction)),
   result: nullable(isResult),
-  memory: shape({ lostLast: isBool, foeLastHeat: nullable(heat), foeFolds: int(0), rounds: int(0) }),
+  memory: shape({ lostLast: isBool, foeLastHeat: nullable(heat), foeFolds: int(0), rounds: int(0), habit: (v) => v === undefined || isHabit(v) }),
   aiSeed: uint32,
   moodSeed: uint32,
   rng: uint32,
 }
 const isBattle: Check = (v) => {
   if (!shape(battleShape)(v)) return false
-  const { hp, maxHp, result } = v as Battle
+  const { hp, maxHp, result, first, opened } = v as Battle
+  // 상대가 선공이면 내가 고르기 전에 이미 행동했어야 한다. 이 행동이 없으면 진행할 수 없다.
+  if (first === 'ai' && !result && opened?.type !== 'burn') return false
   // 누군가 쓰러졌다면 그 라운드의 결과가 있어야 한다.
   return hp.player <= maxHp.player && hp.ai <= maxHp.ai && (result !== null || (hp.player > 0 && hp.ai > 0))
 }

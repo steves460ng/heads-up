@@ -203,10 +203,16 @@ function enterBattle(run: Run): Run {
     energy: run.bought.includes('fullEnergy') ? CONFIG.exchange.fullEnergyStart : CONFIG.energy.start,
     firstAddSafe: run.bought.includes('safeFirstAdd'),
     canSurvive: run.skills.includes(RARE_SKILL) && !run.survived,
+    // 카드를 섞는 난수와 엮이지 않게 시드를 바꾼다.
+    first: makeRng(run.rng ^ 0x5f3759df).chance(50) ? 'player' : 'ai',
     seed: run.rng,
   })
-  return { ...run, phase: 'battle', battle }
+  return countOpening({ ...run, phase: 'battle', battle })
 }
+
+/** 선공인 상대가 새 라운드를 시작하자마자 물러나면 그것도 한 라운드다. */
+const countOpening = (run: Run): Run =>
+  run.battle?.result ? { ...run, stats: { ...run.stats, rounds: run.stats.rounds + 1 } } : run
 
 function leaveBattle(run: Run, battle: Battle, reviveAllowed: boolean): Run {
   const left: Run = { ...run, hp: battle.hp.player, rng: battle.rng }
@@ -241,7 +247,8 @@ function withRecords(before: Game, after: Game): Game {
   const [old, now] = [before.run, after.run]
   if (!old || !now || old === now) return after
   let { records } = after
-  if (old.battle && !old.battle.result && now.battle?.result) records = recordRound(records, now.battle)
+  const sameRound = old.phase === 'battle' && old.battle?.round === now.battle?.round
+  if (now.phase === 'battle' && now.battle?.result && !(sameRound && old.battle?.result)) records = recordRound(records, now.battle)
   if (old.phase === 'battle' && now.phase !== 'battle') records = recordBattle(records, currentFoe(old), old.battle!.hp.ai === 0)
   if (old.phase !== 'result' && now.phase === 'result') records = recordRun(records, now)
   return records === after.records ? after : { ...after, records }
@@ -284,7 +291,7 @@ function advance(game: Game, action: GameAction, today: string): Game {
       return set(withBattle(run, battle, act(battle, action.action)))
     case 'continue': {
       if (run.phase !== 'battle' || !battle?.result) return game
-      if (!isBattleOver(battle)) return set({ ...run, battle: nextRound(battle) })
+      if (!isBattleOver(battle)) return set(countOpening({ ...run, battle: nextRound(battle) }))
       const next = leaveBattle(run, battle, canRevive(run, game, today))
       return { ...game, run: next, cleared: next.won ? Math.max(game.cleared, run.level) : game.cleared }
     }

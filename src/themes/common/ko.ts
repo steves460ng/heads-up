@@ -1,3 +1,4 @@
+import { CONFIG } from '../../core/config.ts'
 import type { Strings } from '../types.ts'
 import type { Own } from './own.ts'
 import { eulReul, eunNeun, euroRo, iGa } from './josa.ts'
@@ -109,7 +110,12 @@ export function koStrings(own: Own): Strings {
       cost: (n) => `${energy} ${n}`,
       catchChance: (p) => `발각 ${p}%`,
       used: '사용함',
-      askBurn: `${eulReul(heat)} 얼마나 불태울까?`,
+      first: '선공',
+      second: '후공',
+      foeFirst: '상대가 먼저 고른다',
+      askFirst: `내가 먼저. ${eulReul(heat)} 얼마나 불태울까?`,
+      askAnswer: (n) => `상대가 ${heat} ${n} 불태웠다. 어떻게 맞설까?`,
+      askAnswerHeld: '상대가 참았다. 어떻게 맞설까?',
       askBurnHeld: '방해받아 이번에는 참기만 할 수 있다',
       hold: '참기',
       burn: (n) => `+${n}`,
@@ -141,8 +147,10 @@ export function koStrings(own: Own): Strings {
       power: '족보',
       myHeat: `내 ${heat}`,
       foeHeat: `상대 ${heat}`,
-      myHeatHalf: `무모한 내 ${heat}의 절반`,
-      foeHeatHalf: `무모한 상대 ${heat}의 절반`,
+      myHeatLost: `무모한 내 ${heat}`,
+      foeHeatLost: `무모한 상대 ${heat}`,
+      myHeatFold: `내 ${heat}의 1/${CONFIG.retreat.heatDivisor}`,
+      foeHeatFold: `상대 ${heat}의 1/${CONFIG.retreat.heatDivisor}`,
       foldBase: '후퇴',
       caughtBase: '발각',
       suitPower: (suit) => `${suit}의 힘`,
@@ -219,8 +227,9 @@ export function koStrings(own: Own): Strings {
       suitRule: '손에 같은 문양이 두 장 이상일 때 패를 공개해 이기면 발동한다.',
       howTo: '싸우는 법',
       howToLines: (max) => [
+        '라운드마다 선공과 후공이 바뀐다. 후공은 선공의 행동을 보고 고른다.',
         `가운데 카드가 나오기 전에 한 번, 3장, 1장, 1장 나올 때마다 한 번씩 ${eulReul(heat)} 0~${max} 불태운다.`,
-        `이기면 족보 위력 + 내 ${heat} + 상대 ${heat}의 절반만큼 피해를 준다.`,
+        `이기면 족보 위력 + 두 사람이 태운 ${heat}만큼 피해를 준다.`,
         `${eulReul(heat)} 많이 불태우면 졌을 때 더 아프게 맞는다.`,
         '질 것 같으면 후퇴한다. 가운데 카드가 나오기 전에 물러나면 덜 아프다.',
       ],

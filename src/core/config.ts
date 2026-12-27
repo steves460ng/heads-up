@@ -11,11 +11,14 @@ const LATE = ['rock', 'ambusher', 'fickle', 'avenger', 'mimic'] as const
 export const CONFIG = {
   player: { maxHp: 50 },
   energy: { start: 2, perRound: 1, max: 5 },
-  heat: { max: 9, maxBurn: 3, loserDivisor: 2 },
+  heat: { max: 9, maxBurn: 3 },
   /** 고르는 차례(street)마다 공개된 가운데 카드 수. street는 0부터 세고, 0은 아직 한 장도 없을 때다. */
   streets: [0, 3, 4, 5],
   /** base는 선택하는 차례(street)마다의 기본 피해. 프리플롭에 접으면 덜 아프다. */
-  retreat: { base: [2, 4, 4, 4], heatDivisor: 2 },
+  retreat: { base: [2, 4, 4, 4], heatDivisor: 4 },
+
+  /** 선공이 받는 보상. heat만큼 투지가 쌓인 채로 시작하고, 플레이어면 마나를 energy만큼 더 얻는다. */
+  lead: { heat: 0, energy: 0 },
 
   handPower: {
     highCard: 2,
@@ -65,11 +68,11 @@ export const CONFIG = {
 
   /** 만나는 순서. 단계마다 pool에서 한 명이 나오고, 한 런에 같은 상대가 두 번 나오지 않는다. */
   stages: [
-    { hp: 22, pool: EARLY },
-    { hp: 28, pool: EARLY },
-    { hp: 33, pool: LATE },
-    { hp: 43, pool: LATE },
-    { hp: 54, pool: ['ruler'] },
+    { hp: 20, pool: EARLY },
+    { hp: 26, pool: EARLY },
+    { hp: 31, pool: LATE },
+    { hp: 41, pool: LATE },
+    { hp: 52, pool: ['ruler'] },
   ],
 
   /**
@@ -80,9 +83,9 @@ export const CONFIG = {
   levels: [
     { foeHp: -8, sense: -50 },
     { foeHp: 0, sense: 0 },
-    { foeHp: 3, sense: 20 },
-    { foeHp: 5, sense: 40 },
-    { foeHp: 12, sense: 60 },
+    { foeHp: 4, sense: 20 },
+    { foeHp: 7, sense: 40 },
+    { foeHp: 13, sense: 60 },
   ],
 
   /** rest: 이긴 뒤 새 스킬 대신 쉬면 더 회복하는 체력 */
@@ -153,6 +156,14 @@ export const CONFIG = {
     bluffBelow: 480,
     /** 상대 투지가 이만큼일 때까지는 겁먹지 않는다. 누구나 한 라운드에 이 정도는 불태운다. */
     calmHeat: 1,
+    /**
+     * 선후공 시험판에서 공개된 투지로 상대의 손을 좁히는 정도.
+     * - usualBurn: 처음 보는 상대가 한 번에 태울 것으로 여기는 투지(0.01 단위). usualChoices번 본 만큼의 무게를 준다
+     * - weight, fearBase: 평소보다 1 더 태우면 가장 센 손을 1 + weight * (fearBase + fear) / 100000배 무겁게 센다
+     */
+    tell: { usualBurn: 110, usualChoices: 4, weight: 1000, fearBase: 30 },
+    /** 허세를 부릴 확률에 곱하는 값(%). 지금은 지고 있어도 승률이 drawFrom(‰) 넘게 오를 패면 draw, 승률이 deadBelow보다 낮으면 dead */
+    bluffWith: { drawFrom: 100, draw: 130, deadBelow: 200, dead: 60 },
     /** 상대 투지가 이만큼 쌓이면 블러프를 포기한다. */
     bluffStopHeat: 6,
     /** 쓰러지거나 쓰러뜨릴 수 있는 라운드에 더하는 무게. */
@@ -161,10 +172,10 @@ export const CONFIG = {
 
   /** 피해가 이만큼 넘으면 화면에서 크게 연출한다. 규칙에는 쓰지 않는다. */
   bigHit: 20,
-  /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지의 시간이다. */
+  /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지, ponder는 선공인 상대가 새 카드를 보고 고민하는 시간이다. */
   speeds: {
-    normal: { skill: 700, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
-    fast: { skill: 300, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
+    normal: { skill: 700, mine: 1500, ponder: 900, open: 600, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
+    fast: { skill: 300, mine: 600, ponder: 400, open: 250, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
   },
 } as const
 

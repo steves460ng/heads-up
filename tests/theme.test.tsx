@@ -1,17 +1,19 @@
+import type { Action } from '../src/core/ai.ts'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Battle, RoundResult } from '../src/core/battle.ts'
 import { SUITS } from '../src/core/cards.ts'
-import { OPPONENTS, SKILLS, type SkillId } from '../src/core/config.ts'
+import { CONFIG, OPPONENTS, SKILLS, type SkillId } from '../src/core/config.ts'
 import { newGame, step, type Run } from '../src/core/run.ts'
 import { newRecords, type Records } from '../src/core/records.ts'
 import { LANGS, type Lang } from '../src/core/save.ts'
 import { fantasy } from '../src/themes/fantasy/index.ts'
 import { THEMES } from '../src/themes/index.ts'
 import type { Theme } from '../src/themes/types.ts'
-import { BattleScreen, type Scene, type Stage } from '../src/ui/BattleScreen.tsx'
+import { BattleScreen, receiptOf, type Scene } from '../src/ui/BattleScreen.tsx'
+import type { Stage } from '../src/ui/replay.ts'
 import { Exchange, Intro, Meet, NewRun, PickSkill, RecordsScreen, Result, Revive, SettingsScreen, SwapSkill } from '../src/ui/screens.tsx'
 import { LookProvider } from '../src/ui/theme.tsx'
 import { battle, cards } from './helpers.ts'
@@ -47,7 +49,7 @@ const results: RoundResult[] = [
   ...(['player', 'ai'] as const).flatMap((winner) =>
     [null, ...SUITS].map((suit): RoundResult => ({
       kind: 'showdown', winner, suit, damage: 9, survived: false,
-      parts: { power: 4, winnerHeat: 1, loserHeatHalf: 1, suitDamage: suit === 'damage' ? 3 : 0, extra: 4, blocked: 3 },
+      parts: { power: 4, winnerHeat: 1, loserHeat: 1, suitDamage: suit === 'damage' ? 3 : 0, extra: 4, blocked: 3 },
     })),
   ),
 ]
@@ -134,7 +136,7 @@ describe('스킬 칸', () => {
         <BattleScreen battle={battle({}, { skills: [...owned] })} foeIndex={0} stage="choose" onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop} />
       </LookProvider>,
     )
-    const row = html.slice(html.indexOf('class="skills"'), html.indexOf('askBurn'))
+    const row = html.slice(html.indexOf('class="skills"'), html.indexOf('class="burns"'))
     return row.match(/en\.skills\.\w+\.name|en\.common\.emptySlot/g)!.map((name) => name.split('.')[2])
   }
   it('늘 세 칸이고, 가진 순서대로 놓인다. 자동 스킬도 칸을 차지한다', () => {
@@ -240,5 +242,41 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('%s 테마', (_
 describe.each(others)('%s 카드', (_, theme) => {
   it('카드 바탕색이 판타지와 다르다', () => {
     expect(theme.colors.card.base).not.toBe(fantasy.colors.card.base)
+  })
+})
+
+describe('후퇴 피해 내역', () => {
+  it('예전 규칙으로 저장한 결과도 내역을 더하면 합계가 된다', () => {
+    const sum = (lines: [string, string][]) => lines.reduce((n, [, value]) => n + Number(value), 0)
+    for (const damage of [7, 9]) {
+      const b = battle({ street: 2, heat: { player: 0, ai: 9 }, result: { kind: 'fold', loser: 'player', damage, survived: false } })
+      expect(sum(receiptOf(b, fantasy.text.ko).lines)).toBe(damage)
+    }
+    const b = battle({ street: 2, heat: { player: 5, ai: 0 }, result: { kind: 'fold', loser: 'ai', damage: 6 + CONFIG.autoSkills.foldBonus.amount, survived: false } }, { skills: ['foldBonus'] })
+    const { lines, total } = receiptOf(b, fantasy.text.ko)
+    expect(lines).toHaveLength(3)
+    expect(sum(lines)).toBe(total!.damage)
+  })
+})
+
+describe('참기 연출', () => {
+  const draw = (stage: Stage, player: Action, ai: Action) => renderToStaticMarkup(
+    <LookProvider theme={fantasy} lang="ko">
+      <BattleScreen
+        battle={battle({ street: 2, lastActions: stage === 'think' ? null : { player, ai } })}
+        foeIndex={0} stage={stage} scene={{ use: null, myBurn: player.type === 'burn' ? player.amount : null, winner: null }}
+        onSkill={noop} onAct={noop} onContinue={noop} onSettings={noop}
+      />
+    </LookProvider>,
+  )
+  const hold: Action = { type: 'burn', amount: 0 }, burn: Action = { type: 'burn', amount: 2 }, fold: Action = { type: 'fold' }
+
+  it('참은 쪽에만 나오고, 불태우거나 후퇴하면 나오지 않는다', () => {
+    expect(draw('think', hold, burn)).toContain('brace player')
+    expect(draw('reveal', burn, hold)).toContain('brace ai')
+    for (const action of [burn, fold]) {
+      expect(draw('think', action, hold)).not.toContain('brace')
+      expect(draw('reveal', hold, action)).not.toContain('brace')
+    }
   })
 })

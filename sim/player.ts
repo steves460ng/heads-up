@@ -1,7 +1,7 @@
 /** 시뮬레이션에서 플레이어 자리를 맡는 AI. 플레이어가 볼 수 있는 정보만 쓴다. */
 import { decide, estimate, type Action, type Memory } from '../src/core/ai.ts'
-import {
-  canFold, catchPercent, changedCard, isHeld, revealedBoard, seenCards, skillOptions, useSkill, type Battle, type SkillUse,
+import { canFold, freeChoices,
+   catchPercent, changedCard, isHeld, revealedBoard, seenCards, skillOptions, useSkill, type Battle, type SkillUse,
 } from '../src/core/battle.ts'
 import { deckWithout, type Card } from '../src/core/cards.ts'
 import { CONFIG, type Personality } from '../src/core/config.ts'
@@ -28,6 +28,8 @@ export function playerAction(b: Battle, who: Personality, seed: number): Action 
       mustHold: isHeld(b, 'player'),
       myHeat: b.heat.player,
       foeHeat: b.heat.ai,
+      foeChoices: b.first ? freeChoices(b, 'ai', b.first === 'ai') : null,
+      foeLeads: b.first === 'ai',
       myHp: b.hp.player,
       foeHp: b.hp.ai,
       memory: NO_MEMORY,
@@ -88,8 +90,8 @@ function handAfter(b: Battle, use: Exclude<SkillUse, { skill: 'peekCard' | 'swap
 function handWorth(b: Battle, hand: Card[], rng: Rng, samples = SAMPLES): number {
   const est = estimate(hand, revealedBoard(b), samples, rng)
   const suit = matchedSuit(hand)
-  const win = est.winPower + b.heat.player + Math.ceil(b.heat.ai / 2) + (suit ? SUIT_WORTH[suit] : 0)
-  const lose = est.losePower + b.heat.ai + Math.ceil(b.heat.player / 2)
+  const win = est.winPower + b.heat.player + b.heat.ai + (suit ? SUIT_WORTH[suit] : 0)
+  const lose = est.losePower + b.heat.ai + b.heat.player
   return (est.win * win - (1000 - est.win) * lose) / 1000
 }
 
