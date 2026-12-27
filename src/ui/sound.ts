@@ -5,7 +5,7 @@
 export type Cue =
   | { cue: 'deal'; count: number }
   | { cue: 'burn'; amount: number }
-  | { cue: 'skill' | 'flip' | 'strike' | 'block' | 'caught' | 'buy' | 'revive' | 'victory' | 'defeat' }
+  | { cue: 'toss' | 'skill' | 'flip' | 'strike' | 'block' | 'caught' | 'buy' | 'revive' | 'victory' | 'defeat' }
   | { cue: 'hit'; damage: number; good: boolean; down: boolean }
 
 interface Note {
@@ -27,6 +27,13 @@ export function notesOf(c: Cue, pace: number): Note[] {
   switch (c.cue) {
     case 'deal':
       return Array.from({ length: c.count }, (_, i) => ({ at: i * 0.05, long: 0.04, from: 2600, wave: 'noise' as const, volume: 0.5 }))
+    case 'toss':
+      // 새 라운드의 카드를 돌리고, 동전이 돌다가 앉는다.
+      return [
+        ...notesOf({ cue: 'deal', count: 2 }, pace),
+        ...[0.25, 0.4, 0.55].map((at): Note => ({ at: at * pace, long: 0.03, from: 2100, wave: 'triangle', volume: 0.5 })),
+        { at: 1.05 * pace, long: 0.06, from: 1319, wave: 'triangle' }, { at: 1.05 * pace + 0.06, long: 0.2, from: 1760, wave: 'triangle' },
+      ]
     case 'burn':
       return c.amount
         ? [

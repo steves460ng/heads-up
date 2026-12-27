@@ -142,8 +142,12 @@ button:disabled { cursor: default; }
   /* 체력 숫자는 막대 위에 겹친다 */
   .foe-info > .line, .mine-info > .line:first-child { position: relative; z-index: 1; gap: 4px; height: 20px; margin-bottom: -20px; padding: 0 9px; font: 800 13px/20px var(--disp); white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
   /* 선공과 후공. 자리는 체력 글자 옆에 고정된다 */
-  .turn { display: inline-block; min-width: 26px; margin-left: 5px; padding: 0 4px; border-radius: 7px; text-align: center; font-style: normal; font-size: 11px; line-height: 15px; vertical-align: 1px; color: #e8e2d6; background: #0009; text-shadow: none; }
-  .turn.first { color: #1c1408; background: #f3d9a0; animation: turn-pop calc(.7s * var(--pace)) ease-out; }
+  /* 선공 동전. 자리는 늘 비워 두어 주인이 바뀌어도 글자가 움직이지 않는다 */
+  .seat { position: relative; flex: none; width: 27px; align-self: stretch; }
+  .seat + span { margin-right: auto; }
+  .seat::before { content: ''; position: absolute; left: -7px; top: -2px; width: 24px; height: 24px; border-radius: 50%; background: #0007; box-shadow: 0 1px 1px #ffffff40, inset 0 2px 4px #000; }
+  .coin { display: grid; place-items: center; box-sizing: border-box; border: 2px solid #4a2a08; border-radius: 50%; font: 800 14px/1 var(--disp); letter-spacing: -.06em; color: #2b1602; text-shadow: none; background: radial-gradient(circle at 35% 28%, #fff3c8, #eab54a 48%, #b5761f); box-shadow: 0 0 0 2px #f6d585 inset, 0 0 12px #ffd97a, 0 2px 5px #000; }
+  .seat .coin { position: absolute; left: -13px; top: -11px; width: 36px; height: 36px; }
   .foe-heat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 36px; font-size: 14px; text-shadow: 0 1px 3px #000; }
   .foe-act { min-width: 82px; text-align: right; white-space: nowrap; font-weight: 700; }
   /* 투지: 큰 불꽃 안의 숫자와 세 칸씩 묶은 막대 */
@@ -177,6 +181,7 @@ button:disabled { cursor: default; }
 
   .lower { display: flex; flex-direction: column; gap: 6px; min-height: 0; font-size: 14px; }
   .lower > .wide { margin-top: auto; min-height: 46px; }
+  .wide.fatal { --base: #a3170f !important; --shade: #5c0a06 !important; color: #fff !important; }
   .lower:has(.burns) { display: grid; grid-template: 24px 62px 1fr 62px / repeat(5, minmax(0, 1fr)); }
   .lower:has(.burns) > * { grid-column: 1 / -1; }
   .lower:has(.burns) > .burns { grid-column: 1 / 5; }
@@ -232,7 +237,8 @@ button:disabled { cursor: default; }
   .eruption.size2 { --n: 1.5; --f: 92px; }
   .eruption.size3 { --n: 2.1; --f: 122px; }
   .eruption.player { --hue: var(--fire); --core: #fff3c4; top: calc(100% + 56px); }
-  .eruption.ai { --hue: var(--foe); --core: #fff; top: -46px; }
+  /* 상대의 불꽃은 새로 나온 카드를 가리지 않게 테이블 위쪽 끝에서 끝난다 */
+  .eruption.ai { --hue: var(--foe); --core: #fff; top: calc(var(--f) * -.6); }
   .eruption::before { content: ''; position: absolute; inset-inline: 0; height: calc(150px * var(--n)); opacity: 0; background: radial-gradient(closest-side, var(--hue), transparent); }
   .eruption .flame-art { width: var(--f); height: calc(var(--f) * 1.2); margin-inline: calc(var(--f) * -.08); fill: var(--hue); stroke: #150a08; }
   .eruption .flame-art path + path { fill: var(--core); }
@@ -261,6 +267,8 @@ button:disabled { cursor: default; }
   .impact.player { top: 52%; }
   .hurt { display: inline-block; font: 900 84px/1 var(--num); color: #ffe9b0; -webkit-text-stroke: 13px #7a130c; paint-order: stroke fill; }
   .big-hit .hurt { font-size: 124px; }
+  .toss { left: calc(50% - 62px); top: calc(50% - 62px); width: 124px; height: 124px; }
+  .toss > .coin { width: 100%; height: 100%; border-width: 5px; font-size: 42px; box-shadow: 0 0 0 6px #f6d585 inset, 0 0 26px #ffd97a, 0 6px 14px #000; }
   .alarm { inset-inline: 0; top: 13%; text-align: center; }
   .alarm b { display: inline-block; font: 900 110px/1 var(--num); color: #ff5a3a; -webkit-text-stroke: 14px #150a08; paint-order: stroke fill; }
   .banner { inset: 6px -12px; display: flex; align-items: center; justify-content: center; gap: 14px; border-block: 2px solid; visibility: hidden; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oak) 95%, transparent) 18% 82%, transparent) !important; }
@@ -301,6 +309,10 @@ button:disabled { cursor: default; }
   .price { flex: none; width: 66px; padding-inline: 2px; font-size: 15px; }
   .settings { gap: 14px; }
   .part { display: contents; }
+  .first-guide { justify-content: center; }
+  .first-guide ol { margin: 14px 0 10px; padding-left: 34px; text-align: left; line-height: 1.5; }
+  .first-guide li + li { margin-top: 8px; }
+  .first-guide .button { width: 100%; margin-top: 14px; }
   .settings .receipt { display: flex; flex-direction: column; gap: 6px; }
   .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
   .choice .button { padding-inline: 4px; font-size: 15px; }
@@ -386,7 +398,14 @@ button:disabled { cursor: default; }
     .eruption.size2 { --n: 1.3; --f: 64px; }
     .eruption.size3 { --n: 1.6; --f: 78px; }
     :is(.eruption, .brace).player { inset-inline: calc(100% + 14px) calc(2px - var(--half)); top: auto; bottom: 34dvh; }
-    :is(.eruption, .brace).ai { top: -30px; }
+    .brace.ai { top: -30px; }
+    .toss { left: calc(50% - 44px); top: calc(50% - 72px); width: 88px; height: 88px; }
+    .toss > .coin { font-size: 30px; }
+    .seat .coin { left: -10px; top: -4px; width: 30px; height: 30px; font-size: 12px; }
+    .first-guide h2 { font-size: 20px; }
+    .first-guide ol { margin: 6px 0; padding-block: 6px; font-size: 13px; line-height: 1.35; }
+    .first-guide li + li { margin-top: 2px; }
+    .first-guide .button { min-height: 40px; margin-top: 6px; }
     .brace u { height: 46px; }
     .brace b { font-size: 32px; }
     :is(.beast, .impact).ai, .alarm { right: var(--half); }
@@ -522,6 +541,8 @@ button:disabled { cursor: default; }
     .hitting > svg { animation: p-claw calc(480ms * var(--pace)) calc(80ms * var(--pace)) both; }
     .hurt, .alarm b { animation: p-hurt calc(1100ms * var(--pace)) both; }
     .big-hit .hurt { animation-duration: calc(1500ms * var(--pace)); }
+    .toss > .coin { animation: p-toss calc(1200ms * var(--pace)) both; }
+    .seat .coin { animation: p-seat calc(1200ms * var(--pace)) backwards; }
     .banner { animation: p-banner calc(700ms * var(--pace)); }
     .fired { animation: p-blink calc(300ms * var(--pace)) 3; }
     .item { animation: p-in .15s calc((var(--i) + 1) * 90ms * var(--pace)) backwards; }
@@ -533,7 +554,7 @@ button:disabled { cursor: default; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hp-bar i { transition: none !important; }
-    .turn.first { animation: none; }
+    .toss > .coin { animation: p-stay calc(1200ms * var(--pace)); }
     /* 움직이지 않아도 누가 얼마나 태웠는지는 숫자로 보인다 */
     .eruption > b { color: var(--hue); animation: p-stay calc(1500ms * var(--pace)); }
     .brace > b { animation: p-stay calc(1100ms * var(--pace)); }
@@ -561,4 +582,5 @@ button:disabled { cursor: default; }
 @keyframes p-clash { 0% { visibility: visible; transform: scaleY(.1); } 30% { transform: none; } 99% { visibility: visible; } 100% { visibility: hidden; transform: scale(.2, 1.3); opacity: 0; } }
 @keyframes p-word { 0% { visibility: visible; opacity: 0; } 20% { transform: scale(1.7); opacity: 0; } 34% { transform: scale(.94); opacity: 1; } 40%, 82% { transform: none; opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
 @keyframes p-spark { 0%, 14% { opacity: 0; transform: rotate(var(--a)) translateX(4px); } 16% { opacity: 1; } 34% { opacity: 1; transform: rotate(var(--a)) translateX(var(--r)); } 46%, 100% { opacity: 0; transform: translateY(24px) rotate(var(--a)) translateX(calc(var(--r) * 1.1)); } }
-@keyframes turn-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes p-toss { 0% { visibility: visible; transform: scale(.3); opacity: 0; } 10% { opacity: 1; } 45%, 62% { transform: rotateY(1080deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .3, 1); } 88% { transform: translate(var(--dx), var(--dy)) rotateY(1080deg) scale(var(--to)); opacity: 1; } 99% { visibility: visible; } 100% { visibility: hidden; transform: translate(var(--dx), var(--dy)) rotateY(1080deg) scale(var(--to)); } }
+@keyframes p-seat { 0%, 87% { opacity: 0; } 88% { opacity: 1; scale: 1.25; } }

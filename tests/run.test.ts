@@ -200,7 +200,7 @@ describe('스킬은 3개까지', () => {
   })
   it('제한이 없던 때의 런은 4개 이상이어도 이어지고, 새 스킬은 하나씩 바꾼다', () => {
     const g = picking(['addCard', 'raiseRank', 'extraDamage', RARE_SKILL])
-    expect(parseSave(serialize({ ...g, settings: emptySave().settings })).run).toEqual(g.run)
+    expect(parseSave(serialize({ ...g, settings: emptySave().settings, learned: true })).run).toEqual(g.run)
     expect(go(g, { type: 'pickSkill', skill: 'changeSuit', drop: 'addCard' }).run!.skills).toHaveLength(4)
   })
 })
@@ -363,7 +363,7 @@ describe('저장', () => {
   }
   const settings = { lang: 'en', speed: 'fast', sound: false, theme: 'any' } as const
   const reload = (g: Game): Game => {
-    const data = parseSave(serialize({ ...g, settings }))
+    const data = parseSave(serialize({ ...g, settings, learned: true }))
     expect(data.settings).toEqual(settings)
     return { run: data.run, daily: data.daily!, cleared: data.cleared, records: data.records, revives: data.revives }
   }
@@ -388,14 +388,14 @@ describe('저장', () => {
     expect(go(reload(g), a)).toEqual(go(g, a))
   })
   it('읽을 수 없는 데이터면 새로 시작한다', () => {
-    const good = JSON.parse(serialize({ ...inBattle(), settings }))
+    const good = JSON.parse(serialize({ ...inBattle(), settings, learned: true }))
     for (const bad of [null, '', '{', 'null', '[]', '5', JSON.stringify({ ...good, version: SAVE_VERSION + 1 })]) {
       expect(parseSave(bad)).toEqual(emptySave())
     }
   })
   it('난이도가 없던 버전 2의 저장은 하던 런까지 옮긴다', () => {
     const now = patchBattle(inBattle(), { street: 1 })
-    const old = JSON.parse(serialize({ ...now, settings }))
+    const old = JSON.parse(serialize({ ...now, settings, learned: true }))
     old.version = 2
     asVersion4(old)
     delete old.settings.theme
@@ -403,37 +403,37 @@ describe('저장', () => {
     delete old.cleared
     delete old.run.level
     delete old.run.battle.level
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, cleared: 0, settings: settingsThen })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, cleared: 0, settings: settingsThen })
     old.run = { ...old.run, phase: 'result', won: true }
     expect(parseSave(JSON.stringify(old)).cleared).toBe(BASE_LEVEL)
-    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, daily: now.daily, cleared: 0, records: newRecords(), revives: CONFIG.revive.default, settings: settingsThen })
+    expect(parseSave(JSON.stringify({ ...old, run: null }))).toEqual({ run: null, learned: true, daily: now.daily, cleared: 0, records: newRecords(), revives: CONFIG.revive.default, settings: settingsThen })
     expect(parseSave(JSON.stringify({ ...old, version: 1 }))).toEqual(emptySave())
   })
   it('테마 선택이 없던 버전 3의 저장은 모두 그대로 두고 기본 테마로 옮긴다', () => {
     const now = { ...patchBattle(inBattle(), { street: 2 }), cleared: 3 }
-    const old = JSON.parse(serialize({ ...now, settings }))
+    const old = JSON.parse(serialize({ ...now, settings, learned: true }))
     old.version = 3
     asVersion4(old)
     delete old.settings.theme
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, theme: null, sound: true } })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, settings: { ...settings, theme: null, sound: true } })
   })
   it('버전 4의 저장은 공개된 카드와 투지를 그대로 두고 잇는다', () => {
     const now = { ...patchBattle(inBattle(), { street: 3, heat: { player: 6, ai: 4 } }), cleared: 2 }
-    const old = JSON.parse(serialize({ ...now, settings }))
+    const old = JSON.parse(serialize({ ...now, settings, learned: true }))
     old.version = 4
     asVersion4(old)
     expect(old.run.battle.street).toBe(2)
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, settings: { ...settings, sound: true } })
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...now, learned: true, settings: { ...settings, sound: true } })
   })
   it('버전 5의 저장은 부활 횟수만 기본값으로 채운다', () => {
-    const now = { ...inBattle(), cleared: 2, settings }
+    const now = { ...inBattle(), cleared: 2, settings, learned: true }
     const old = JSON.parse(serialize(now))
     old.version = 5
     delete old.revives
     expect(parseSave(JSON.stringify(old))).toEqual(now)
   })
   it('상대가 3명이던 버전 6의 저장은 지금 상대와 남은 순서를 지키고, 견줄 수 없는 최소 라운드만 비운다', () => {
-    const data = { ...inBattle(), settings }
+    const data = { ...inBattle(), settings, learned: true }
     const levels = newRecords().levels.map((l) => ({ ...l, runs: 3, wins: 2, fewestRounds: 9 }))
     const old = (run: object) => {
       const raw = JSON.parse(serialize({ ...data, records: { ...newRecords(), levels } }))
@@ -452,7 +452,7 @@ describe('저장', () => {
     expect(old({ foes: ['coward', 'ruler', 'rock'] }).run).toBeNull()
   })
   it('버전 7의 저장은 새 스킬을 쓴 횟수만 0으로 채운다', () => {
-    const now = { ...inBattle(), settings }
+    const now = { ...inBattle(), settings, learned: true }
     const old = JSON.parse(serialize(now))
     old.version = 7
     delete old.run.stats.uses.swapCard
@@ -464,14 +464,14 @@ describe('저장', () => {
     const now = inBattle()
     const parts = { power: 4, winnerHeat: 2, loserHeat: 1, suitDamage: 0, extra: 0, blocked: 0 }
     const result = { kind: 'showdown', winner: 'player', damage: 7, suit: null, survived: false, parts } as const
-    const save = { ...now, settings, run: { ...now.run!, battle: { ...now.run!.battle!, result } } }
+    const save = { ...now, settings, learned: true, run: { ...now.run!, battle: { ...now.run!.battle!, result } } }
     const old = JSON.parse(serialize(save))
     delete old.run.battle.result.parts.loserHeat
     old.run.battle.result.parts.loserHeatHalf = 1
     expect(parseSave(JSON.stringify(old)).run!.battle!.result).toEqual(result)
   })
   it('부활 횟수는 고른 대로 남고, 고를 수 없는 값이면 기본값으로 돌린다', () => {
-    const save = (revives: unknown) => parseSave(JSON.stringify({ ...JSON.parse(serialize({ ...inBattle(), settings })), revives }))
+    const save = (revives: unknown) => parseSave(JSON.stringify({ ...JSON.parse(serialize({ ...inBattle(), settings, learned: true })), revives }))
     for (const perRun of CONFIG.revive.choices.perRun) {
       for (const perDay of CONFIG.revive.choices.perDay) expect(save({ perRun, perDay }).revives).toEqual({ perRun, perDay })
     }
@@ -479,13 +479,25 @@ describe('저장', () => {
       expect(save(bad)).toMatchObject({ revives: CONFIG.revive.default, run: { phase: 'battle' } })
     }
   })
+  it('싸우는 법을 본 표시가 없는 저장은 해 본 흔적이 있을 때만 본 것으로 친다', () => {
+    const learned = (g: object) => {
+      const raw = JSON.parse(serialize({ ...emptySave(), ...g }))
+      delete raw.learned
+      return parseSave(JSON.stringify(raw)).learned
+    }
+    expect(learned({})).toBe(false)
+    expect(learned(inBattle())).toBe(true)
+    const records = emptySave().records
+    expect(learned({ records: { ...records, levels: records.levels.map((l, i) => (i ? l : { ...l, runs: 1 })) } })).toBe(true)
+    expect(parseSave(serialize({ ...emptySave(), learned: true })).learned).toBe(true)
+  })
   it('다른 파일은 저장으로 읽지 않는다', () => {
-    const good = serialize({ ...inBattle(), settings })
-    expect(readSave(good)).toEqual({ ...inBattle(), settings })
+    const good = serialize({ ...inBattle(), settings, learned: true })
+    expect(readSave(good)).toEqual({ ...inBattle(), settings, learned: true })
     for (const bad of ['', 'hello', '{}', '[1]', '{"version":99}']) expect(readSave(bad)).toBeNull()
   })
   it('기록만 망가졌으면 기록만 버린다', () => {
-    const good = JSON.parse(serialize({ ...inBattle(), cleared: 3, settings }))
+    const good = JSON.parse(serialize({ ...inBattle(), cleared: 3, settings, learned: true }))
     for (const records of [null, {}, { ...newRecords(), topDamage: -1 }, { ...newRecords(), levels: [] }]) {
       expect(parseSave(JSON.stringify({ ...good, records }))).toMatchObject({ cleared: 3, records: newRecords(), run: good.run })
     }
@@ -497,7 +509,7 @@ describe('저장', () => {
     }
   })
   it('런만 망가졌으면 런만 버린다', () => {
-    const good = JSON.parse(serialize({ ...inBattle(), settings }))
+    const good = JSON.parse(serialize({ ...inBattle(), settings, learned: true }))
     expect(parseSave(JSON.stringify(good)).run).not.toBeNull()
     const breaks: ((run: Record<string, any>) => void)[] = [
       (r) => (r.battle = null), (r) => (r.level = 6), (r) => delete r.battle.level, (r) => (r.battle.hp.player = 'x'), (r) => (r.battle.heat.ai = 99),

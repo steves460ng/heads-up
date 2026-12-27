@@ -158,7 +158,6 @@ export interface Strings {
     used: string
     /** 라운드에서 먼저 행동하는 쪽과 나중에 행동하는 쪽 */
     first: string
-    second: string
     foeFirst: string
     /** 내가 선공일 때 */
     askFirst: string
@@ -170,6 +169,8 @@ export interface Strings {
     burn: (n: number) => string
     fold: string
     foldDetail: (damage: number) => string
+    /** 후퇴하면 체력이 다할 때 버튼에 적는다 */
+    foldDown: string
     /** 방해받아 후퇴할 수 없을 때 */
     foldHeld: string
     foeThinking: string
@@ -288,6 +289,7 @@ export interface Strings {
     importBad: string
     howTo: string
     howToLines: (maxBurn: number) => readonly string[]
+    howToMore: string
     reset: string
     resetAsk: string
     resetYes: string

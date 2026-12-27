@@ -174,8 +174,8 @@ export const CONFIG = {
   bigHit: 20,
   /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지, ponder는 선공인 상대가 새 카드를 보고 고민하는 시간이다. */
   speeds: {
-    normal: { skill: 700, mine: 1500, ponder: 900, open: 600, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
-    fast: { skill: 300, mine: 600, ponder: 400, open: 250, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
+    normal: { toss: 1200, settle: 1700, skill: 700, mine: 1500, ponder: 900, open: 600, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
+    fast: { toss: 480, settle: 680, skill: 300, mine: 600, ponder: 400, open: 250, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
   },
 } as const
 

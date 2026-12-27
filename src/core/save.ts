@@ -31,11 +31,14 @@ export interface SaveData {
   records: Records
   revives: ReviveLimits
   settings: Settings
+  /** 싸우는 법을 보았는지. 처음 하는 사람에게 첫 전투 전에 한 번 보여 준다 */
+  learned: boolean
 }
 
 export const emptySave = (): SaveData => ({
   run: null, daily: null, cleared: 0, records: newRecords(), revives: CONFIG.revive.default,
   settings: { lang: null, speed: 'normal', sound: true, theme: null },
+  learned: false,
 })
 
 export const serialize = (data: SaveData) => JSON.stringify({ version: SAVE_VERSION, ...data })
@@ -152,17 +155,30 @@ export function readSave(text: string | null): SaveData | null {
   raw = addFirst(renameLoserHeat(upgrade(raw)))
   if (!isObject(raw) || raw.version !== SAVE_VERSION) return null
   const fresh = emptySave()
+  const run = isRun(raw.run) ? raw.run : null
+  const records = isRecords(raw.records) ? raw.records : fresh.records
   return {
-    run: isRun(raw.run) ? raw.run : null,
+    run,
     daily: isDaily(raw.daily) ? raw.daily : null,
     cleared: isCleared(raw.cleared) ? raw.cleared : 0,
-    records: isRecords(raw.records) ? raw.records : fresh.records,
+    records,
     revives: isRevives(raw.revives) ? raw.revives : fresh.revives,
     settings: isSettings(raw.settings) ? raw.settings : fresh.settings,
+    // 이 값이 없던 때의 저장이면, 해 본 흔적이 있는지로 정한다.
+    learned: isBool(raw.learned) ? raw.learned === true : (run !== null && (run.battle !== null || run.stage > 0)) || records.levels.some((l) => l.runs > 0),
   }
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** 저장된 글 그대로. 다른 탭이 저장했는지 견주는 데 쓴다. */
+export function rawSave(getStorage: () => Storage): string | null {
+  try {
+    return getStorage().getItem(SAVE_KEY)
+  } catch {
+    return null
+  }
+}
 
 /** 저장소를 쓸 수 없는 브라우저에서도 게임은 계속된다. */
 export function loadSave(getStorage: () => Storage): SaveData {
