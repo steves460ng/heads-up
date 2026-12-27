@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 시안 B: 카드 뒤에서 노려보는 상대 -->
+  <defs>
+    <radialGradient id="bg" cy=".42" r=".7"><stop stop-color="#ffb03f"/><stop offset=".5" stop-color="#ec6420"/><stop offset="1" stop-color="#8f2417"/></radialGradient>
+    <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#ffe3a0"/><stop offset=".5" stop-color="#c98a3a"/><stop offset="1" stop-color="#efbf68"/></linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h512v512H0Z"/>
+  <path fill="#ffd070" opacity=".35" d="M0 150 110 190 40 250 0 240ZM512 130 410 190 480 240 512 230ZM90 0 150 80 170 0ZM420 0 366 76 340 0Z"/>
+  <!-- 두건 -->
+  <path fill="#120c1c" d="M262 14C356 40 424 130 428 262c40 36 76 90 84 170v80H0v-80c8-80 44-134 84-170C88 130 160 48 262 14Z"/>
+  <path fill="#4b2a63" d="M260 36c84 28 142 112 146 236 40 36 74 84 84 160v80H22v-80c10-76 44-124 84-160C110 148 172 66 260 36Z"/>
+  <path fill="#7a4390" d="M260 36C172 66 110 148 106 272c-40 36-74 84-84 160v30c30-80 72-124 116-160C126 190 176 90 260 36Z"/>
+  <path fill="#2c1840" d="M406 272c40 36 74 84 84 160v80h-90c10-90-4-160-30-210 6-90-30-180-86-248 70 38 118 112 122 218Z"/>
+  <path fill="#0e0916" d="M256 98c74 34 114 104 110 206l-20 90H166l-20-90C142 202 182 132 256 98Z"/>
+  <!-- 눈 -->
+  <path fill="#ff8a1f" d="M150 214 246 258c-6 36-34 50-60 42-24-8-38-40-36-86ZM362 214 266 258c6 36 34 50 60 42 24-8 38-40 36-86Z"/>
+  <path fill="#ffe27a" d="M163 234 236 266c-6 22-26 30-45 24-16-6-27-26-28-56ZM349 234 276 266c6 22 26 30 45 24 16-6 27-26 28-56Z"/>
+  <path fill="#120c1c" d="m204 252 16 7c2 14-2 24-9 30-8-8-10-22-7-37ZM308 252l-16 7c-2 14 2 24 9 30 8-8 10-22 7-37Z"/>
+  <!-- 카드 -->
+  <g transform="rotate(-5 256 420)">
+    <rect x="118" y="318" width="276" height="300" rx="34" fill="#120c1c"/>
+    <rect x="130" y="330" width="252" height="280" rx="25" fill="url(#gold)"/>
+    <rect x="154" y="354" width="204" height="260" rx="12" fill="#17475a"/>
+    <path fill="#23697a" d="M154 460 256 366l102 94v154H154Z"/>
+    <path d="M260 372c6 26 46 44 46 86a48 48 0 0 1-96 0c0-20 14-32 20-52 10 8 14 16 14 26 12-16 18-34 16-60Z" fill="#ff962e" stroke="#120c1c" stroke-width="12" stroke-linejoin="round" paint-order="stroke"/>
+    <path d="M258 430c4 14 20 20 20 38a20 20 0 0 1-40 0c0-16 16-22 20-38Z" fill="#fff3c4"/>
+  </g>
+  <!-- 장갑 -->
+  <g stroke="#120c1c" stroke-width="12" stroke-linejoin="round" paint-order="stroke" fill="#f0dcc0">
+    <path d="M84 512V430c0-18 14-26 28-24l52 4c30 4 30 42 0 44 26 4 26 38-2 40 14 4 18 12 16 18Z"/>
+    <path d="M428 512V412c0-18-14-26-28-24l-52 6c-30 4-28 42 2 44-26 4-24 38 4 38-22 4-22 34-6 36Z"/>
+  </g>
+  <path fill="#bd9a80" d="M84 512V452c12 22 34 36 60 40l14 20ZM428 512v-70c-12 24-32 40-58 44l-10 26Z"/>
+</svg>

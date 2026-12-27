@@ -13,3 +13,5 @@
 `readme/`의 그림과 저장소 `README.md`의 일람표는 `source/readme.ts`가 게임의 수치, 문구, 카드 그림, 아이콘에서 만든다. 그림을 찍을 때 Playwright와 Chromium을 쓴다. 족보 위력, 스킬, 테마, 카드 그림을 바꾸면 저장소 맨 위에서 `node docs/art/source/readme.ts`를 다시 실행한다.
 
 `source/painted/`는 네 테마의 배경, 카드, 초상을 굽는 코드다. `npm run dev`를 켜 두고 `node docs/art/source/painted/bake.mjs 'theme=sf'`처럼 테마를 골라 실행한다. 인물의 몸짓은 같은 폴더의 `rig.html`에서 본다.
+
+`icon-concepts/`에는 앱 아이콘을 새로 그리려고 만든 시안 3가지(A, B, C)가 있다. 아직 고르지 않았고 게임에는 쓰지 않는다. `node docs/art/icon-concepts/sheet.mjs`로 비교표를 다시 만든다.
