@@ -460,7 +460,6 @@ interface Receipt {
 export function receiptOf(b: Battle, text: Strings): Receipt {
   const t = text.round
   const r = b.result!
-  const half = (n: number) => Math.ceil(n / CONFIG.retreat.heatDivisor)
   switch (r.kind) {
     case 'tie':
       return { title: t.tie, good: false, lines: [], total: null, note: t.noDamage }
@@ -478,7 +477,7 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
       const mine = r.loser === 'player'
       const heat = b.heat[otherSide(r.loser)]
       const lines: Receipt['lines'] = [
-        [t.foldBase, `${CONFIG.retreat.base[b.street]}`], [mine ? t.foeHeatHalf : t.myHeatHalf, `+${half(heat)}`],
+        [t.foldBase, `${CONFIG.retreat.base[b.street]}`], [mine ? t.foeHeatFold : t.myHeatFold, `+${Math.ceil(heat / CONFIG.retreat.heatDivisor)}`],
       ]
       if (!mine && b.skills.includes('foldBonus')) lines.push([text.skills.foldBonus.name, `+${CONFIG.autoSkills.foldBonus.amount}`])
       return {
@@ -495,7 +494,7 @@ export function receiptOf(b: Battle, text: Strings): Receipt {
       const lines: Receipt['lines'] = [
         [t.power, `${r.parts.power}`],
         [won ? t.myHeat : t.foeHeat, `+${r.parts.winnerHeat}`],
-        [won ? t.foeHeatHalf : t.myHeatHalf, `+${r.parts.loserHeatHalf}`],
+        [won ? t.foeHeatLost : t.myHeatLost, `+${r.parts.loserHeat}`],
       ]
       if (r.parts.suitDamage) lines.push([t.suitPower(text.suits.damage.name), `+${r.parts.suitDamage}`])
       if (r.parts.extra) lines.push([text.skills.extraDamage.name, `+${r.parts.extra}`])

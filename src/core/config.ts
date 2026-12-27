@@ -11,11 +11,11 @@ const LATE = ['rock', 'ambusher', 'fickle', 'avenger', 'mimic'] as const
 export const CONFIG = {
   player: { maxHp: 50 },
   energy: { start: 2, perRound: 1, max: 5 },
-  heat: { max: 9, maxBurn: 3, loserDivisor: 2 },
+  heat: { max: 9, maxBurn: 3 },
   /** 고르는 차례(street)마다 공개된 가운데 카드 수. street는 0부터 세고, 0은 아직 한 장도 없을 때다. */
   streets: [0, 3, 4, 5],
   /** base는 선택하는 차례(street)마다의 기본 피해. 프리플롭에 접으면 덜 아프다. */
-  retreat: { base: [2, 4, 4, 4], heatDivisor: 2 },
+  retreat: { base: [2, 4, 4, 4], heatDivisor: 4 },
 
   /** 선후공 시험판에서 선공이 받는 보상. heat만큼 투지가 쌓인 채로 시작하고, 플레이어면 마나를 energy만큼 더 얻는다. */
   lead: { heat: 0, energy: 0 },
@@ -68,11 +68,11 @@ export const CONFIG = {
 
   /** 만나는 순서. 단계마다 pool에서 한 명이 나오고, 한 런에 같은 상대가 두 번 나오지 않는다. */
   stages: [
-    { hp: 22, pool: EARLY },
-    { hp: 28, pool: EARLY },
-    { hp: 33, pool: LATE },
-    { hp: 43, pool: LATE },
-    { hp: 54, pool: ['ruler'] },
+    { hp: 20, pool: EARLY },
+    { hp: 26, pool: EARLY },
+    { hp: 31, pool: LATE },
+    { hp: 41, pool: LATE },
+    { hp: 52, pool: ['ruler'] },
   ],
 
   /**
@@ -83,9 +83,9 @@ export const CONFIG = {
   levels: [
     { foeHp: -8, sense: -50 },
     { foeHp: 0, sense: 0 },
-    { foeHp: 3, sense: 20 },
-    { foeHp: 5, sense: 40 },
-    { foeHp: 12, sense: 60 },
+    { foeHp: 4, sense: 20 },
+    { foeHp: 7, sense: 40 },
+    { foeHp: 13, sense: 60 },
   ],
 
   /** rest: 이긴 뒤 새 스킬 대신 쉬면 더 회복하는 체력 */

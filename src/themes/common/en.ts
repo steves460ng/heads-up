@@ -1,3 +1,4 @@
+import { CONFIG } from '../../core/config.ts'
 import type { Strings } from '../types.ts'
 import type { Own } from './own.ts'
 
@@ -137,8 +138,10 @@ export function enStrings(own: Own): Strings {
       power: 'Hand',
       myHeat: `My ${heat}`,
       foeHeat: `Foe's ${heat}`,
-      myHeatHalf: `Half of my reckless ${heat}`,
-      foeHeatHalf: `Half of foe's reckless ${heat}`,
+      myHeatLost: `My reckless ${heat}`,
+      foeHeatLost: `Foe's reckless ${heat}`,
+      myHeatFold: `1/${CONFIG.retreat.heatDivisor} of my ${heat}`,
+      foeHeatFold: `1/${CONFIG.retreat.heatDivisor} of foe's ${heat}`,
       foldBase: 'Retreat',
       caughtBase: 'Caught',
       suitPower: (suit) => `${suit} power`,
@@ -217,7 +220,7 @@ export function enStrings(own: Own): Strings {
       howTo: 'How to fight',
       howToLines: (max) => [
         `Burn 0 to ${max} ${heat} before any table cards come out, then again after each reveal of 3, 1 and 1 cards.`,
-        `A win deals hand power + your ${heat} + half of your foe's ${heat}.`,
+        `A win deals hand power + all the ${heat} you both burned.`,
         `The more ${heat} you burn, the harder you are hit when you lose.`,
         'If the hand looks lost, retreat. It hurts less before any table cards come out.',
       ],

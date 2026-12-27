@@ -1,3 +1,4 @@
+import { CONFIG } from '../../core/config.ts'
 import type { Strings } from '../types.ts'
 import type { Own } from './own.ts'
 import { eulReul, eunNeun, euroRo, iGa } from './josa.ts'
@@ -141,8 +142,10 @@ export function koStrings(own: Own): Strings {
       power: '족보',
       myHeat: `내 ${heat}`,
       foeHeat: `상대 ${heat}`,
-      myHeatHalf: `무모한 내 ${heat}의 절반`,
-      foeHeatHalf: `무모한 상대 ${heat}의 절반`,
+      myHeatLost: `무모한 내 ${heat}`,
+      foeHeatLost: `무모한 상대 ${heat}`,
+      myHeatFold: `내 ${heat}의 1/${CONFIG.retreat.heatDivisor}`,
+      foeHeatFold: `상대 ${heat}의 1/${CONFIG.retreat.heatDivisor}`,
       foldBase: '후퇴',
       caughtBase: '발각',
       suitPower: (suit) => `${suit}의 힘`,
@@ -220,7 +223,7 @@ export function koStrings(own: Own): Strings {
       howTo: '싸우는 법',
       howToLines: (max) => [
         `가운데 카드가 나오기 전에 한 번, 3장, 1장, 1장 나올 때마다 한 번씩 ${eulReul(heat)} 0~${max} 불태운다.`,
-        `이기면 족보 위력 + 내 ${heat} + 상대 ${heat}의 절반만큼 피해를 준다.`,
+        `이기면 족보 위력 + 두 사람이 태운 ${heat}만큼 피해를 준다.`,
         `${eulReul(heat)} 많이 불태우면 졌을 때 더 아프게 맞는다.`,
         '질 것 같으면 후퇴한다. 가운데 카드가 나오기 전에 물러나면 덜 아프다.',
       ],

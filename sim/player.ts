@@ -89,8 +89,8 @@ function handAfter(b: Battle, use: Exclude<SkillUse, { skill: 'peekCard' | 'swap
 function handWorth(b: Battle, hand: Card[], rng: Rng, samples = SAMPLES): number {
   const est = estimate(hand, revealedBoard(b), samples, rng)
   const suit = matchedSuit(hand)
-  const win = est.winPower + b.heat.player + Math.ceil(b.heat.ai / 2) + (suit ? SUIT_WORTH[suit] : 0)
-  const lose = est.losePower + b.heat.ai + Math.ceil(b.heat.player / 2)
+  const win = est.winPower + b.heat.player + b.heat.ai + (suit ? SUIT_WORTH[suit] : 0)
+  const lose = est.losePower + b.heat.ai + b.heat.player
   return (est.win * win - (1000 - est.win) * lose) / 1000
 }
 

@@ -110,6 +110,16 @@ function addSkills(raw: Obj): Obj {
   return { ...raw, version: 8, run: { ...run, stats: { ...run.stats, uses: { ...noUses(), ...run.stats.uses } } } }
 }
 
+/** 진 쪽 투지의 절반만 더하던 때의 이름을 바꾼다. 결과 화면에서 저장한 런도 이어진다. */
+function renameLoserHeat(raw: Obj): Obj {
+  const { run } = raw
+  const battle = isObject(run) && isObject(run.battle) ? run.battle : null
+  const result = battle && isObject(battle.result) ? battle.result : null
+  if (!result || !isObject(result.parts) || !('loserHeatHalf' in result.parts)) return raw
+  const { loserHeatHalf, ...parts } = result.parts
+  return { ...raw, run: { ...(run as Obj), battle: { ...battle, result: { ...result, parts: { ...parts, loserHeat: loserHeatHalf } } } } }
+}
+
 function upgrade(raw: Obj): Obj {
   if (raw.version === 2) raw = addLevel(raw)
   if (raw.version === 3) raw = addTheme(raw)
@@ -132,7 +142,7 @@ export function readSave(text: string | null): SaveData | null {
     return null
   }
   if (!isObject(raw)) return null
-  raw = upgrade(raw)
+  raw = renameLoserHeat(upgrade(raw))
   if (!isObject(raw) || raw.version !== SAVE_VERSION) return null
   const fresh = emptySave()
   return {
@@ -218,7 +228,7 @@ const RESULT_CHECKS: Record<string, Check> = {
     suit: nullable(suit),
     survived: isBool,
     parts: shape({
-      power: int(0), winnerHeat: int(0), loserHeatHalf: int(0), suitDamage: int(0), extra: int(0), blocked: int(0),
+      power: int(0), winnerHeat: int(0), loserHeat: int(0), suitDamage: int(0), extra: int(0), blocked: int(0),
     }),
   }),
 }

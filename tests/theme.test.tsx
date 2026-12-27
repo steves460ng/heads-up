@@ -48,7 +48,7 @@ const results: RoundResult[] = [
   ...(['player', 'ai'] as const).flatMap((winner) =>
     [null, ...SUITS].map((suit): RoundResult => ({
       kind: 'showdown', winner, suit, damage: 9, survived: false,
-      parts: { power: 4, winnerHeat: 1, loserHeatHalf: 1, suitDamage: suit === 'damage' ? 3 : 0, extra: 4, blocked: 3 },
+      parts: { power: 4, winnerHeat: 1, loserHeat: 1, suitDamage: suit === 'damage' ? 3 : 0, extra: 4, blocked: 3 },
     })),
   ),
 ]

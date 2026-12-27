@@ -170,10 +170,9 @@ export function usualBurn({ foeChoices, memory, board }: HabitView): number {
 
 /** 계속했을 때의 예상 이득(피해량 기준, 음수면 손해). */
 function valueOfStaying(view: AiView, est: Estimate, win: number): number {
-  const { loserDivisor } = CONFIG.heat
   const suitDamage = matchedSuit(view.hand) === 'damage' ? CONFIG.suitEffect.damage : 0
-  let gain = est.winPower + view.myHeat + Math.ceil(view.foeHeat / loserDivisor) + suitDamage
-  let loss = est.losePower + view.foeHeat + Math.ceil(view.myHeat / loserDivisor)
+  let gain = est.winPower + view.myHeat + view.foeHeat + suitDamage
+  let loss = est.losePower + view.foeHeat + view.myHeat
   if (gain >= view.foeHp) gain += CONFIG.ai.lethalWeight
   if (loss >= view.myHp) loss += CONFIG.ai.lethalWeight
   return Math.round((win * gain - (1000 - win) * loss) / 1000)

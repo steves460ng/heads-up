@@ -191,8 +191,12 @@ export interface Strings {
     power: string
     myHeat: string
     foeHeat: string
-    myHeatHalf: string
-    foeHeatHalf: string
+    /** 진 쪽이 태워 자기에게 돌아온 투지 */
+    myHeatLost: string
+    foeHeatLost: string
+    /** 후퇴할 때 맞는 상대 투지의 일부 */
+    myHeatFold: string
+    foeHeatFold: string
     foldBase: string
     caughtBase: string
     suitPower: (suit: string) => string

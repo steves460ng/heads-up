@@ -61,21 +61,21 @@ describe('라운드', () => {
 })
 
 describe('피해', () => {
-  it('예시: 스트레이트 10 + 투지 5 + 상대 투지 6의 절반 3 + 문양 3 = 21', () => {
+  it('예시: 스트레이트 10 + 투지 5 + 상대 투지 6 + 문양 3 = 24', () => {
     const parts = damageParts(10, cards('Kd 7d 9x'), 5, 6)
-    expect(parts).toEqual({ power: 10, winnerHeat: 5, loserHeatHalf: 3, suitDamage: 3, extra: 0, blocked: 0 })
-    expect(totalDamage(parts)).toBe(21)
+    expect(parts).toEqual({ power: 10, winnerHeat: 5, loserHeat: 6, suitDamage: 3, extra: 0, blocked: 0 })
+    expect(totalDamage(parts)).toBe(24)
   })
-  it('진 쪽 투지의 절반은 올림', () => {
-    expect([0, 1, 2, 5, 9].map((h) => damageParts(2, [], 0, h).loserHeatHalf)).toEqual([0, 1, 1, 3, 5])
+  it('진 쪽이 태운 투지도 모두 피해가 된다', () => {
+    expect([0, 1, 2, 5, 9].map((h) => damageParts(2, [], 0, h).loserHeat)).toEqual([0, 1, 2, 5, 9])
   })
-  it('후퇴 피해 = 4 + 올림(상대 투지 / 2)', () => {
-    expect([0, 1, 2, 3, 9].map((heat) => foldDamage(heat, 1))).toEqual([4, 5, 5, 6, 9])
+  it('후퇴 피해 = 4 + 올림(상대 투지 / 4)', () => {
+    expect([0, 1, 2, 3, 9].map((heat) => foldDamage(heat, 1))).toEqual([4, 5, 5, 5, 7])
   })
   it('후퇴 피해는 이번 선택 전까지 쌓인 투지로 계산한다', () => {
     const b = resolve(battle({ street: 2, heat: { player: 2, ai: 3 } }), { player: FOLD, ai: burn(3) })
-    expect(b.result).toEqual({ kind: 'fold', loser: 'player', damage: 6, survived: false })
-    expect(b.hp).toEqual({ player: 44, ai: 30 })
+    expect(b.result).toEqual({ kind: 'fold', loser: 'player', damage: 5, survived: false })
+    expect(b.hp).toEqual({ player: 45, ai: 30 })
   })
   it('둘 다 후퇴하면 피해가 없다', () => {
     const b = resolve(battle({ street: 3, heat: { player: 9, ai: 9 } }), { player: FOLD, ai: FOLD })
@@ -84,8 +84,8 @@ describe('피해', () => {
   })
   it('패를 공개하면 진 쪽이 다친다', () => {
     const won = showdown('Kx 3r', 'Qh 3x', { heat: { player: 2, ai: 3 } })
-    expect(won.result).toMatchObject({ kind: 'showdown', winner: 'player', damage: 4 + 2 + 2 })
-    expect(won.hp).toEqual({ player: 50, ai: 22 })
+    expect(won.result).toMatchObject({ kind: 'showdown', winner: 'player', damage: 4 + 2 + 3 })
+    expect(won.hp).toEqual({ player: 50, ai: 21 })
     expect(showdown('Qh 3x', 'Kx 3r').hp).toEqual({ player: 46, ai: 30 })
   })
   it('마지막 공개에서 불태운 투지도 피해에 들어간다', () => {
@@ -106,7 +106,7 @@ describe('피해', () => {
   it('지금 이기면 줄 피해', () => {
     const b = battle({ board: cards('Tr Jx Qh 4r 2h'), street: 2, heat: { player: 2, ai: 4 },
       hands: { player: cards('Kd 7d'), ai: cards('3h 3x') } })
-    expect(damageIfWin(b, 'player')).toBe(9)
+    expect(damageIfWin(b, 'player')).toBe(11)
   })
 })
 
@@ -266,7 +266,7 @@ describe('자동 스킬', () => {
     expect(lose(4)).toMatchObject({ hp: { player: 1 }, result: { damage: 3 } })
     expect(lose(3)).toMatchObject({ hp: { player: 0 }, result: { damage: 3 } })
     const heavy = showdown('Qh 3x', 'Kx 3r', { skills: ['reduceDamage'], heat: { player: 6, ai: 9 } })
-    expect(heavy.result).toMatchObject({ damage: 11, parts: { blocked: 5 } })
+    expect(heavy.result).toMatchObject({ damage: 13, parts: { blocked: 6 } })
     expect(showdown('Kx 3r', 'Qh 3x', { skills: ['reduceDamage'] }).result).toMatchObject({ damage: 4, parts: { blocked: 0 } })
   })
   it('상대가 후퇴하면 피해를 더하고, 내가 후퇴하거나 둘 다 후퇴하면 더하지 않는다', () => {
@@ -435,7 +435,7 @@ describe('AI', () => {
   })
   it('후퇴하면 쓰러지는 때에는 후퇴하지 않는다', () => {
     for (let i = 0; i < 200; i++) {
-      const view = { ...aiView(battle({ street: 1 }, { seed: i })), foeHeat: 9, myHp: 9 }
+      const view = { ...aiView(battle({ street: 1 }, { seed: i })), foeHeat: 9, myHp: 7 }
       expect(decide(view, PERSONALITIES[OPPONENTS[i % 10]!], i, i).type).toBe('burn')
     }
   })

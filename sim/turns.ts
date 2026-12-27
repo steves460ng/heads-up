@@ -10,10 +10,12 @@ import { playerAction } from './player.ts'
 const GAMES = Number(process.argv[2] ?? 2000)
 const ONLY = process.argv[3]
 const ROUNDS = 8
+let SEED = 7
 /** node sim/turns.ts 2000 all weight=1000 처럼 실험하는 동안만 읽기 수치를 바꾼다. */
 for (const arg of process.argv.slice(4)) {
   const [key, value] = arg.split('=')
-  Object.assign(CONFIG.ai.tell, { [key!]: Number(value) })
+  if (key === 'seed') SEED = Number(value)
+  else Object.assign(CONFIG.ai.tell, { [key!]: Number(value) })
 }
 const NEUTRAL: Personality = { bluff: 20, aggression: 50, retreatAt: 100, fear: 18 }
 const PLANS: Record<string, Personality> = {
@@ -54,7 +56,7 @@ function measure(me: Personality, foe: Personality, seed: number) {
 
 const pct = (n: number, all: number) => `${((n / all) * 100).toFixed(0)}%`.padStart(4)
 function line(name: string, me: Personality, foe: Personality) {
-  const seats = measure(me, foe, 7)
+  const seats = measure(me, foe, SEED)
   const cells = (['player', 'ai'] as const).map((seat) => {
     const t = seats[seat]
     const mean = t.sum / t.n
@@ -64,9 +66,17 @@ function line(name: string, me: Personality, foe: Personality) {
   console.log(`  ${name.padEnd(9)} ${cells.join(' | ')}`)
 }
 
-if (ONLY === 'foes') {
-  console.log('[압박 작전으로 상대마다]')
-  for (const foe of OPPONENTS) line(foe, PLANS.pressure!, PERSONALITIES[foe])
+if (ONLY === 'plans') {
+  // node sim/turns.ts 400 plans seed=8: 상대마다 어느 작전이 가장 잘 통하는지. 두 자리를 합친 라운드당 순이익이다.
+  const names = ['neutral', 'bluff', 'honest', 'stubborn', 'pressure', 'careful']
+  console.log(''.padEnd(9), ...names.map((name) => name.padStart(8)), ' 가장 좋은 작전')
+  for (const foe of OPPONENTS) {
+    const gains = names.map((name) => {
+      const { player, ai } = measure(PLANS[name]!, PERSONALITIES[foe], SEED)
+      return (player.sum + ai.sum) / (player.n + ai.n)
+    })
+    console.log(foe.padEnd(9), ...gains.map((gain) => gain.toFixed(2).padStart(8)), ` ${names[gains.indexOf(Math.max(...gains))]}`)
+  }
 } else {
   console.log(`[보통 상대, ${JSON.stringify(CONFIG.ai.tell)}]`)
   for (const [name, plan] of Object.entries(PLANS)) if (!ONLY || ONLY === 'all' || ONLY === name) line(name, plan, NEUTRAL)

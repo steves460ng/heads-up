@@ -4,7 +4,8 @@ import { CONFIG } from './config.ts'
 export interface DamageParts {
   power: number
   winnerHeat: number
-  loserHeatHalf: number
+  /** 진 쪽이 태운 투지도 모두 자기에게 돌아온다 */
+  loserHeat: number
   suitDamage: number
   /** 이긴 쪽 자동 스킬이 더한 피해 */
   extra: number
@@ -13,7 +14,7 @@ export interface DamageParts {
 }
 
 export const totalDamage = (p: DamageParts) =>
-  Math.max(0, p.power + p.winnerHeat + p.loserHeatHalf + p.suitDamage + p.extra - p.blocked)
+  Math.max(0, p.power + p.winnerHeat + p.loserHeat + p.suitDamage + p.extra - p.blocked)
 
 /** 손에서 두 장 이상 모인 문양. 손은 최대 3장이라 많아야 하나다. */
 export function matchedSuit(hand: readonly Card[]): Suit | null {
@@ -24,7 +25,7 @@ export function damageParts(power: number, winnerHand: readonly Card[], winnerHe
   return {
     power,
     winnerHeat,
-    loserHeatHalf: Math.ceil(loserHeat / CONFIG.heat.loserDivisor),
+    loserHeat,
     suitDamage: matchedSuit(winnerHand) === 'damage' ? CONFIG.suitEffect.damage : 0,
     extra,
     blocked: 0,

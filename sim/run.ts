@@ -1,5 +1,6 @@
 /**
- * AI끼리 싸우게 해 균형을 본다. 사용법: npm run sim -- [전투 수] [시드]
+ * AI끼리 싸우게 해 균형을 본다. 사용법: npm run sim -- [전투 수] [시드] [turns] [runs]
+ * turns면 선후공 시험판으로, runs면 난이도별 런만 돌린다.
  * 서로 독립인 실험을 CPU 수만큼 나눠 돌린다. 시드가 실험마다 정해져 있어 순서와 상관없이 결과가 같다.
  */
 import { availableParallelism } from 'node:os'
@@ -16,7 +17,8 @@ import { maybeUseSkill, playerAction } from './player.ts'
 const BATTLES = Number(process.argv[2] ?? 1000)
 const SEED = Number(process.argv[3] ?? 1)
 /** 'turns'면 선후공 시험판으로 돌린다. 첫 라운드의 선공은 반반이다. */
-const TURNS = process.argv[4] === 'turns'
+const TURNS = process.argv.includes('turns')
+const RUNS_ONLY = process.argv.includes('runs')
 const coin = (rng: Rng): Side => (rng.chance(50) ? 'player' : 'ai')
 const RUNS = BATTLES
 /** 스킬끼리는 차이가 작아서 더 많이 싸운다. */
@@ -219,7 +221,7 @@ for (const level of PRESS_LEVELS) JOBS[`runpress:${level}`] = () => fullRuns(fal
 
 async function runAll(): Promise<Record<string, unknown>> {
   // 오래 걸리는 런을 먼저 돌려야 마지막에 CPU가 놀지 않는다.
-  const queue = Object.keys(JOBS).sort((a, b) => Number(/^r/.test(b)) - Number(/^r/.test(a)))
+  const queue = Object.keys(JOBS).filter((name) => !RUNS_ONLY || /^r/.test(name)).sort((a, b) => Number(/^r/.test(b)) - Number(/^r/.test(a)))
   const results: Record<string, unknown> = {}
   const runWorker = () =>
     new Promise<void>((done, fail) => {
@@ -256,28 +258,30 @@ if (import.meta.main && isMainThread) {
 
   console.log(`전투 ${BATTLES}번씩, 시드 ${SEED}. 승률의 95% 오차는 약 ${error(BATTLES)}\n`)
 
-  console.log('[체력 50 대 50, 같은 성격, 스킬 없음]')
-  const base = tally('base')
-  row('평균 라운드 수', avg(base))
-  row('후퇴로 끝난 라운드', pct(base.folds, base.rounds))
-  row('비긴 라운드', pct(base.ties, base.rounds))
+  if (!RUNS_ONLY) {
+    console.log('[체력 50 대 50, 같은 성격, 스킬 없음]')
+    const base = tally('base')
+    row('평균 라운드 수', avg(base))
+    row('후퇴로 끝난 라운드', pct(base.folds, base.rounds))
+    row('비긴 라운드', pct(base.ties, base.rounds))
 
-  console.log('\n[스킬별 승률, 체력 50 대 50, 같은 성격, ' + SKILL_BATTLES + '번씩, 오차 약 ' + error(SKILL_BATTLES) + ']')
-  row('스킬 없음   ', pct(base.wins, base.battles))
-  for (const skill of SKILLS) {
-    const t = tally(`skill:${skill}`)
-    row(skill.padEnd(12), pct(t.wins, t.battles), `라운드 ${avg(t)}`,
-      ...(skill in CONFIG.skills ? [`사용 ${pct(t.skillUses, t.rounds)}`] : []),
-      ...(skill === 'addCard' ? [`사용 중 발각 ${pct(t.caught, t.skillUses)}`] : []))
-  }
+    console.log('\n[스킬별 승률, 체력 50 대 50, 같은 성격, ' + SKILL_BATTLES + '번씩, 오차 약 ' + error(SKILL_BATTLES) + ']')
+    row('스킬 없음   ', pct(base.wins, base.battles))
+    for (const skill of SKILLS) {
+      const t = tally(`skill:${skill}`)
+      row(skill.padEnd(12), pct(t.wins, t.battles), `라운드 ${avg(t)}`,
+        ...(skill in CONFIG.skills ? [`사용 ${pct(t.skillUses, t.rounds)}`] : []),
+        ...(skill === 'addCard' ? [`사용 중 발각 ${pct(t.caught, t.skillUses)}`] : []))
+    }
 
-  console.log('\n[성격별 플레이어 승률, 체력 50 대 50, 스킬 없음. 열은 플레이어의 작전]')
-  row(''.padEnd(9), ...PLAN_NAMES.map((p) => p.padStart(8)), '| 상대 후퇴', '약한 패 투지', '강한 패 투지')
-  for (const foe of OPPONENTS) {
-    const n = tally(`foe:${foe}:neutral`)
-    const heat = (g: Tally['weak']) => (g.n ? (g.heat / g.n).toFixed(1) : '-').padStart(8)
-    row(foe.padEnd(9), ...PLAN_NAMES.map((p) => pct(tally(`foe:${foe}:${p}`).wins, BATTLES).padStart(8)),
-      `| ${pct(n.foeFolds, n.rounds).padStart(6)}`, heat(n.weak), heat(n.strong))
+    console.log('\n[성격별 플레이어 승률, 체력 50 대 50, 스킬 없음. 열은 플레이어의 작전]')
+    row(''.padEnd(9), ...PLAN_NAMES.map((p) => p.padStart(8)), '| 상대 후퇴', '약한 패 투지', '강한 패 투지')
+    for (const foe of OPPONENTS) {
+      const n = tally(`foe:${foe}:neutral`)
+      const heat = (g: Tally['weak']) => (g.n ? (g.heat / g.n).toFixed(1) : '-').padStart(8)
+      row(foe.padEnd(9), ...PLAN_NAMES.map((p) => pct(tally(`foe:${foe}:${p}`).wins, BATTLES).padStart(8)),
+        `| ${pct(n.foeFolds, n.rounds).padStart(6)}`, heat(n.weak), heat(n.strong))
+    }
   }
 
   console.log(`\n[런, 난이도 ${BASE_LEVEL}, 상대 ${STAGES.length}명, 스킬은 무작위로 고름, 오차 약 ${error(RUNS)}]`)
