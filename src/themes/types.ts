@@ -4,7 +4,7 @@
  */
 import type { Suit } from '../core/cards.ts'
 import type { HandCategory, ItemId, OpponentId, SkillId, Speed } from '../core/config.ts'
-import type { Lang } from '../core/save.ts'
+import type { Lang } from '../core/settings.ts'
 import type { StageKit } from '../stage/stage.ts'
 
 /** 이름과 표시를 테마가 정하는 숫자: 11, 12, 13, 14 */
@@ -20,7 +20,7 @@ interface Surface {
 }
 
 /** 32×32 그림. 조각마다 [SVG path, 색]. 색이 없으면 스킬의 색 */
-export type Icon = readonly (readonly [d: string, fill?: string])[]
+export type Icon = readonly (readonly [path: string, fill?: string])[]
 
 /** 그림 카드와 3D 인물 */
 export interface Painted {
@@ -77,7 +77,7 @@ export interface Strings {
   name: string
   tagline: string
   /** 수치는 설정 파일에서 받아 끼운다. */
-  suits: Record<Suit, { name: string; effect: (n: number, foeHeat: number) => string }>
+  suits: Record<Suit, { name: string; effect: (amount: number, foeHeat: number) => string }>
   ranks: Record<FaceRank, string>
   hands: Record<HandCategory, string>
   resources: Record<ResourceId, string>
@@ -86,9 +86,9 @@ export interface Strings {
     OpponentId,
     { name: string; title: string; intro: string; greet: string; caught: string; defeat: string; victory: string }
   >
-  /** n은 직접 쓰는 스킬이면 쓸 수 있는 마지막 때의 가운데 카드 수, 자동 스킬이면 효과의 크기 */
-  skills: Record<SkillId, { name: string; short: string; description: (n: number) => string }>
-  items: Record<GoodsId, { name: string; description: (n: number) => string }>
+  /** amount는 직접 쓰는 스킬이면 쓸 수 있는 마지막 때의 가운데 카드 수, 자동 스킬이면 효과의 크기 */
+  skills: Record<SkillId, { name: string; short: string; description: (amount: number) => string }>
+  items: Record<GoodsId, { name: string; description: (amount: number) => string }>
   common: {
     back: string
     cancel: string
@@ -102,7 +102,7 @@ export interface Strings {
     newRun: string
     resume: string
     /** null은 제한 없음 */
-    revivesLeft: (n: number | null, max: number | null) => string
+    revivesLeft: (left: number | null, max: number | null) => string
     noRevives: string
   }
   /** 난이도 고르기. 이름과 힌트는 난이도 1부터 차례로 */
@@ -122,8 +122,8 @@ export interface Strings {
   pick: {
     first: string
     more: string
-    healed: (n: number) => string
-    cost: (n: number) => string
+    healed: (hpNow: number) => string
+    cost: (amount: number) => string
     auto: string
     rare: string
     /** 스킬이 꽉 찼을 때의 제목과 안내 */
@@ -141,19 +141,19 @@ export interface Strings {
     spent: string
   }
   meet: {
-    count: (n: number, max: number) => string
+    count: (order: number, max: number) => string
     quote: (line: string) => string
     fight: string
   }
   battle: {
-    round: (n: number) => string
+    round: (round: number) => string
     myHand: string
     hiddenSlot: string
     addedSlot: string
     noThirdSlot: string
     handName: (name: string, rank: string) => string
-    damageIfWin: (n: number) => string
-    cost: (n: number) => string
+    damageIfWin: (damage: number) => string
+    cost: (amount: number) => string
     catchChance: (percent: number) => string
     used: string
     /** 라운드에서 먼저 행동하는 쪽과 나중에 행동하는 쪽 */
@@ -161,12 +161,12 @@ export interface Strings {
     foeFirst: string
     /** 내가 선공일 때 */
     askFirst: string
-    /** 후공인 내가 상대의 투지 n에 답할 때 */
-    askAnswer: (n: number) => string
+    /** 후공인 내가 상대의 투지 amount에 답할 때 */
+    askAnswer: (amount: number) => string
     askAnswerHeld: string
     askBurnHeld: string
     hold: string
-    burn: (n: number) => string
+    burn: (amount: number) => string
     fold: string
     foldDetail: (damage: number) => string
     /** 후퇴하면 체력이 다할 때 버튼에 적는다 */
@@ -174,7 +174,7 @@ export interface Strings {
     /** 방해받아 후퇴할 수 없을 때 */
     foldHeld: string
     foeThinking: string
-    foeBurned: (n: number) => string
+    foeBurned: (amount: number) => string
     foeHeld: string
     foeFolded: string
     chooseRank: string
@@ -209,13 +209,13 @@ export interface Strings {
     foldBase: string
     caughtBase: string
     suitPower: (suit: string) => string
-    survived: (skill: string, hp: number) => string
+    survived: (skill: string, amount: number) => string
     foeTakes: string
     youTake: string
     noDamage: string
     /** 이긴 쪽에 생긴 문양 효과 */
-    suitForYou: Record<Exclude<Suit, 'damage'>, (n: number) => string>
-    suitForFoe: Record<Exclude<Suit, 'damage'>, (n: number) => string>
+    suitForYou: Record<Exclude<Suit, 'damage'>, (amount: number) => string>
+    suitForFoe: Record<Exclude<Suit, 'damage'>, (amount: number) => string>
     next: string
     finish: string
   }
@@ -223,14 +223,14 @@ export interface Strings {
     title: string
     myHp: string
     nextFoe: string
-    price: (n: number) => string
+    price: (amount: number) => string
     bought: string
-    rule: (min: number) => string
+    rule: (minimum: number) => string
     leave: string
   }
   revive: {
     title: string
-    body: (hp: number) => string
+    body: (amount: number) => string
     /** null은 제한 없음 */
     left: (inRun: number | null, today: number | null) => string
     yes: string
@@ -245,7 +245,7 @@ export interface Strings {
     rounds: string
     skillUses: string
     caught: string
-    times: (n: number) => string
+    times: (count: number) => string
     /** 이 난이도에서 가장 적은 라운드로 이긴 기록 */
     fewest: string
     newBest: string
@@ -258,8 +258,8 @@ export interface Strings {
     levels: string
     /** 이긴 런 / 끝낸 런 */
     score: (wins: number, runs: number) => string
-    pureWins: (n: number) => string
-    fewestRounds: (n: number) => string
+    pureWins: (wins: number) => string
+    fewestRounds: (rounds: number) => string
     none: string
     best: string
     topDamage: string
@@ -275,14 +275,14 @@ export interface Strings {
     speeds: Record<Speed, string>
     /** 3D를 초당 몇 번 그릴지. null은 화면이 되는 만큼 */
     frameRate: string
-    frameRates: (n: number | null) => string
+    frameRates: (rate: number | null) => string
     handGuide: string
     suitGuide: string
     suitRule: string
     sound: string
     revives: Record<'perRun' | 'perDay', string>
     /** null은 제한 없음 */
-    reviveCount: (n: number | null) => string
+    reviveCount: (count: number | null) => string
     on: string
     off: string
     exportSave: string

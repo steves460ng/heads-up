@@ -174,8 +174,32 @@ export const CONFIG = {
   bigHit: 20,
   /** 화면 연출 시간(ms). think는 내가 행동한 뒤 상대가 행동할 때까지, ponder는 선공인 상대가 새 카드를 보고 고민하는 시간이다. */
   speeds: {
-    normal: { toss: 1200, settle: 1700, skill: 700, mine: 1500, ponder: 900, open: 600, think: 1500, reveal: 850, flip: 1000, strike: 400, pace: 1 },
-    fast: { toss: 480, settle: 680, skill: 300, mine: 600, ponder: 400, open: 250, think: 600, reveal: 350, flip: 450, strike: 160, pace: 0.4 },
+    normal: {
+      toss: 1200,
+      settle: 1700,
+      skill: 700,
+      mine: 1500,
+      ponder: 900,
+      open: 600,
+      think: 1500,
+      reveal: 850,
+      flip: 1000,
+      strike: 400,
+      pace: 1,
+    },
+    fast: {
+      toss: 480,
+      settle: 680,
+      skill: 300,
+      mine: 600,
+      ponder: 400,
+      open: 250,
+      think: 600,
+      reveal: 350,
+      flip: 450,
+      strike: 160,
+      pace: 0.4,
+    },
   },
 } as const
 
@@ -206,7 +230,8 @@ export const AUTO_SKILLS = Object.keys(CONFIG.autoSkills) as AutoSkillId[]
 export const SKILLS: SkillId[] = [...ACTIVE_SKILLS, ...AUTO_SKILLS]
 /** 거래소에서만, 낮은 확률로 나온다. */
 export const RARE_SKILL: SkillId = 'surviveOnce'
-export const COMMON_SKILLS = SKILLS.filter((s) => s !== RARE_SKILL)
+export const COMMON_SKILLS = SKILLS.filter((skill) => skill !== RARE_SKILL)
+/** 직접 쓰는 스킬인지. 아니면 저절로 발동한다 */
 export const isActive = (skill: SkillId): skill is ActiveSkillId => skill in CONFIG.skills
 export const ITEMS = Object.keys(CONFIG.exchange.prices) as ItemId[]
 export const OPPONENTS = Object.keys(CONFIG.personalities) as OpponentId[]
@@ -216,5 +241,7 @@ export const LEVELS: readonly { foeHp: number; sense: number }[] = CONFIG.levels
 export const MAX_LEVEL = LEVELS.length
 /** 수치의 기준이 되는 난이도 */
 export const BASE_LEVEL = 2
-export const levelOf = (level: number) => LEVELS[level - 1]!
-export const foeHpAt = (level: number, stage: number) => STAGES[stage]!.hp + levelOf(level).foeHp
+/** 난이도의 수치 */
+export const getLevel = (level: number) => LEVELS[level - 1]!
+/** 단계와 난이도에 따른 상대의 체력 */
+export const getFoeHp = (level: number, stage: number) => STAGES[stage]!.hp + getLevel(level).foeHp

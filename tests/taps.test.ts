@@ -1,15 +1,23 @@
+/** 화면이 바뀐 자리에 잘못 떨어진 누름을 가려내는지 */
 import { describe, expect, it } from 'vitest'
-import { strayTaps } from '../src/ui/taps.ts'
+import { createStrayTapFilter } from '../src/ui/taps.ts'
 
-const tap = (on: string, at: number, x = 100, y = 100) => ({ on, at, x, y })
+/** 버튼 하나를 누른 것 */
+const makeTap = (target: string, at: number, x = 100, y = 100) => ({ target, at, x, y })
 
 describe('두 번 톡톡 누르기', () => {
   it('화면이 바뀐 자리에 이어서 떨어진 누름은 막고, 계속 두드리면 다시 눌린다', () => {
-    const stray = strayTaps()
-    expect([tap('다음', 0), tap('투지', 150), tap('투지', 300), tap('투지', 600)].map(stray)).toEqual([false, true, true, false])
+    const isStray = createStrayTapFilter()
+    expect([makeTap('다음', 0), makeTap('투지', 150), makeTap('투지', 300), makeTap('투지', 600)].map(isStray)).toEqual(
+      [false, true, true, false],
+    )
   })
   it('같은 버튼을 거듭 누르거나 다른 자리를 빨리 누르는 것은 막지 않는다', () => {
-    const stray = strayTaps()
-    expect([tap('켜기', 0), tap('켜기', 100), tap('끄기', 200, 200)].map(stray)).toEqual([false, false, false])
+    const isStray = createStrayTapFilter()
+    expect([makeTap('켜기', 0), makeTap('켜기', 100), makeTap('끄기', 200, 200)].map(isStray)).toEqual([
+      false,
+      false,
+      false,
+    ])
   })
 })

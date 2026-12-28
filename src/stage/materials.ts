@@ -1,80 +1,209 @@
 /** 붓으로 칠한 듯한 재질과 먹선, 불꽃의 셰이더 */
 import * as THREE from 'three'
 
-type Uniforms = Record<string, THREE.IUniform>
+/** 인물의 재질이 함께 쓰는 값. 무대가 매 프레임 바꾼다 */
+export interface PaintUniforms extends Record<string, THREE.IUniform> {
+  /** 앞빛, 그늘의 빛, 뒤에서 비치는 빛, 불꽃의 빛 */
+  key: THREE.IUniform<THREE.Color>
+  fill: THREE.IUniform<THREE.Color>
+  rim: THREE.IUniform<THREE.Color>
+  fire: THREE.IUniform<THREE.Color>
+  /** 불꽃이 비치는 정도, 맞았을 때의 번쩍임, 쓰러졌을 때의 어둠 */
+  heat: THREE.IUniform<number>
+  hit: THREE.IUniform<number>
+  fade: THREE.IUniform<number>
+  time: THREE.IUniform<number>
+}
+
+export interface FlameUniforms extends Record<string, THREE.IUniform> {
+  time: THREE.IUniform<number>
+  /** 솟은 정도. 0이면 꺼진 불 */
+  amount: THREE.IUniform<number>
+  /** 불꽃마다 다르게 일렁이게 하는 값 */
+  seed: THREE.IUniform<number>
+  color: THREE.IUniform<THREE.Color>
+  coreColor: THREE.IUniform<THREE.Color>
+}
+
+/** 먹선의 굵기 */
+const INK_WIDTH = 0.0058
 
 const NOISE = `
-float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`
-
-/** 붓으로 칠한 듯한 재질. 빛을 네 단으로 끊고 경계를 붓 자국처럼 흔든다 */
-export function paintMaterial(u: Uniforms) {
-  return new THREE.ShaderMaterial({
-    uniforms: u,
-    vertexColors: true,
-    vertexShader: `attribute vec2 ex;varying vec3 vN,vP,vO,vC;varying vec2 vE;
-    void main(){vO=position;vC=color;vE=ex;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `${NOISE}
-    uniform vec3 key,fill,rim,fire;uniform float heat,hit,fade,t;
-    varying vec3 vN,vP,vO,vC;varying vec2 vE;
-    void main(){
-      vec3 V=normalize(cameraPosition-vP);
-      float b=n3(vO*vec3(9.,26.,9.))*.6+n3(vO*vec3(31.,14.,31.))*.4-.5;
-      vec3 N=normalize(vN+(vec3(n3(vO*11.),n3(vO*11.+7.),n3(vO*11.+13.))-.5)*.34);
-      vec3 L=normalize(vec3(-.62,.72,.62));
-      float d=dot(N,L)*.5+.5; d=d*mix(.55,1.,vE.y)+b*.13;
-      float s=smoothstep(.36,.43,d)*.34+smoothstep(.56,.62,d)*.36+smoothstep(.78,.84,d)*.3;
-      vec3 a=vC*(1.+b*.28);
-      vec3 sh=a*fill*mix(.55,1.,vE.y);
-      vec3 c=mix(sh,a*key,s);
-      float sp=pow(max(dot(reflect(-L,N),V),0.),22.);
-      c+=key*smoothstep(.35,.6,sp+b*.2)*.12*vE.y;
-      float r=pow(1.-max(dot(N,V),0.),2.4)*smoothstep(-.1,.6,N.x*.9+N.y*.35);
-      c+=rim*smoothstep(.22,.42,r+b*.12)*vE.y;
-      float up=max(-N.y*.8+abs(N.x)*.35,0.)*smoothstep(1.9,-1.4,vP.y);
-      c+=fire*smoothstep(.12,.3,up+b*.2)*heat*(.42+.08*sin(t*13.+vP.x*3.))*vE.y;
-      c=mix(c,vC*1.9,vE.x);
-      c=mix(c,vec3(1.,.93,.82),hit*.7);
-      c=mix(c,vec3(.02,.025,.03),fade);
-      gl_FragColor=vec4(c,1.);
-      #include <colorspace_fragment>
-    }`,
-  })
+float hash(vec3 point) {
+  point = fract(point * .3183099 + .1);
+  point *= 17.;
+  return fract(point.x * point.y * point.z * (point.x + point.y + point.z));
 }
-/** 뒤집은 껍질로 그리는 먹선 */
-export const inkMaterial = (u: Uniforms) =>
-  new THREE.ShaderMaterial({
-    uniforms: u,
-    side: THREE.BackSide,
-    vertexShader: `uniform float ink;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    vec3 n=normalize(mat3(projectionMatrix)*normalMatrix*normal);p.xy+=n.xy*ink*p.w;gl_Position=p;}`,
-    fragmentShader: `void main(){gl_FragColor=vec4(.028,.02,.022,1.);}`,
-  })
 
-const FLAME = `
-uniform float t,amt,seed;uniform vec3 a,b;varying vec2 u;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){
-  vec2 p=u;float y=p.y/max(amt,.001);
-  float w=n(vec2(p.x*3.2+seed,p.y*2.4-t*1.7))*.6+n(vec2(p.x*8.+seed,p.y*5.-t*3.1))*.4;
-  float x=(p.x-.5)*2.;x+=(w-.5)*(.25+1.1*p.y);
-  float tongue=.8+.2*sin(p.x*13.+seed+w*3.);
-  float f=(1.12-x*x*1.35)*tongue-y*.95+(w-.5)*.9;
-  f*=smoothstep(0.,.22,p.y)*smoothstep(1.,.8,p.y);
-  float o=smoothstep(.04,.13,f),m=smoothstep(.27,.34,f),c=smoothstep(.52,.6,f);
-  vec3 col=mix(a*.62,a,m);col=mix(col,b,c);
-  gl_FragColor=vec4(col,o*(.5+.5*m)*smoothstep(0.,.05,amt));
+float noise(vec3 point) {
+  vec3 corner = floor(point);
+  vec3 blend = fract(point);
+  blend = blend * blend * (3. - 2. * blend);
+  return mix(
+    mix(
+      mix(hash(corner), hash(corner + vec3(1, 0, 0)), blend.x),
+      mix(hash(corner + vec3(0, 1, 0)), hash(corner + vec3(1, 1, 0)), blend.x),
+      blend.y
+    ),
+    mix(
+      mix(hash(corner + vec3(0, 0, 1)), hash(corner + vec3(1, 0, 1)), blend.x),
+      mix(hash(corner + vec3(0, 1, 1)), hash(corner + vec3(1, 1, 1)), blend.x),
+      blend.y
+    ),
+    blend.z
+  );
+}`
+
+const PAINT_VERTEX = `
+attribute vec2 glowShade;
+varying vec3 vNormal, vWorld, vLocal, vColor;
+varying vec2 vGlowShade;
+
+void main() {
+  vLocal = position;
+  vColor = color;
+  vGlowShade = glowShade;
+  vNormal = normalize(mat3(modelMatrix) * normal);
+  vec4 world = modelMatrix * vec4(position, 1.);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`
+
+const PAINT_FRAGMENT = `${NOISE}
+
+uniform vec3 key, fill, rim, fire;
+uniform float heat, hit, fade, time;
+varying vec3 vNormal, vWorld, vLocal, vColor;
+varying vec2 vGlowShade;
+
+void main() {
+  float glow = vGlowShade.x;
+  float openness = vGlowShade.y;
+  vec3 view = normalize(cameraPosition - vWorld);
+
+  // 붓 자국
+  float brush = noise(vLocal * vec3(9., 26., 9.)) * .6 + noise(vLocal * vec3(31., 14., 31.)) * .4 - .5;
+  vec3 wobble = vec3(noise(vLocal * 11.), noise(vLocal * 11. + 7.), noise(vLocal * 11. + 13.)) - .5;
+  vec3 normal = normalize(vNormal + wobble * .34);
+
+  // 빛을 네 단으로 끊고 경계를 붓 자국만큼 흔든다
+  vec3 light = normalize(vec3(-.62, .72, .62));
+  float lit = dot(normal, light) * .5 + .5;
+  lit = lit * mix(.55, 1., openness) + brush * .13;
+  float steps = smoothstep(.36, .43, lit) * .34 + smoothstep(.56, .62, lit) * .36 + smoothstep(.78, .84, lit) * .3;
+  vec3 pigment = vColor * (1. + brush * .28);
+  vec3 shadow = pigment * fill * mix(.55, 1., openness);
+  vec3 result = mix(shadow, pigment * key, steps);
+
+  // 반짝임
+  float gloss = pow(max(dot(reflect(-light, normal), view), 0.), 22.);
+  result += key * smoothstep(.35, .6, gloss + brush * .2) * .12 * openness;
+
+  // 뒤에서 비치는 테두리 빛
+  float edge = pow(1. - max(dot(normal, view), 0.), 2.4) * smoothstep(-.1, .6, normal.x * .9 + normal.y * .35);
+  result += rim * smoothstep(.22, .42, edge + brush * .12) * openness;
+
+  // 아래에서 올라오는 불빛
+  float below = max(-normal.y * .8 + abs(normal.x) * .35, 0.) * smoothstep(1.9, -1.4, vWorld.y);
+  float flicker = .42 + .08 * sin(time * 13. + vWorld.x * 3.);
+  result += fire * smoothstep(.12, .3, below + brush * .2) * heat * flicker * openness;
+
+  result = mix(result, vColor * 1.9, glow);
+  result = mix(result, vec3(1., .93, .82), hit * .7);
+  result = mix(result, vec3(.02, .025, .03), fade);
+  gl_FragColor = vec4(result, 1.);
   #include <colorspace_fragment>
 }`
 
-export const flameMaterial = (u: Uniforms) =>
-  new THREE.ShaderMaterial({
-    uniforms: u,
+const INK_VERTEX = `
+uniform float inkWidth;
+
+void main() {
+  vec4 point = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  vec3 direction = normalize(mat3(projectionMatrix) * normalMatrix * normal);
+  point.xy += direction.xy * inkWidth * point.w;
+  gl_Position = point;
+}`
+
+const INK_FRAGMENT = 'void main() { gl_FragColor = vec4(.028, .02, .022, 1.); }'
+
+const FLAME_VERTEX = `
+varying vec2 vPoint;
+
+void main() {
+  vPoint = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+}`
+
+const FLAME_FRAGMENT = `
+uniform float time, amount, seed;
+uniform vec3 color, coreColor;
+varying vec2 vPoint;
+
+float hash(vec2 point) {
+  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5);
+}
+
+float noise(vec2 point) {
+  vec2 corner = floor(point);
+  vec2 blend = fract(point);
+  blend = blend * blend * (3. - 2. * blend);
+  return mix(
+    mix(hash(corner), hash(corner + vec2(1, 0)), blend.x),
+    mix(hash(corner + vec2(0, 1)), hash(corner + vec2(1, 1)), blend.x),
+    blend.y
+  );
+}
+
+void main() {
+  float height = vPoint.y / max(amount, .001);
+  float slowWave = noise(vec2(vPoint.x * 3.2 + seed, vPoint.y * 2.4 - time * 1.7));
+  float fastWave = noise(vec2(vPoint.x * 8. + seed, vPoint.y * 5. - time * 3.1));
+  float wave = slowWave * .6 + fastWave * .4;
+
+  // 위로 갈수록 크게 휘고 혀처럼 갈라진다
+  float across = (vPoint.x - .5) * 2.;
+  across += (wave - .5) * (.25 + 1.1 * vPoint.y);
+  float tongue = .8 + .2 * sin(vPoint.x * 13. + seed + wave * 3.);
+  float strength = (1.12 - across * across * 1.35) * tongue - height * .95 + (wave - .5) * .9;
+  strength *= smoothstep(0., .22, vPoint.y) * smoothstep(1., .8, vPoint.y);
+
+  float outer = smoothstep(.04, .13, strength);
+  float middle = smoothstep(.27, .34, strength);
+  float core = smoothstep(.52, .6, strength);
+  vec3 result = mix(color * .62, color, middle);
+  result = mix(result, coreColor, core);
+  gl_FragColor = vec4(result, outer * (.5 + .5 * middle) * smoothstep(0., .05, amount));
+  #include <colorspace_fragment>
+}`
+
+/** 붓으로 칠한 듯한 재질을 만든다 */
+export function createPaintMaterial(uniforms: PaintUniforms) {
+  return new THREE.ShaderMaterial({
+    uniforms,
+    vertexColors: true,
+    vertexShader: PAINT_VERTEX,
+    fragmentShader: PAINT_FRAGMENT,
+  })
+}
+
+/** 먹선을 만든다. 조금 부풀린 뒷면만 그려 테두리로 보이게 한다 */
+export function createInkMaterial(width = INK_WIDTH) {
+  return new THREE.ShaderMaterial({
+    uniforms: { inkWidth: { value: width } },
+    side: THREE.BackSide,
+    vertexShader: INK_VERTEX,
+    fragmentShader: INK_FRAGMENT,
+  })
+}
+
+/** 불꽃 하나의 재질을 만든다 */
+export function createFlameMaterial(uniforms: FlameUniforms) {
+  return new THREE.ShaderMaterial({
+    uniforms,
     transparent: true,
     depthWrite: false,
-    fragmentShader: FLAME,
-    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader: FLAME_VERTEX,
+    fragmentShader: FLAME_FRAGMENT,
   })
+}

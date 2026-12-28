@@ -1,3 +1,4 @@
+/** SF 테마의 카드: 색과 문양의 이름, 효과 */
 import type { CardPack } from '../types.ts'
 
 /** SF 테마의 카드 */
@@ -8,40 +9,46 @@ export const sfCards: CardPack = {
   text: {
     ko: {
       suits: {
-        damage: { name: '레이저', effect: (n) => `피해 +${n}` },
-        resource: { name: '원자로', effect: (n, heat) => `나는 전력 +${n}. 상대는 다음 라운드를 출력 ${heat}로 시작` },
-        heal: { name: '나노봇', effect: (n) => `선체 ${n} 회복` },
+        damage: { name: '레이저', effect: (amount) => `피해 +${amount}` },
+        resource: {
+          name: '원자로',
+          effect: (amount, foeHeat) => `나는 전력 +${amount}. 상대는 다음 라운드를 출력 ${foeHeat}로 시작`,
+        },
+        heal: { name: '나노봇', effect: (amount) => `선체 ${amount} 회복` },
         disrupt: { name: '해킹', effect: () => '진 쪽은 다음 라운드 첫 선택 때 참기만 가능' },
       },
       round: {
         suitForYou: {
-          resource: (n) => `원자로의 힘: 전력 +${n}`,
-          heal: (n) => `나노봇의 힘: 선체 ${n} 회복`,
+          resource: (amount) => `원자로의 힘: 전력 +${amount}`,
+          heal: (amount) => `나노봇의 힘: 선체 ${amount} 회복`,
           disrupt: () => '해킹의 힘: 상대는 다음 첫 선택에 참기만',
         },
         suitForFoe: {
-          resource: (n) => `상대 원자로의 힘: 출력 ${n}로 시작`,
-          heal: (n) => `상대 나노봇의 힘: 선체 ${n} 회복`,
+          resource: (amount) => `상대 원자로의 힘: 출력 ${amount}로 시작`,
+          heal: (amount) => `상대 나노봇의 힘: 선체 ${amount} 회복`,
           disrupt: () => '상대 해킹의 힘: 나는 다음 첫 선택에 참기만',
         },
       },
     },
     en: {
       suits: {
-        damage: { name: 'Laser', effect: (n) => `Damage +${n}` },
-        resource: { name: 'Reactor', effect: (n, heat) => `You gain ${n} energy. A foe starts the next round with ${heat} output` },
-        heal: { name: 'Nanobot', effect: (n) => `Repair ${n} hull` },
+        damage: { name: 'Laser', effect: (amount) => `Damage +${amount}` },
+        resource: {
+          name: 'Reactor',
+          effect: (amount, foeHeat) => `You gain ${amount} energy. A foe starts the next round with ${foeHeat} output`,
+        },
+        heal: { name: 'Nanobot', effect: (amount) => `Repair ${amount} hull` },
         disrupt: { name: 'Hack', effect: () => 'The loser can only hold at the first choice next round' },
       },
       round: {
         suitForYou: {
-          resource: (n) => `Reactor power: energy +${n}`,
-          heal: (n) => `Nanobot power: repair ${n} hull`,
+          resource: (amount) => `Reactor power: energy +${amount}`,
+          heal: (amount) => `Nanobot power: repair ${amount} hull`,
           disrupt: () => 'Hack power: foe must hold first',
         },
         suitForFoe: {
-          resource: (n) => `Foe's Reactor: starts with ${n} output`,
-          heal: (n) => `Foe's Nanobot: repairs ${n} hull`,
+          resource: (amount) => `Foe's Reactor: starts with ${amount} output`,
+          heal: (amount) => `Foe's Nanobot: repairs ${amount} hull`,
           disrupt: () => "Foe's Hack: you must hold first",
         },
       },

@@ -1,3 +1,4 @@
+/** 모든 테마가 함께 쓰는 색 */
 import type { Theme } from '../types.ts'
 
 export const white = '#f8f8f8'

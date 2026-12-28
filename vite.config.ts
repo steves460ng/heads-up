@@ -1,3 +1,4 @@
+/** 개발 서버, 빌드, 테스트의 설정 */
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { offline } from './pwa/plugin.ts'

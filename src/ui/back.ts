@@ -4,42 +4,72 @@
  */
 import { useEffect, useRef } from 'react'
 
-const depthNow = () => Number((history.state as { depth?: number } | null)?.depth ?? 0)
 /** 브라우저가 기록을 옮겼다는 알림을 기다리는 시간(ms) */
-const PATIENCE = 500
+const MOVE_TIMEOUT = 500
 
+/** 지금 방문 기록에 쌓인 깊이 */
+const getHistoryDepth = () => Number((history.state as { depth?: number } | null)?.depth ?? 0)
+
+/** 방문 기록의 깊이를 화면의 깊이에 맞춘다 */
+class HistorySync {
+  private readonly getScreenDepth: () => number
+  private readonly closeTo: (depth: number) => void
+  /** 화면의 버튼으로 닫아 기록을 되돌리는 중이면 그 타이머 */
+  private moveTimer = 0
+
+  constructor(getScreenDepth: () => number, closeTo: (depth: number) => void) {
+    this.getScreenDepth = getScreenDepth
+    this.closeTo = closeTo
+  }
+
+  start() {
+    history.scrollRestoration = 'manual'
+    this.match()
+    window.addEventListener('popstate', this.handlePop)
+  }
+
+  stop() {
+    clearTimeout(this.moveTimer)
+    window.removeEventListener('popstate', this.handlePop)
+  }
+
+  /** 기록이 모자라면 쌓고 남으면 되돌린다 */
+  match() {
+    if (this.moveTimer) return
+    const wanted = this.getScreenDepth()
+    for (let depth = getHistoryDepth() + 1; depth <= wanted; depth++) history.pushState({ depth }, '')
+    const extra = getHistoryDepth() - wanted
+    if (extra <= 0) return
+    this.moveTimer = window.setTimeout(() => (this.moveTimer = 0), MOVE_TIMEOUT)
+    history.go(-extra)
+  }
+
+  private readonly handlePop = () => {
+    if (this.moveTimer) {
+      clearTimeout(this.moveTimer)
+      this.moveTimer = 0
+      this.match()
+      return
+    }
+    // 사용자가 뒤로 갔다. 화면이 닫히면 깊이가 바뀌어 match가 다시 불린다.
+    if (getHistoryDepth() < this.getScreenDepth()) this.closeTo(getHistoryDepth())
+    else this.match()
+  }
+}
+
+/** depth는 지금 화면의 깊이. closeTo는 그 깊이까지 화면을 닫는다 */
 export function useBack(depth: number, closeTo: (depth: number) => void): void {
   const latest = useRef({ depth, closeTo })
   latest.current = { depth, closeTo }
-  const sync = useRef(() => {})
+  const sync = useRef<HistorySync | null>(null)
   useEffect(() => {
-    history.scrollRestoration = 'manual'
-    /** 화면의 버튼으로 닫아 기록을 되돌리는 중 */
-    let moving = 0
-    const match = () => {
-      if (moving) return
-      const want = latest.current.depth
-      let at = depthNow()
-      while (at < want) history.pushState({ depth: ++at }, '')
-      if (at > want) {
-        moving = window.setTimeout(() => (moving = 0), PATIENCE)
-        history.go(want - at)
-      }
-    }
-    const onPop = () => {
-      if (moving) {
-        clearTimeout(moving)
-        moving = 0
-      } else if (depthNow() < latest.current.depth) return latest.current.closeTo(depthNow())
-      match()
-    }
-    sync.current = match
-    match()
-    window.addEventListener('popstate', onPop)
-    return () => {
-      clearTimeout(moving)
-      window.removeEventListener('popstate', onPop)
-    }
+    const historySync = new HistorySync(
+      () => latest.current.depth,
+      (target) => latest.current.closeTo(target),
+    )
+    sync.current = historySync
+    historySync.start()
+    return () => historySync.stop()
   }, [])
-  useEffect(() => sync.current(), [depth])
+  useEffect(() => sync.current?.match(), [depth])
 }

@@ -1,7 +1,7 @@
 /** 런이 끝나도 남는 기록. 테마와 상관없이 역할 이름으로만 센다. */
 import { CONFIG, MAX_LEVEL, OPPONENTS, type HandCategory, type OpponentId } from './config.ts'
 import type { Battle } from './battle.ts'
-import { playScore, scoreCategory } from './hand.ts'
+import { scorePlay, getScoreCategory } from './hand.ts'
 import type { Run } from './run.ts'
 
 export interface LevelRecord {
@@ -25,7 +25,8 @@ export interface Records {
   topHand: HandCategory | null
 }
 
-export const newRecords = (): Records => ({
+/** 빈 기록 */
+export const makeRecords = (): Records => ({
   levels: Array.from({ length: MAX_LEVEL }, () => ({ runs: 0, wins: 0, pureWins: 0, fewestRounds: null })),
   foes: Object.fromEntries(OPPONENTS.map((who) => [who, { won: 0, lost: 0 }])) as Records['foes'],
   topDamage: 0,
@@ -38,7 +39,7 @@ export function recordRound(records: Records, { result, hands, board }: Battle):
     return { ...records, topDamage: Math.max(records.topDamage, result.damage) }
   }
   if (result?.kind !== 'showdown' || result.winner !== 'player') return records
-  const hand = scoreCategory(playScore(hands.player, board))
+  const hand = getScoreCategory(scorePlay(hands.player, board))
   const { handPower } = CONFIG
   return {
     ...records,
@@ -48,9 +49,9 @@ export function recordRound(records: Records, { result, hands, board }: Battle):
 }
 
 /** 전투가 끝났을 때 */
-export function recordBattle(records: Records, foe: OpponentId, won: boolean): Records {
+export function recordBattle(records: Records, foe: OpponentId, hasWon: boolean): Records {
   const old = records.foes[foe]
-  const now = won ? { ...old, won: old.won + 1 } : { ...old, lost: old.lost + 1 }
+  const now = hasWon ? { ...old, won: old.won + 1 } : { ...old, lost: old.lost + 1 }
   return { ...records, foes: { ...records.foes, [foe]: now } }
 }
 
@@ -62,5 +63,5 @@ export function recordRun(records: Records, run: Run): Records {
     pureWins: old.pureWins + (run.won && run.revivesUsed === 0 ? 1 : 0),
     fewestRounds: run.won ? Math.min(old.fewestRounds ?? Infinity, run.stats.rounds) : old.fewestRounds,
   })
-  return { ...records, levels: records.levels.map((old, i) => (i + 1 === run.level ? add(old) : old)) }
+  return { ...records, levels: records.levels.map((old, index) => (index + 1 === run.level ? add(old) : old)) }
 }

@@ -1,8 +1,10 @@
+/** 크툴루 테마의 그림: 문양, 아이콘, 배경, 초상, 3D 무대, 화면의 색과 글꼴 */
 import type { OpponentId } from '../../../core/config.ts'
 import type { Painted } from '../../types.ts'
 import { openWorkshop } from '../../common/painted/workshop.ts'
 import { icons, spark } from './icons.ts'
 
+/** 상대마다 다른 배경 그림의 주소 */
 const backdrop = (who: OpponentId) => new URL(`./art/bg-${who}.webp`, import.meta.url).href
 const table = new URL('./art/table.webp', import.meta.url).href
 const cardBack = new URL('./art/back.webp', import.meta.url).href
@@ -22,10 +24,22 @@ export const painted: Painted = {
   async openStage() {
     const { ACTORS } = await import('./actors.ts')
     const { sculpt, close } = openWorkshop(new Worker(new URL('./sculptor.ts', import.meta.url), { type: 'module' }))
-    return { kit: { actors: ACTORS, sculpt, backdrop: (who) => backdrop(who as OpponentId), table, cardBack, edge: '#2c5a58' }, close }
+    return {
+      kit: { actors: ACTORS, sculpt, backdrop: (who) => backdrop(who as OpponentId), table, cardBack, edge: '#2c5a58' },
+      close,
+    }
   },
   flame: {
-    coward: '#4ae8d0', bluffer: '#d85aff', charger: '#4fb4ff', honest: '#7a98ff', rock: '#3ff0d0', ambusher: '#ff52c8', fickle: '#b8f03a', avenger: '#ff4a78', mimic: '#6af08a', ruler: '#3dff7a',
+    coward: '#4ae8d0',
+    bluffer: '#d85aff',
+    charger: '#4fb4ff',
+    honest: '#7a98ff',
+    rock: '#3ff0d0',
+    ambusher: '#ff52c8',
+    fickle: '#b8f03a',
+    avenger: '#ff4a78',
+    mimic: '#6af08a',
+    ruler: '#3dff7a',
   },
   skin: {
     '--oak': '#061214',
@@ -37,8 +51,8 @@ export const painted: Painted = {
     '--plate': 'linear-gradient(#1f4a48, #0f2829)',
     '--frame': '#e8d08a #a8823c #5c4a22 #c8a65a',
     '--unlit': '#1f3636',
-    '--disp': "'Song Myung', 'Gowun Dodum', serif",
-    '--num': "Cinzel, 'Song Myung', serif",
+    '--display-font': "'Song Myung', 'Gowun Dodum', serif",
+    '--number-font': "Cinzel, 'Song Myung', serif",
     '--synth': 'auto',
   },
 }

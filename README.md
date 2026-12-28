@@ -81,6 +81,7 @@ npm run dev
 | `npm test` | 로직, 저장, 테마 테스트 |
 | `npm run sim -- [전투 수] [시드]` | AI끼리 싸우는 균형 시뮬레이션 (기본 1000번, 시드 1. 약 2분) |
 | `npm run build` | 타입 검사와 배포용 빌드 (`dist/`) |
+| `npm run format` | 코드 모양 정리(Prettier). 확인만 하려면 `npm run format:check` |
 
 ## 구조
 
