@@ -237,6 +237,7 @@ export function enStrings(own: Own): Strings {
       resetAsk: `Your run, cleared levels, records, ${revive.toLowerCase()} count and settings will all be erased.`,
       resetYes: 'Erase all',
       home: 'Title screen',
+      source: 'GitHub repository',
     },
     system: {
       install: 'Install',

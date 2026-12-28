@@ -240,6 +240,7 @@ export function koStrings(own: Own): Strings {
       resetAsk: `진행 중인 런, 이긴 난이도, 기록, ${revive} 횟수, 설정이 모두 사라진다.`,
       resetYes: '모두 지운다',
       home: '처음 화면으로',
+      source: 'GitHub 저장소',
     },
     system: {
       install: '설치',

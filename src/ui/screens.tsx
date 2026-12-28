@@ -15,6 +15,7 @@ import { useLook } from './theme.tsx'
 
 /** 언어 이름은 어느 언어로 보고 있든 그 언어로 쓴다. */
 const LANG_NAMES: Record<Lang, string> = { ko: '한국어', en: 'English' }
+const REPO_URL = 'https://github.com/steves460ng/heads-up'
 
 export function Intro(props: {
   hasRun: boolean
@@ -606,6 +607,9 @@ export function SettingsScreen(props: {
             {t.reset}
           </Button>
         )}
+        <a className="muted source" href={REPO_URL} target="_blank" rel="noreferrer">
+          {t.source}
+        </a>
       </div>
     </main>
   )
