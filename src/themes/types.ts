@@ -297,6 +297,7 @@ export interface Strings {
     resetAsk: string
     resetYes: string
     home: string
+    source: string
   }
   /** 게임 밖의 일을 알리는 이름표. 문장은 쓰지 않는다 */
   system: {
