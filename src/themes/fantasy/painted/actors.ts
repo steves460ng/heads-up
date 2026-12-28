@@ -1,6 +1,7 @@
-import { light, MOTIONS } from '../../common/painted/motions.ts'
+/** 판타지 테마의 상대가 받는 빛의 색. 몸짓은 공통이다 */
+import { applyLight, MOTIONS } from '../../common/painted/motions.ts'
 
-export const ACTORS = light(MOTIONS, {
+export const ACTORS = applyLight(MOTIONS, {
   coward: { key: '#ffd9a0', fill: '#3f5a5c', rim: '#ff9d3c', fire: '#b4e02e' },
   bluffer: { key: '#ffe2b8', fill: '#5a3f6e', rim: '#ff5aa0', fire: '#e254ff' },
   charger: { key: '#ffc79a', fill: '#4c4a5e', rim: '#ff5a2a', fire: '#ff1f2e' },

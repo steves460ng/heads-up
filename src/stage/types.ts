@@ -5,16 +5,16 @@ export interface MeshData {
   normal: Float32Array
   color: Float32Array
   /** 정점마다 [발광, 그늘] */
-  ex: Float32Array
+  glowShade: Float32Array
   index: Uint32Array
 }
 
-type V3 = readonly [number, number, number]
+export type Point3 = readonly [number, number, number]
 export interface Eye {
   white: string
   iris?: string
   /** 눈동자의 반지름. 없으면 빛나는 눈 */
-  irisR?: number
+  irisRadius?: number
   pupil?: number
   /** 발광 0~1 */
   glow?: number
@@ -22,34 +22,70 @@ export interface Eye {
 
 /** 관절의 위치. 부위마다 관절을 원점으로 따로 빚는다. 얼굴은 +z를 본다 */
 export interface Rig {
-  neck: V3
-  jaw: V3
-  shoulder: V3
+  neck: Point3
+  jaw: Point3
+  shoulder: Point3
   /** 위팔과 아래팔의 길이 */
   arm: readonly [number, number]
-  eyeAt: V3
-  eyeR: number
+  eyeAt: Point3
+  eyeRadius: number
   /** 화면 왼쪽 눈, 오른쪽 눈 */
   eyes: readonly [Eye, Eye]
   lid?: string
-  brow?: { c: string; at: V3; w: number; r: number }
+  brow?: { color: string; at: Point3; width: number; radius: number }
 }
 
 /** hands는 편 손, 주먹, 가리키는 손. 카드를 든 손은 주먹을 좌우로 뒤집어 쓴다 */
 export interface Figure {
   rig: Rig
-  meshes: { head: MeshData; jaw: MeshData; torso: MeshData; upper: MeshData; fore: MeshData; hands: readonly [MeshData, MeshData, MeshData] }
+  meshes: {
+    head: MeshData
+    jaw: MeshData
+    torso: MeshData
+    upper: MeshData
+    fore: MeshData
+    hands: readonly [MeshData, MeshData, MeshData]
+  }
 }
 
 /**
- * 몸의 상태. 머리(h) 몸(t) 자유로운 손(r) 카드를 든 손(l)의 위치와 각도, 표정.
- * hand는 자유로운 손의 모양(0 편 손, 1 주먹, 2 가리키기), sq는 몸이 눌리는 정도, fire는 손의 불꽃
+ * 몸의 상태. free는 자유로운 손, card는 카드를 든 손이다. Turn이 붙으면 각도, 안 붙으면 자리다.
+ * 표정은 jaw부터 eyeY까지다.
  */
 export const BASE_POSE = {
-  hx: 0, hy: 0, hz: 0, hf: 0, tx: 0.04, ty: 0, tz: 0, by: 0, bz: 0, sq: 0,
-  rx: -0.82, ry: -1.24, rz: 1.12, ra: -Math.PI / 2, rb: Math.PI, rc: -0.35, hand: 0,
-  lx: 0.86, ly: -0.72, lz: 1.12, la: Math.PI - 0.25, lb: 0, lc: 0.15,
-  jaw: 0, bh: 0, ba: 0, lid: 0.12, ex: 0, ey: -0.05, fire: 0,
+  headX: 0,
+  headY: 0,
+  headZ: 0,
+  headForward: 0,
+  torsoX: 0.04,
+  torsoY: 0,
+  torsoZ: 0,
+  bodyLift: 0,
+  bodyForward: 0,
+  /** 몸이 눌리는 정도 */
+  squash: 0,
+  freeX: -0.82,
+  freeY: -1.24,
+  freeZ: 1.12,
+  freeTurnX: -Math.PI / 2,
+  freeTurnY: Math.PI,
+  freeTurnZ: -0.35,
+  /** 자유로운 손의 모양: 0 편 손, 1 주먹, 2 가리키기 */
+  handShape: 0,
+  cardX: 0.86,
+  cardY: -0.72,
+  cardZ: 1.12,
+  cardTurnX: Math.PI - 0.25,
+  cardTurnY: 0,
+  cardTurnZ: 0.15,
+  jaw: 0,
+  browLift: 0,
+  browAngle: 0,
+  lid: 0.12,
+  eyeX: 0,
+  eyeY: -0.05,
+  /** 손바닥 위의 불꽃 */
+  fire: 0,
 }
 export type Pose = typeof BASE_POSE
 
@@ -65,7 +101,15 @@ export interface Actor {
   light: { key: string; fill: string; rim: string; fire: string }
   idle: Partial<Pose>
   /** 가만히 있을 때의 버릇: [빠르기, 크기]. dart는 눈을 굴리는 정도, shiver는 떨림 */
-  life: { breath: readonly [number, number]; sway: readonly [number, number]; nod?: number; dart?: number; shiver?: number; chatter?: number; wobble?: number }
+  life: {
+    breath: readonly [number, number]
+    sway: readonly [number, number]
+    nod?: number
+    dart?: number
+    shiver?: number
+    chatter?: number
+    wobble?: number
+  }
   /** 투지의 불꽃이 손바닥 위에 뜨는 높이 */
   palm?: number
   acts: Record<ActName, readonly Key[]>

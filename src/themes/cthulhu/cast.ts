@@ -1,3 +1,4 @@
+/** 크툴루 테마의 상대 열 명: 이름, 소개, 대사 */
 import type { OpponentId } from '../../core/config.ts'
 import type { Strings } from '../types.ts'
 

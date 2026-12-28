@@ -1,3 +1,4 @@
+/** 게임의 시작점. 화면을 띄우고 설치와 새 버전을 살핀다. */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { THEMES } from './themes/index.ts'

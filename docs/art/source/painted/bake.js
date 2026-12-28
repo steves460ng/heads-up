@@ -1,111 +1,281 @@
+/** 카드 문양, 배경, 식탁, 카드 뒷면, 인물의 초상을 굽는다. bake.html이 불러오고, 결과는 bake.mjs가 파일로 저장한다. */
 import * as THREE from 'three'
-import { mesh } from '/src/stage/sculpt.ts'
-import { paintMaterial, inkMaterial } from '/src/stage/materials.ts'
-import { createStage } from '/src/stage/stage.ts'
-import { H, P, W, arch, brush, glow, mk, rnd, save, stones } from './kit.js'
+import { createInkMaterial, createPaintMaterial } from '/src/stage/materials.ts'
+import { buildMesh } from '/src/stage/mesh.ts'
+import { Stage } from '/src/stage/stage.ts'
+import {
+  createCanvas,
+  drawGlow,
+  drawStones,
+  HEIGHT,
+  nextRandom,
+  paintWithBrush,
+  PI,
+  saveImage,
+  traceArch,
+  WIDTH,
+} from './kit.js'
+
+/** 문양을 그리는 크기와 저장하는 크기 */
+const SUIT_WIDTH = 500
+const SUIT_HEIGHT = 700
+const SUIT_SAVED_SIZE = [360, 504]
+const SUIT_INK_WIDTH = 0.0065
+const SUIT_CELL = 0.026
+/** 배경에서 바닥이 시작하는 높이 */
+const FLOOR = 1010
+/** 초상을 찍는 무대와 저장하는 크기 */
+const PORTRAIT_STAGE_SIZE = 900
+const PORTRAIT_SIZE = 320
+const BACKDROP_LOAD_WAIT = 600
 
 // ?theme=sf. 고르지 않으면 판타지
-const want = new URLSearchParams(location.search), theme = want.get('theme') ?? 'fantasy'
-want.delete('theme')
+const query = new URLSearchParams(location.search)
+const theme = query.get('theme') ?? 'fantasy'
+query.delete('theme')
 const art = await import(`./${theme}.js`)
 const { painted } = await import(`/src/themes/${theme}/painted/index.ts`)
 
-const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
-function beast(id) {
-  const o = art.BEAST[id], W = 500, H = 700
-  R.setSize(W, H, false); R.setClearColor(0, 0)
-  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 40)
-  cam.position.set(0, 0, 9)
-  const u = Object.fromEntries(Object.entries({ key: o.key, fill: o.fill, rim: o.rim, fire: '#000' }).map(([k, v]) => [k, { value: new THREE.Color(v) }]))
-  Object.assign(u, { heat: { value: 0 }, hit: { value: 0 }, fade: { value: 0 }, t: { value: 0 } })
-  const [parts, bd] = o.f(), data = mesh(parts, bd, 0.026), g = new THREE.BufferGeometry()
-  for (const [name, size] of [['position', 3], ['normal', 3], ['color', 3], ['ex', 2]]) g.setAttribute(name, new THREE.BufferAttribute(data[name], size))
-  g.setIndex(new THREE.BufferAttribute(data.index, 1))
-  const G = new THREE.Group()
-  G.add(new THREE.Mesh(g, paintMaterial(u)), new THREE.Mesh(g, inkMaterial({ ink: { value: 0.0065 } })))
-  G.rotation.set(...o.rot); G.scale.setScalar(o.z); G.position.set(o.x ?? 0, o.y, 0)
-  sc.add(G); R.render(sc, cam)
-  const c = mk(W, H), x = c.getContext('2d')
-  const k = x.createRadialGradient(W * 0.42, H * 0.36, 20, W * 0.5, H * 0.5, H * 0.68)
-  o.bg.forEach((v, i) => k.addColorStop([0, 0.5, 1][i], v))
-  x.fillStyle = k; x.fillRect(0, 0, W, H)
-  // 빛줄기와 소용돌이
-  for (let i = 0; i < 26; i++) {
-    const a = rnd() * P * 2, r = 120 + rnd() * 330
-    x.strokeStyle = i % 2 ? o.bg[0] : o.bg[2]; x.globalAlpha = 0.16; x.lineWidth = 10 + rnd() * 34
-    x.beginPath(); x.arc(W * 0.42, H * 0.36, r, a, a + 0.5 + rnd()); x.stroke()
-  }
-  x.globalAlpha = 1
-  x.drawImage(R.domElement, 0, 0)
-  for (const v of o.glow ?? []) glow(x, ...v)
-  const p = brush(c, [24, 12, 6, 3.4], 0.42), q = p.getContext('2d')
-  const v = q.createLinearGradient(0, 0, 0, H)
-  v.addColorStop(0, 'rgba(8,5,6,.62)'); v.addColorStop(0.3, 'rgba(8,5,6,0)'); v.addColorStop(0.75, 'rgba(8,5,6,0)'); v.addColorStop(1, 'rgba(8,5,6,.5)')
-  q.fillStyle = v; q.fillRect(0, 0, W, H)
-  const s = mk(360, 504); s.getContext('2d').drawImage(p, 0, 0, 360, 504)
-  save(s, `suit-${id}.webp`)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+
+/** 그림을 다른 크기로 옮겨 그린다 */
+function resizeCanvas(source, width, height) {
+  const canvas = createCanvas(width, height)
+  canvas.getContext('2d').drawImage(source, 0, 0, width, height)
+  return canvas
 }
 
-// ── 배경 ──
-function wall(o) {
-  const c = mk(W, H), g = c.getContext('2d'), F = 1010 // 바닥
-  let k = g.createLinearGradient(0, 0, 0, H)
-  k.addColorStop(0, o.wall[0]); k.addColorStop(0.6, o.wall[1]); k.addColorStop(1, o.wall[2])
-  g.fillStyle = k; g.fillRect(0, 0, W, H)
-  if (o.frame) o.frame(g, F, o)
-  else stones(g, [o.wall[0], o.stone, o.wall[2]], 1500, 0, F)
-  // 뒤로 겹친 아치 세 겹: 멀수록 밝다
-  if (!o.open && !o.frame) o.depth.forEach((col, i) => {
-    g.fillStyle = col; g.beginPath()
-    const w = [760, 560, 380][i], h = [900, 720, 560][i]
-    for (const x of [-1, 0, 1]) arch(g, W / 2 + x * [900, 830, 760][i], F, w, h, o.pointed)
-    g.fill()
-    g.strokeStyle = o.edge; g.globalAlpha = 0.5 - i * 0.12; g.lineWidth = 14 - i * 4; g.stroke(); g.globalAlpha = 1
+/** 빛의 색으로 문양의 재질 값을 만든다. 불꽃과 맞은 표시는 쓰지 않는다 */
+function createSuitUniforms({ key, fill, rim }) {
+  return {
+    key: { value: new THREE.Color(key) },
+    fill: { value: new THREE.Color(fill) },
+    rim: { value: new THREE.Color(rim) },
+    fire: { value: new THREE.Color('#000') },
+    heat: { value: 0 },
+    hit: { value: 0 },
+    fade: { value: 0 },
+    time: { value: 0 },
+  }
+}
+
+/** 문양의 덩어리를 붓 재질과 먹선을 입힌 모형으로 만든다 */
+function createSuitModel(beast) {
+  const [parts, bounds] = beast.sculpt()
+  const mesh = buildMesh(parts, bounds, SUIT_CELL)
+  const geometry = new THREE.BufferGeometry()
+  const attributes = [
+    ['position', 3],
+    ['normal', 3],
+    ['color', 3],
+    ['glowShade', 2],
+  ]
+  for (const [name, size] of attributes) geometry.setAttribute(name, new THREE.BufferAttribute(mesh[name], size))
+  geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1))
+
+  const model = new THREE.Group()
+  model.add(
+    new THREE.Mesh(geometry, createPaintMaterial(createSuitUniforms(beast))),
+    new THREE.Mesh(geometry, createInkMaterial(SUIT_INK_WIDTH)),
+  )
+  model.rotation.set(...beast.rotation)
+  model.scale.setScalar(beast.scale)
+  model.position.set(beast.x ?? 0, beast.y, 0)
+  return model
+}
+
+/** 문양의 모형을 찍는다. 결과는 renderer의 캔버스에 남는다 */
+function renderSuitModel(beast) {
+  renderer.setSize(SUIT_WIDTH, SUIT_HEIGHT, false)
+  renderer.setClearColor(0, 0)
+  const camera = new THREE.PerspectiveCamera(28, SUIT_WIDTH / SUIT_HEIGHT, 0.1, 40)
+  camera.position.set(0, 0, 9)
+  const scene = new THREE.Scene()
+  scene.add(createSuitModel(beast))
+  renderer.render(scene, camera)
+}
+
+/** 문양 뒤의 바탕: 둥근 빛과 소용돌이치는 빛줄기 */
+function drawSuitBackground(context, colors) {
+  const centerX = SUIT_WIDTH * 0.42
+  const centerY = SUIT_HEIGHT * 0.36
+  const gradient = context.createRadialGradient(
+    centerX,
+    centerY,
+    20,
+    SUIT_WIDTH * 0.5,
+    SUIT_HEIGHT * 0.5,
+    SUIT_HEIGHT * 0.68,
+  )
+  colors.forEach((color, index) => gradient.addColorStop([0, 0.5, 1][index], color))
+  context.fillStyle = gradient
+  context.fillRect(0, 0, SUIT_WIDTH, SUIT_HEIGHT)
+
+  context.globalAlpha = 0.16
+  for (let index = 0; index < 26; index++) {
+    const angle = nextRandom() * PI * 2
+    const radius = 120 + nextRandom() * 330
+    context.strokeStyle = index % 2 ? colors[0] : colors[2]
+    context.lineWidth = 10 + nextRandom() * 34
+    context.beginPath()
+    context.arc(centerX, centerY, radius, angle, angle + 0.5 + nextRandom())
+    context.stroke()
+  }
+  context.globalAlpha = 1
+}
+
+/** 카드의 숫자와 문양이 읽히도록 위아래를 어둡게 한다 */
+function darkenSuitEnds(context) {
+  const gradient = context.createLinearGradient(0, 0, 0, SUIT_HEIGHT)
+  gradient.addColorStop(0, 'rgba(8,5,6,.62)')
+  gradient.addColorStop(0.3, 'rgba(8,5,6,0)')
+  gradient.addColorStop(0.75, 'rgba(8,5,6,0)')
+  gradient.addColorStop(1, 'rgba(8,5,6,.5)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, SUIT_WIDTH, SUIT_HEIGHT)
+}
+
+/** 문양 하나를 구워 저장한다 */
+function bakeSuit(suit) {
+  const beast = art.BEASTS[suit]
+  renderSuitModel(beast)
+  const sketch = createCanvas(SUIT_WIDTH, SUIT_HEIGHT)
+  const context = sketch.getContext('2d')
+  drawSuitBackground(context, beast.background)
+  context.drawImage(renderer.domElement, 0, 0)
+  for (const light of beast.glow ?? []) drawGlow(context, ...light)
+
+  const painting = paintWithBrush(sketch, [24, 12, 6, 3.4], 0.42)
+  darkenSuitEnds(painting.getContext('2d'))
+  saveImage(resizeCanvas(painting, ...SUIT_SAVED_SIZE), `suit-${suit}.webp`)
+}
+
+/** 배경의 벽: 위에서 아래로 바뀌는 색과, 장소마다의 틀이나 돌 */
+function drawWallBase(context, wall) {
+  const gradient = context.createLinearGradient(0, 0, 0, HEIGHT)
+  gradient.addColorStop(0, wall.wall[0])
+  gradient.addColorStop(0.6, wall.wall[1])
+  gradient.addColorStop(1, wall.wall[2])
+  context.fillStyle = gradient
+  context.fillRect(0, 0, WIDTH, HEIGHT)
+
+  if (wall.frame) wall.frame(context, FLOOR, wall)
+  else drawStones(context, [wall.wall[0], wall.stone, wall.wall[2]], 1500, 0, FLOOR)
+}
+
+/** 뒤로 겹친 아치 세 겹. 멀수록 밝다 */
+function drawArches(context, wall) {
+  wall.depth.forEach((color, index) => {
+    const width = [760, 560, 380][index]
+    const height = [900, 720, 560][index]
+    const gap = [900, 830, 760][index]
+    context.fillStyle = color
+    context.beginPath()
+    for (const side of [-1, 0, 1]) {
+      traceArch(context, WIDTH / 2 + side * gap, FLOOR, width, height, wall.isPointed)
+    }
+    context.fill()
+    context.strokeStyle = wall.edge
+    context.globalAlpha = 0.5 - index * 0.12
+    context.lineWidth = 14 - index * 4
+    context.stroke()
+    context.globalAlpha = 1
   })
-  glow(g, W / 2, F - 260, 560, o.glow, 0.85)
-  o.props(g, F)
-  // 앞기둥
-  for (const x of o.frame ? [] : [560, 1488]) {
-    k = g.createLinearGradient(x - 62, 0, x + 62, 0)
-    const lit = x < W / 2
-    k.addColorStop(0, o.wall[2]); k.addColorStop(lit ? 0.8 : 0.2, o.stone); k.addColorStop(lit ? 1 : 0, o.edge)
-    g.fillStyle = k; g.fillRect(x - 58, 0, 116, F)
-    g.fillStyle = o.wall[2]; for (let y = 40; y < F; y += 120) { g.globalAlpha = 0.55; g.fillRect(x - 58, y, 116, 7) } g.globalAlpha = 1
-    g.fillStyle = o.stone; g.beginPath(); g.roundRect(x - 82, F - 90, 164, 90, 8); g.roundRect(x - 80, 250, 160, 46, 8); g.fill()
-  }
-  o.front?.(g, F)
-  k = g.createRadialGradient(W / 2, H * 0.62, 300, W / 2, H * 0.62, 1150)
-  k.addColorStop(0, 'transparent'); k.addColorStop(1, 'rgba(5,6,9,.92)')
-  g.fillStyle = k; g.fillRect(0, 0, W, H)
-  return brush(c, [44, 24, 12, 6], 0.18)
 }
-const shrink = (c, w, h) => { const o = mk(w, h); o.getContext('2d').drawImage(c, 0, 0, w, h); return o }
-// ── 초상: 3D 인물을 배경 앞에 세워 찍는다. 3D를 쓰지 않는 곳에 쓴다 ──
-async function portraits(ids) {
-  const cv = mk(900, 900)
-  cv.style.cssText = 'width:900px;height:900px;position:fixed;left:0;top:0'
-  document.body.append(cv)
+
+/** 앞에 선 기둥. 가운데의 빛을 받는 안쪽 모서리가 밝다 */
+function drawFrontPillar(context, wall, x) {
+  const isLeft = x < WIDTH / 2
+  const gradient = context.createLinearGradient(x - 62, 0, x + 62, 0)
+  gradient.addColorStop(0, wall.wall[2])
+  gradient.addColorStop(isLeft ? 0.8 : 0.2, wall.stone)
+  gradient.addColorStop(isLeft ? 1 : 0, wall.edge)
+  context.fillStyle = gradient
+  context.fillRect(x - 58, 0, 116, FLOOR)
+
+  context.fillStyle = wall.wall[2]
+  context.globalAlpha = 0.55
+  for (let y = 40; y < FLOOR; y += 120) context.fillRect(x - 58, y, 116, 7)
+  context.globalAlpha = 1
+
+  context.fillStyle = wall.stone
+  context.beginPath()
+  context.roundRect(x - 82, FLOOR - 90, 164, 90, 8)
+  context.roundRect(x - 80, 250, 160, 46, 8)
+  context.fill()
+}
+
+/** 인물이 돋보이도록 가장자리를 어둡게 한다 */
+function darkenWallEdges(context) {
+  const centerY = HEIGHT * 0.62
+  const gradient = context.createRadialGradient(WIDTH / 2, centerY, 300, WIDTH / 2, centerY, 1150)
+  gradient.addColorStop(0, 'transparent')
+  gradient.addColorStop(1, 'rgba(5,6,9,.92)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, WIDTH, HEIGHT)
+}
+
+/** 상대 한 명의 배경을 구워 저장한다 */
+function bakeWall(who) {
+  const wall = art.WALLS[who]
+  const sketch = createCanvas(WIDTH, HEIGHT)
+  const context = sketch.getContext('2d')
+  drawWallBase(context, wall)
+  if (!wall.isOpen && !wall.frame) drawArches(context, wall)
+  drawGlow(context, WIDTH / 2, FLOOR - 260, 560, wall.glow, 0.85)
+  wall.props(context, FLOOR)
+  if (!wall.frame) {
+    drawFrontPillar(context, wall, 560)
+    drawFrontPillar(context, wall, 1488)
+  }
+  wall.front?.(context, FLOOR)
+  darkenWallEdges(context)
+  saveImage(paintWithBrush(sketch, [44, 24, 12, 6], 0.18), `bg-${who}.webp`, 0.8)
+}
+
+/** 식탁과 카드 뒷면을 구워 저장한다 */
+function bakeTable() {
+  const table = paintWithBrush(art.drawTable(), [26, 12, 6], 0.35)
+  saveImage(resizeCanvas(table, 1024, 1024), 'table.webp', 0.82)
+  const cardBack = paintWithBrush(art.drawCardBack(), [9, 5], 0.5)
+  saveImage(resizeCanvas(cardBack, 300, 420), 'back.webp')
+}
+
+/** 초상을 굽는다. 3D 인물을 배경 앞에 세워 찍으며, 3D를 쓰지 않는 곳에 쓴다 */
+async function bakePortraits(opponents) {
+  const size = PORTRAIT_STAGE_SIZE
+  const canvas = createCanvas(size, size)
+  canvas.style.cssText = `width:${size}px;height:${size}px;position:fixed;left:0;top:0`
+  document.body.append(canvas)
   const { kit, close } = await painted.openStage()
-  const s = createStage(cv, kit)
-  s.awake(false)
-  s.frame({ top: 0, bottom: 837 })
-  for (const id of ids) {
-    await s.cast(id)
-    await new Promise((r) => setTimeout(r, 600)) // 배경 그림을 읽는 동안
-    s.advance(1.4)
-    const o = mk(320, 320)
-    o.getContext('2d').drawImage(cv, 200, 110, 500, 500, 0, 0, 320, 320) // 얼굴 둘레만
-    save(o, `face-${id}.webp`, 0.84)
+  const stage = new Stage(canvas, kit)
+  stage.setAwake(false)
+  stage.setShot({ top: 0, bottom: 837 })
+
+  for (const who of opponents) {
+    await stage.castPuppet(who)
+    // 배경 그림을 읽는 동안 기다린다.
+    await new Promise((resolve) => setTimeout(resolve, BACKDROP_LOAD_WAIT))
+    stage.advanceTime(1.4)
+    const portrait = createCanvas(PORTRAIT_SIZE, PORTRAIT_SIZE)
+    // 얼굴 둘레만 잘라 낸다.
+    portrait.getContext('2d').drawImage(canvas, 200, 110, 500, 500, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE)
+    saveImage(portrait, `face-${who}.webp`, 0.84)
   }
-  s.dispose(); close()
+  stage.dispose()
+  close()
 }
-// ?suits, ?walls=rock,mimic, ?table, ?faces=rock 처럼 고르면 그것만 굽는다
-const pick = (key, all) => (!want.size ? all : want.has(key) ? want.get(key)?.split(',').filter(Boolean).concat(want.get(key) ? [] : all) : [])
-for (const id of pick('suits', Object.keys(art.BEAST))) beast(id)
-for (const id of pick('walls', Object.keys(art.WALLS))) save(wall(art.WALLS[id]), `bg-${id}.webp`, 0.8)
-if (!want.size || want.has('table')) {
-  save(shrink(brush(art.table(), [26, 12, 6], 0.35), 1024, 1024), 'table.webp', 0.82)
-  save(shrink(brush(art.back(), [9, 5], 0.5), 300, 420), 'back.webp')
+
+/** 주소에서 고른 것만 돌려준다. ?suits, ?walls=rock,mimic, ?table, ?faces=rock. 아무것도 고르지 않으면 모두 */
+function pickIds(kind, all) {
+  if (!query.size) return all
+  if (!query.has(kind)) return []
+  const picked = query.get(kind).split(',').filter(Boolean)
+  return picked.length ? picked : all
 }
-await portraits(pick('faces', Object.keys(art.WALLS)))
-window.done = true
+
+for (const suit of pickIds('suits', Object.keys(art.BEASTS))) bakeSuit(suit)
+for (const who of pickIds('walls', Object.keys(art.WALLS))) bakeWall(who)
+if (pickIds('table', ['table']).length) bakeTable()
+await bakePortraits(pickIds('faces', Object.keys(art.WALLS)))
+window.isDone = true

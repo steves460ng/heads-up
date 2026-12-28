@@ -1,0 +1,10 @@
+# 자동으로 만들어지는 것
+dist
+package-lock.json
+
+# 문서와 외부에서 가져온 글은 사람이 쓴 모양을 지킨다
+*.md
+public
+
+# 방향을 정할 때 쓰고 끝난 시안이라 그대로 남긴다
+docs/mockup-3d

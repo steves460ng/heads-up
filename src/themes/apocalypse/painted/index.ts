@@ -1,8 +1,10 @@
+/** 아포칼립스 테마의 그림: 문양, 아이콘, 배경, 초상, 3D 무대, 화면의 색과 글꼴 */
 import type { OpponentId } from '../../../core/config.ts'
 import type { Painted } from '../../types.ts'
 import { openWorkshop } from '../../common/painted/workshop.ts'
 import { icons, spark } from './icons.ts'
 
+/** 상대마다 다른 배경 그림의 주소 */
 const backdrop = (who: OpponentId) => new URL(`./art/bg-${who}.webp`, import.meta.url).href
 const table = new URL('./art/table.webp', import.meta.url).href
 const cardBack = new URL('./art/back.webp', import.meta.url).href
@@ -22,10 +24,22 @@ export const painted: Painted = {
   async openStage() {
     const { ACTORS } = await import('./actors.ts')
     const { sculpt, close } = openWorkshop(new Worker(new URL('./sculptor.ts', import.meta.url), { type: 'module' }))
-    return { kit: { actors: ACTORS, sculpt, backdrop: (who) => backdrop(who as OpponentId), table, cardBack, edge: '#6a4a34' }, close }
+    return {
+      kit: { actors: ACTORS, sculpt, backdrop: (who) => backdrop(who as OpponentId), table, cardBack, edge: '#6a4a34' },
+      close,
+    }
   },
   flame: {
-    coward: '#b4e02e', bluffer: '#c65aff', charger: '#ff2a3a', honest: '#5ab0ff', rock: '#d8f03a', ambusher: '#ff5a8c', fickle: '#8af04a', avenger: '#62c0ff', mimic: '#5ae8ea', ruler: '#ff3f78',
+    coward: '#b4e02e',
+    bluffer: '#c65aff',
+    charger: '#ff2a3a',
+    honest: '#5ab0ff',
+    rock: '#d8f03a',
+    ambusher: '#ff5a8c',
+    fickle: '#8af04a',
+    avenger: '#62c0ff',
+    mimic: '#5ae8ea',
+    ruler: '#ff3f78',
   },
   skin: {
     '--oak': '#120c08',
@@ -37,8 +51,8 @@ export const painted: Painted = {
     '--plate': 'linear-gradient(#54402c, #2e2216)',
     '--frame': '#c8bca8 #8a7a68 #54483e #b0a290',
     '--unlit': '#40342a',
-    '--disp': "'Black Han Sans', 'Gowun Dodum', sans-serif",
-    '--num': "'Black Ops One', 'Black Han Sans', sans-serif",
+    '--display-font': "'Black Han Sans', 'Gowun Dodum', sans-serif",
+    '--number-font': "'Black Ops One', 'Black Han Sans', sans-serif",
     '--synth': 'none',
   },
 }

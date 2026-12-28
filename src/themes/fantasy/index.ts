@@ -1,3 +1,4 @@
+/** 판타지 테마: 색, 문구, 그림을 하나로 묶는다. */
 import type { Theme } from '../types.ts'
 import { skillColors, white } from '../common/colors.ts'
 import { en } from './en.ts'

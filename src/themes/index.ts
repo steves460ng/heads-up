@@ -1,3 +1,4 @@
+/** 고를 수 있는 테마의 목록 */
 import { apocalypse } from './apocalypse/index.ts'
 import { cthulhu } from './cthulhu/index.ts'
 import { fantasy } from './fantasy/index.ts'

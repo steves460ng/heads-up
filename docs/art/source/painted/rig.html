@@ -1,12 +1,16 @@
-<!-- 인물 점검: npm run dev 뒤 /docs/art/source/painted/rig.html?theme=sf를 열고 콘솔에서 s.cast('rock'), s.play('burn') -->
-<body style="margin:0;background:#123"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
-<script type="module">
-  import { createStage } from '/src/stage/stage.ts'
-  const theme = new URLSearchParams(location.search).get('theme') ?? 'fantasy'
-  const { painted } = await import(`/src/themes/${theme}/painted/index.ts`)
-  const { kit } = await painted.openStage()
-  window.s = createStage(document.getElementById('c'), kit)
-  s.awake(false)
-  s.frame({ top: 0, bottom: innerHeight * 0.93 })
-  window.ok = true
-</script>
+<!-- 인물 점검: npm run dev 뒤 /docs/art/source/painted/rig.html?theme=sf를 열고 콘솔에서 stage.castPuppet('rock'), stage.playCue('burn') -->
+<body style="margin: 0; background: #123">
+  <canvas style="width: 100vw; height: 100vh; display: block"></canvas>
+  <script type="module">
+    import { Stage } from '/src/stage/stage.ts'
+
+    const theme = new URLSearchParams(location.search).get('theme') ?? 'fantasy'
+    const { painted } = await import(`/src/themes/${theme}/painted/index.ts`)
+    const { kit } = await painted.openStage()
+    window.stage = new Stage(document.querySelector('canvas'), kit)
+    // 콘솔에서 시간을 직접 흘리며 보도록 저절로 움직이지 않게 한다
+    stage.setAwake(false)
+    stage.setShot({ top: 0, bottom: innerHeight * 0.93 })
+    window.isReady = true
+  </script>
+</body>

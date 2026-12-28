@@ -15,7 +15,7 @@
 - 칩, 베팅, 팟, 결제, 광고, 로그인, 서버를 넣지 않는다. 투지는 '거는' 것이 아니라 '불태우는' 것이다.
 - 상대 AI에게 플레이어의 패, 숨긴 카드, 스킬 사용 여부, 아직 공개하지 않은 행동을 넘기지 않는다.
 - 규칙 코드와 저장 데이터에는 역할 이름(`addCard` 등)만 쓴다. '그림자손' 같은 이름은 `src/themes/`에만 둔다.
-- 저장 형식을 바꾸면 `src/core/save.ts`에 예전 저장을 옮기는 단계를 더한다. 지금 버전은 8이다. 모양만 보고 예전 저장인지 알 수 있으면 `SAVE_VERSION`은 올리지 않는다. 버전을 올리면 배포를 되돌렸을 때 예전 게임이 저장을 통째로 못 읽어 이긴 난이도와 기록까지 사라진다. 모양만으로 구별할 수 없을 때만 올리고 `upgrade`에 단계를 더한다.
+- 저장 형식을 바꾸면 `src/core/saveUpgrade.ts`에 예전 저장을 옮기는 단계를 더한다. 지금 버전은 8이다. 모양만 보고 예전 저장인지 알 수 있으면 `SAVE_VERSION`은 올리지 않는다. 버전을 올리면 배포를 되돌렸을 때 예전 게임이 저장을 통째로 못 읽어 이긴 난이도와 기록까지 사라진다. 모양만으로 구별할 수 없을 때만 올리고 `upgrade`에 단계를 더한다.
 - GitHub Pages 배포, 저장소 설정, 위 규칙을 바꾸는 일은 먼저 물어본다.
 
 ## 정한 것
@@ -119,7 +119,7 @@
 
 ## 제안 (정하지 않음)
 
-- 스킬 소개가 뜨는 시간은 `src/ui/parts.tsx`의 `HOVER_MS`(1.5초)와 `PRESS_MS`(0.6초)로 바꾼다.
+- 스킬 소개가 뜨는 시간은 `src/ui/skillHold.ts`의 `HOVER_DELAY`(1.5초)와 `PRESS_DELAY`(0.6초)로 바꾼다.
 - 여전히 같은 스킬만 쓰면 한 라운드에 하나만 쓰는 규칙을 본다. 직접 쓰는 스킬끼리 자리를 뺏어 싼 것에 손이 갈 수 있다.
 - 보상을 번갈아 받게 한 뒤 시뮬레이션의 성공률이 4~10%p 낮아졌다([balance.md](balance.md)). 너무 어려우면 `stages`의 셋째와 다섯째 상대 체력부터 낮춘다.
 - 너무 쉬우면 스킬보다 상대 체력(`src/core/config.ts`의 `stages`, `levels`)을 먼저 올린다.
@@ -143,6 +143,7 @@
 npm install
 npm test
 npm run build
+npm run format:check
 npm run sim -- 1000 1
 ```
 
@@ -157,4 +158,4 @@ npm run sim -- 1000 1
 - 설치와 오프라인: `pwa/`(서비스 워커), `src/ui/updates.ts`, `src/ui/install.ts`. 개발 서버에서는 켜지지 않으니 `npm run build` 뒤 `npm run preview`로 본다
 - 게임: https://steves460ng.github.io/heads-up/
 - 처음 프로토타입: 커밋 `71ef99f`
-- 전투 규칙 `src/core/battle.ts`, AI `src/core/ai.ts`, 수치 `src/core/config.ts`, 런과 부활 `src/core/run.ts`, 저장 `src/core/save.ts`, 화면 `src/ui/`, 연출 순서 `src/ui/replay.ts`
+- 전투 규칙 `src/core/battle.ts`, AI `src/core/ai.ts`, 수치 `src/core/config.ts`, 런과 부활 `src/core/run.ts`, 저장 `src/core/save.ts`(검사 `saveCheck.ts`, 예전 저장 옮기기 `saveUpgrade.ts`), 화면 `src/ui/`(전투 화면 `src/ui/battle/`), 3D 인물 `src/stage/`, 연출 순서 `src/ui/replay.ts`
